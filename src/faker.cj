@@ -1,6 +1,6 @@
 package gofakeit4cj
 
-import std.random.*
+import std.random.Random
 
 /**
  * Faker is the core entry point of gofakeit4cj.
@@ -66,17 +66,34 @@ public class Faker {
     }
 
     /// Returns a random Int64 in [min, max] (both inclusive).
+    ///
+    /// The whole Int64 range is supported: small ranges use a single bounded
+    /// draw, while ranges spanning more than half of the Int64 space use
+    /// rejection sampling so that no overflow can occur.
+    ///
+    /// @throws IllegalArgumentException when min > max
     public func number(min: Int64, max: Int64): Int64 {
         if (min > max) {
             throw IllegalArgumentException("min (${min}) must be <= max (${max})")
         }
-        let bound = max - min + 1
-        if (bound <= 0) {
-            // The span overflows Int64 (e.g. min = Int64.MinValue, max = Int64.MaxValue);
-            // fall back to a full-range draw and fold it into [min, max].
-            return rng.nextInt64()
+        if (min == max) {
+            return min
         }
-        return rng.nextInt64(bound) + min
+        // Fast path: distance = max - min fits in Int64 without overflow, and
+        // distance + 1 is a valid positive bound for nextInt64(bound).
+        if (min >= 0 || max <= Int64.Max + min) {
+            let distance = max - min
+            if (distance < Int64.Max) {
+                return rng.nextInt64(distance + 1) + min
+            }
+        }
+        // Huge range: rejection sampling. The range covers at least half of the
+        // Int64 space, so the loop accepts with probability >= 1/2 per draw.
+        var candidate = rng.nextInt64()
+        while (candidate < min || candidate > max) {
+            candidate = rng.nextInt64()
+        }
+        return candidate
     }
 
     /// Returns a random Int64 in [min, max] with an empty range tolerated (returns min).
@@ -93,11 +110,13 @@ public class Faker {
     }
 
     /// Returns a random Float64 in [min, max).
+    ///
+    /// @throws IllegalArgumentException when min > max
     public func float64Range(min: Float64, max: Float64): Float64 {
         if (min > max) {
             throw IllegalArgumentException("min (${min}) must be <= max (${max})")
         }
-        if (min == max) {
+        if (!(min < max)) {
             return min
         }
         return min + rng.nextFloat64() * (max - min)

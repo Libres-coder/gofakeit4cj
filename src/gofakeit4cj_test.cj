@@ -2,7 +2,7 @@ package gofakeit4cj
 
 import std.unittest.*
 import std.unittest.testmacro.*
-import std.convert.*
+import std.convert.Parsable
 
 @Test
 class CoreTest {
@@ -10,11 +10,21 @@ class CoreTest {
     func testSeedIsDeterministic(): Unit {
         let a = Faker(42)
         let b = Faker(42)
-        @Expect(a.name(), b.name())
-        @Expect(a.email(), b.email())
-        @Expect(a.address(), b.address())
-        @Expect(a.dateTime(), b.dateTime())
-        @Expect(a.int64(), b.int64())
+        let aName = a.name()
+        let bName = b.name()
+        let aEmail = a.email()
+        let bEmail = b.email()
+        let aAddress = a.address()
+        let bAddress = b.address()
+        let aDateTime = a.dateTime()
+        let bDateTime = b.dateTime()
+        let aInt = a.int64()
+        let bInt = b.int64()
+        @Expect(aName, bName)
+        @Expect(aEmail, bEmail)
+        @Expect(aAddress, bAddress)
+        @Expect(aDateTime, bDateTime)
+        @Expect(aInt, bInt)
         @Expect(a.seedValue(), 42u64)
     }
 
@@ -22,8 +32,14 @@ class CoreTest {
     func testDifferentSeedsDiffer(): Unit {
         let a = Faker(1)
         let b = Faker(2)
-        // Extremely unlikely that all four long strings match across seeds.
-        let same = a.name() == b.name() && a.email() == b.email() && a.address() == b.address()
+        let aName = a.name()
+        let bName = b.name()
+        let aEmail = a.email()
+        let bEmail = b.email()
+        let aAddress = a.address()
+        let bAddress = b.address()
+        // Extremely unlikely that all three long strings match across seeds.
+        let same = aName == bName && aEmail == bEmail && aAddress == bAddress
         @Expect(same, false)
     }
 
@@ -179,8 +195,10 @@ class AddressTest {
         @Assert(s.size > 0)
         let a = f.address()
         @Assert(a.split(", ").size >= 2)
-        @Assert(f.latitude() >= -90.0 && f.latitude() < 90.0)
-        @Assert(f.longitude() >= -180.0 && f.longitude() < 180.0)
+        let lat = f.latitude()
+        let lon = f.longitude()
+        @Assert(lat >= -90.0 && lat < 90.0)
+        @Assert(lon >= -180.0 && lon < 180.0)
         @Assert(f.country().size > 0)
         @Expect(f.countryCode().size, 2)
         @Assert(f.timezone().split("/").size >= 2)
@@ -286,12 +304,18 @@ class ColorPhoneTimeTest {
         @Expect(dt.size, 19)
         @Expect(dt.split(" ").size, 2)
         @Expect(f.timeString().size, 8)
-        @Assert(f.year() >= 1970 && f.year() <= 2037)
-        @Assert(f.month() >= 1 && f.month() <= 12)
-        @Assert(f.day() >= 1 && f.day() <= 28)
-        @Assert(f.hour() >= 0 && f.hour() <= 23)
-        @Assert(f.minute() >= 0 && f.minute() <= 59)
-        @Assert(f.second() >= 0 && f.second() <= 59)
+        let yv = f.year()
+        let mv = f.month()
+        let dv = f.day()
+        let hv = f.hour()
+        let miv = f.minute()
+        let sv = f.second()
+        @Assert(yv >= 1970 && yv <= 2037)
+        @Assert(mv >= 1 && mv <= 12)
+        @Assert(dv >= 1 && dv <= 28)
+        @Assert(hv >= 0 && hv <= 23)
+        @Assert(miv >= 0 && miv <= 59)
+        @Assert(sv >= 0 && sv <= 59)
         @Assert(f.monthString().size > 2)
         @Assert(f.weekday().size > 2)
     }
@@ -332,6 +356,7 @@ class FinanceBusinessTest {
         @Assert(f.company().split(" ").size >= 2)
         @Assert(f.productName().split(" ").size == 2)
         @Assert(f.productCategory().size > 2)
-        @Assert(f.productPrice() >= 1.0 && f.productPrice() < 1500.0)
+        let price = f.productPrice()
+        @Assert(price >= 1.0 && price < 1500.0)
     }
 }

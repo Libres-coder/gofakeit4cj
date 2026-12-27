@@ -1,0 +1,554 @@
+# gofakeit4cj API 索引
+
+> 本文件由 `scripts/gen_api_doc.py` 自动生成，列出 `src/` 中全部 `public` 类型与函数签名。
+> 语义与上游 gofakeit 的逐函数对应关系见 [upstream-parity.md](upstream-parity.md)。
+
+- 公开类型：**14** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**404** 个
+
+
+## address.cj — 地址
+
+<details open>
+<summary>address.cj 公开函数（15）</summary>
+
+- `city(): String`
+- `state(): String`
+- `stateAbbrev(): String`
+- `streetPrefix(): String`
+- `streetSuffix(): String`
+- `streetName(): String`
+- `streetNumber(): String`
+- `street(): String`
+- `zip(): String`
+- `country(): String`
+- `countryCode(): String`
+- `address(): String`
+- `latitude(): Float64`
+- `longitude(): Float64`
+- `timezone(): String`
+
+</details>
+
+## business.cj — 商业（公司、商品）
+
+<details open>
+<summary>business.cj 公开函数（7）</summary>
+
+- `companySuffix(): String`
+- `company(): String`
+- `productAdjective(): String`
+- `productNoun(): String`
+- `productName(): String`
+- `productCategory(): String`
+- `productPrice(): Float64`
+
+</details>
+
+## color.cj — 颜色
+
+<details open>
+<summary>color.cj 公开函数（5）</summary>
+
+- `color(): String`
+- `safeColor(): String`
+- `hexColor(): String`
+- `rgbColor(): Array<Int64>`
+- `rgbColorString(): String`
+
+</details>
+
+## datetime.cj — 日期时间
+
+<details open>
+<summary>datetime.cj 公开函数（14）</summary>
+
+- `date(): String`
+- `dateRange(start: String, end: String): String`
+- `dateTime(): String`
+- `timeString(): String`
+- `year(): Int64`
+- `month(): Int64`
+- `monthString(): String`
+- `day(): Int64`
+- `weekday(): String`
+- `hour(): Int64`
+- `minute(): Int64`
+- `second(): Int64`
+- `unixTime(): Int64`
+- `nanosecond(): Int64`
+
+</details>
+
+## faker.cj — 核心随机源与数值原语
+
+类型：`class Faker`
+
+<details open>
+<summary>faker.cj 公开函数（12）</summary>
+
+- `()`
+- `(seed: UInt64)`
+- `seedValue(): UInt64`
+- `bool(): Bool`
+- `int64(): Int64`
+- `uint64(): UInt64`
+- `int64Below(max: Int64): Int64`
+- `number(min: Int64, max: Int64): Int64`
+- `numberOrMin(min: Int64, max: Int64): Int64`
+- `float64(): Float64`
+- `float64Range(min: Float64, max: Float64): Float64`
+- `float64Below(max: Float64): Float64`
+
+</details>
+
+## finance.cj — 金融（货币、信用卡、条形码）
+
+<details open>
+<summary>finance.cj 公开函数（7）</summary>
+
+- `currencyShort(): String`
+- `currencyLong(): String`
+- `creditCardType(): String`
+- `creditCardNumber(): String`
+- `creditCardCvv(): String`
+- `creditCardExp(): String`
+- `barcode(): String`
+
+</details>
+
+## internet.cj — 互联网
+
+<details open>
+<summary>internet.cj 公开函数（15）</summary>
+
+- `domainSuffix(): String`
+- `domainName(): String`
+- `username(): String`
+- `email(): String`
+- `safeEmail(): String`
+- `freeEmail(): String`
+- `url(): String`
+- `ipv4Address(): String`
+- `ipv6Address(): String`
+- `macAddress(): String`
+- `password(length!: Int64 = 14): String`
+- `userAgent(): String`
+- `httpStatusCode(): String`
+- `httpMethod(): String`
+- `imageUrl(width!: Int64 = 640, height!: Int64 = 480): String`
+
+</details>
+
+## isbn_options.cj — ISBN 选项（ProductISBN 参数）
+
+类型：`class ISBNOptions`
+
+<details open>
+<summary>isbn_options.cj 公开函数（1）</summary>
+
+- `(version!: String = "13", separator!: String = "-")`
+
+</details>
+
+## lorem.cj — Lorem 文本、名言与问题
+
+<details open>
+<summary>lorem.cj 公开函数（5）</summary>
+
+- `word(): String`
+- `sentence(wordCount!: Int64 = 8): String`
+- `paragraph(paragraphCount!: Int64 = 3, sentenceCount!: Int64 = 4, wordCount!: Int64 = 8): String`
+- `question(): String`
+- `quoteText(): String`
+
+</details>
+
+## person.cj — 人物
+
+<details open>
+<summary>person.cj 公开函数（14）</summary>
+
+- `firstNameMale(): String`
+- `firstNameFemale(): String`
+- `firstName(): String`
+- `lastName(): String`
+- `nameMale(): String`
+- `nameFemale(): String`
+- `name(): String`
+- `namePrefix(): String`
+- `nameSuffix(): String`
+- `jobDescriptor(): String`
+- `jobLevel(): String`
+- `jobTitle(): String`
+- `job(): String`
+- `hobby(): String`
+
+</details>
+
+## phone.cj — 电话
+
+<details open>
+<summary>phone.cj 公开函数（7）</summary>
+
+- `areaCode(): String`
+- `exchangeCode(): String`
+- `lineNumber(): String`
+- `phone(): String`
+- `phoneFormatted(): String`
+- `tollFreePhone(): String`
+- `e164Phone(): String`
+
+</details>
+
+## string.cj — 字符串、模式替换与 UUID
+
+<details open>
+<summary>string.cj 公开函数（13）</summary>
+
+- `letter(): String`
+- `letterN(count: Int64): String`
+- `letterCase(upper: Bool): String`
+- `randomString(length: Int64): String`
+- `randomString(list: Array<String>): String`
+- `randomStringFrom(chars: Array<String>, length: Int64): String`
+- `lexify(pattern: String): String`
+- `numerify(pattern: String): String`
+- `bothify(pattern: String): String`
+- `shuffleString(value: String): String`
+- `hexDigit(): String`
+- `uuid(): String`
+- `capitalize(value: String): String`
+
+</details>
+
+## upstream_extra.cj — 补充上游函数（泛型洗牌 / map 采样 / 分类索引 / 队伍均分 / ISBN）
+
+<details open>
+<summary>upstream_extra.cj 公开函数（7）</summary>
+
+- `shuffleAnySlice<T>(values: Array<T>): Array<T>`
+- `randomMapKey<K, V>(map: HashMap<K, V>): ?K where K <: Hashable & Equatable<K> & Comparable<K>`
+- `categories(): HashMap<String, Array<String>>`
+- `teams(people: Array<String>, teamNames: Array<String>): HashMap<String, Array<String>>`
+- `pastDate(): DateTime`
+- `futureDate(): DateTime`
+- `productISBN(options!: ?ISBNOptions = None): String`
+
+</details>
+
+## upstream_more.cj — 上游扩展方法（数值 / 平台 / UA / 游戏 / 语言 / 短语等）
+
+<details open>
+<summary>upstream_more.cj 公开函数（65）</summary>
+
+- `unit(): String`
+- `latitudeInRange(min: Float64, max: Float64): Float64`
+- `longitudeInRange(min: Float64, max: Float64): Float64`
+- `airlineFlightNumber(): String`
+- `airlineRecordLocator(): String`
+- `airlineSeat(): String`
+- `beerAlcohol(): String`
+- `beerIbu(): String`
+- `beerBlg(): String`
+- `niceColors(): Array<String>`
+- `hslColor(): Array<Int64>`
+- `timeZoneOffset(): Float64`
+- `breakfast(): String`
+- `lunch(): String`
+- `dinner(): String`
+- `drink(): String`
+- `snack(): String`
+- `dessert(): String`
+- `urlSlug(words!: Int64 = 3): String`
+- `httpStatusCodeSimple(): Int64`
+- `logLevel(logType: String): String`
+- `chromeUserAgent(): String`
+- `firefoxUserAgent(): String`
+- `safariUserAgent(): String`
+- `operaUserAgent(): String`
+- `flipACoin(): String`
+- `uint(): UInt64`
+- `uintN(n: UInt64): UInt64`
+- `uint8(): UInt8`
+- `uint16(): UInt16`
+- `uint32(): UInt32`
+- `uintRange(min: UInt64, max: UInt64): UInt64`
+- `int(): Int64`
+- `intN(n: Int64): Int64`
+- `int8(): Int8`
+- `int16(): Int16`
+- `int32(): Int32`
+- `intRange(min: Int64, max: Int64): Int64`
+- `float32(): Float32`
+- `float32Range(min: Float32, max: Float32): Float32`
+- `shuffleInts(a: Array<Int64>): Unit`
+- `randomInt(i: Array<Int64>): Int64`
+- `randomUint(u: Array<UInt64>): UInt64`
+- `hexUint(bitSize: Int64): String`
+- `digit(): String`
+- `digitN(n: Int64): String`
+- `vowel(): String`
+- `shuffleStrings(a: Array<String>): Unit`
+- `id(): String`
+- `gamertag(): String`
+- `dice(numDice: Int64, sides: Array<Int64>): Array<Int64>`
+- `adjective(): String`
+- `adverb(): String`
+- `connective(): String`
+- `noun(): String`
+- `nounProper(): String`
+- `preposition(): String`
+- `pronoun(): String`
+- `verb(): String`
+- `loremIpsumSentence(wordCount: Int64): String`
+- `loremIpsumParagraph(paragraphCount: Int64, sentenceCount: Int64, wordCount: Int64, separator: String): String`
+- `phraseNoun(): String`
+- `phraseAdverb(): String`
+- `phrasePreposition(): String`
+- `phraseVerb(): String`
+
+</details>
+
+## upstream_pick.cj — 上游词表 pick 方法（脚本生成，156 个）
+
+<details open>
+<summary>upstream_pick.cj 公开函数（156）</summary>
+
+- `countryAbr(): String`
+- `airlineAircraftType(): String`
+- `airlineAirplane(): String`
+- `airlineAirport(): String`
+- `airlineAirportIATA(): String`
+- `petName(): String`
+- `animal(): String`
+- `animalType(): String`
+- `farmAnimal(): String`
+- `cat(): String`
+- `dog(): String`
+- `bird(): String`
+- `beerName(): String`
+- `beerStyle(): String`
+- `beerHop(): String`
+- `beerYeast(): String`
+- `beerMalt(): String`
+- `bookTitle(): String`
+- `bookAuthor(): String`
+- `bookGenre(): String`
+- `carType(): String`
+- `carFuelType(): String`
+- `carTransmissionType(): String`
+- `carMaker(): String`
+- `carModel(): String`
+- `celebrityActor(): String`
+- `celebrityBusiness(): String`
+- `celebritySport(): String`
+- `blurb(): String`
+- `buzzWord(): String`
+- `bS(): String`
+- `timeZoneFull(): String`
+- `timeZoneRegion(): String`
+- `timeZoneAbv(): String`
+- `emojiCategory(): String`
+- `emojiAlias(): String`
+- `emojiTag(): String`
+- `emojiFlag(): String`
+- `emojiAnimal(): String`
+- `emojiFood(): String`
+- `emojiPlant(): String`
+- `emojiMusic(): String`
+- `emojiVehicle(): String`
+- `emojiSport(): String`
+- `emojiFace(): String`
+- `emojiHand(): String`
+- `emojiClothing(): String`
+- `emojiLandmark(): String`
+- `emojiElectronics(): String`
+- `emojiGame(): String`
+- `emojiTools(): String`
+- `emojiWeather(): String`
+- `emojiJob(): String`
+- `emojiPerson(): String`
+- `emojiGesture(): String`
+- `emojiCostume(): String`
+- `fileExtension(): String`
+- `fileMimeType(): String`
+- `fruit(): String`
+- `vegetable(): String`
+- `hackerAbbreviation(): String`
+- `hackerAdjective(): String`
+- `hackerNoun(): String`
+- `hackerVerb(): String`
+- `hackeringVerb(): String`
+- `hipsterWord(): String`
+- `inputName(): String`
+- `httpVersion(): String`
+- `language(): String`
+- `languageAbbreviation(): String`
+- `languageBCP(): String`
+- `programmingLanguage(): String`
+- `minecraftOre(): String`
+- `minecraftWood(): String`
+- `minecraftArmorTier(): String`
+- `minecraftArmorPart(): String`
+- `minecraftWeapon(): String`
+- `minecraftTool(): String`
+- `minecraftDye(): String`
+- `minecraftFood(): String`
+- `minecraftAnimal(): String`
+- `minecraftVillagerJob(): String`
+- `minecraftVillagerStation(): String`
+- `minecraftVillagerLevel(): String`
+- `minecraftMobPassive(): String`
+- `minecraftMobNeutral(): String`
+- `minecraftMobHostile(): String`
+- `minecraftMobBoss(): String`
+- `minecraftBiome(): String`
+- `minecraftWeather(): String`
+- `movieName(): String`
+- `movieGenre(): String`
+- `bankName(): String`
+- `bankType(): String`
+- `middleName(): String`
+- `ethnicity(): String`
+- `productFeature(): String`
+- `productMaterial(): String`
+- `productDimension(): String`
+- `productUseCase(): String`
+- `productBenefit(): String`
+- `productSuffix(): String`
+- `songName(): String`
+- `songArtist(): String`
+- `songGenre(): String`
+- `albumName(): String`
+- `albumGenre(): String`
+- `albumLabel(): String`
+- `phrase(): String`
+- `adjectiveDescriptive(): String`
+- `adjectiveQuantitative(): String`
+- `adjectiveProper(): String`
+- `adjectiveDemonstrative(): String`
+- `adjectivePossessive(): String`
+- `adjectiveInterrogative(): String`
+- `adjectiveIndefinite(): String`
+- `adverbManner(): String`
+- `adverbDegree(): String`
+- `adverbPlace(): String`
+- `adverbTimeDefinite(): String`
+- `adverbTimeIndefinite(): String`
+- `adverbFrequencyDefinite(): String`
+- `adverbFrequencyIndefinite(): String`
+- `connectiveTime(): String`
+- `connectiveComparative(): String`
+- `connectiveComplaint(): String`
+- `connectiveListing(): String`
+- `connectiveCasual(): String`
+- `connectiveExamplify(): String`
+- `interjection(): String`
+- `loremIpsumWord(): String`
+- `nounCommon(): String`
+- `nounConcrete(): String`
+- `nounAbstract(): String`
+- `nounCollectivePeople(): String`
+- `nounCollectiveAnimal(): String`
+- `nounCollectiveThing(): String`
+- `nounCountable(): String`
+- `nounUncountable(): String`
+- `nounDeterminer(): String`
+- `prepositionSimple(): String`
+- `prepositionDouble(): String`
+- `prepositionCompound(): String`
+- `pronounPersonal(): String`
+- `pronounObject(): String`
+- `pronounPossessive(): String`
+- `pronounReflective(): String`
+- `pronounIndefinite(): String`
+- `pronounDemonstrative(): String`
+- `pronounInterrogative(): String`
+- `pronounRelative(): String`
+- `verbAction(): String`
+- `verbTransitive(): String`
+- `verbIntransitive(): String`
+- `verbLinking(): String`
+- `verbHelping(): String`
+
+</details>
+
+## upstream_structs.cj — 结构体数据类（*Info）与工厂方法
+
+类型：`class AddressInfo`、`class JobInfo`、`class CreditCardInfo`、`class ContactInfo`、`class PersonInfo`、`class BookInfo`、`class CarInfo`、`class MovieInfo`、`class SongInfo`、`class AlbumInfo`、`class CurrencyInfo`、`class ProductInfo`
+
+<details open>
+<summary>upstream_structs.cj 公开函数（25）</summary>
+
+- `(address: String, street: String, unit: String, city: String, state: String, zip: String, country: String, latitude: Float64, longitude: Float64)`
+- `(company: String, title: String, descriptor: String, level: String)`
+- `(cardType: String, number: String, exp: String, cvv: String)`
+- `(phone: String, email: String)`
+- `(firstName: String, lastName: String, gender: String, age: Int64, ssn: String, hobby: String, job: JobInfo, address: AddressInfo, contact: ContactInfo, creditCard: CreditCardInfo)`
+- `(title: String, author: String, genre: String)`
+- `(carType: String, fuel: String, transmission: String, brand: String, model: String, year: Int64)`
+- `(name: String, genre: String)`
+- `(name: String, artist: String, genre: String)`
+- `(name: String, genre: String, label: String)`
+- `(short: String, long: String)`
+- `(name: String, description: String, categories: Array<String>, price: Float64, features: Array<String>, color: String, material: String, upc: String, audience: Array<String>, dimension: String, useCase: String, benefit: String, suffix: String)`
+- `addressInfo(): AddressInfo`
+- `jobInfo(): JobInfo`
+- `creditCard(): CreditCardInfo`
+- `contact(): ContactInfo`
+- `person(): PersonInfo`
+- `book(): BookInfo`
+- `car(): CarInfo`
+- `movie(): MovieInfo`
+- `song(): SongInfo`
+- `album(): AlbumInfo`
+- `currency(): CurrencyInfo`
+- `product(): ProductInfo`
+- `school(): String`
+
+</details>
+
+## upstream_template.cj — 模板引擎（92 token）与文本 / 错误 / 产品 / 支付 / 加权采样
+
+<details open>
+<summary>upstream_template.cj 公开函数（36）</summary>
+
+- `generate(dataVal: String): String`
+- `emoji(): String`
+- `emojiSentence(): String`
+- `error(): String`
+- `errorObject(): String`
+- `errorDatabase(): String`
+- `errorGRPC(): String`
+- `errorHTTP(): String`
+- `errorHTTPClient(): String`
+- `errorHTTPServer(): String`
+- `errorRuntime(): String`
+- `errorValidation(): String`
+- `hackerPhrase(): String`
+- `hipsterSentence(): String`
+- `hipsterParagraph(): String`
+- `slogan(): String`
+- `comment(): String`
+- `apiUserAgent(): String`
+- `productAudience(): Array<String>`
+- `productDescription(): String`
+- `productUPC(): String`
+- `appName(): String`
+- `appVersion(): String`
+- `appAuthor(): String`
+- `age(): Int64`
+- `ssn(): String`
+- `ein(): String`
+- `gender(): String`
+- `socialMedia(): String`
+- `bio(): String`
+- `price(min: Float64, max: Float64): Float64`
+- `achRouting(): String`
+- `achAccount(): String`
+- `cusip(): String`
+- `isin(): String`
+- `weighted<T>(options: Array<T>, weights: Array<Float64>): T`
+
+</details>
+

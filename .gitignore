@@ -6,3 +6,7 @@ target/
 *.dll
 *.exe
 cjpm.lock
+cov_output/
+cov_report/
+jsoncov/
+cjlint_report.json

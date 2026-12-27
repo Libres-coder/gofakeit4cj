@@ -1,7 +1,7 @@
 package gofakeit4cj
 
 // Person-related data tables. Adapted from the data sets shipped with
-// brianvoe/gofakeit (MIT License, https://github.com/brianvoe/gofakeit).
+// brianvoe/gofakeit (MIT License; see NOTICE and README.OpenSource).
 
 let FIRST_NAMES_MALE: Array<String> = [
     "James", "John", "Robert", "Michael", "William", "David", "Richard", "Joseph",

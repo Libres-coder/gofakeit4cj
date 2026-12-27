@@ -1,6 +1,6 @@
 package gofakeit4cj
 
-import std.convert.*
+import std.convert.Parsable
 
 let MONTH_NAMES: Array<String> = [
     "January", "February", "March", "April", "May", "June",
@@ -89,7 +89,8 @@ func civilFromDays(dayNumber: Int64): (Int64, Int64, Int64) {
     let doe = z - era * 146097
     let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
     let y = yoe + era * 400
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    let dayOffsetBeforeYear = 365 * yoe + yoe / 4 - yoe / 100
+    let doy = doe - dayOffsetBeforeYear
     let mp = (5 * doy + 2) / 153
     let d = doy - (153 * mp + 2) / 5 + 1
     var m = mp - 9
@@ -103,6 +104,8 @@ func civilFromDays(dayNumber: Int64): (Int64, Int64, Int64) {
     return (year, m, d)
 }
 
+/// Parses a "YYYY-MM-DD" string into days since 1970-01-01.
+/// @throws IllegalArgumentException when the format or the calendar date is invalid.
 func parseDateToDays(value: String): Int64 {
     let parts = value.split("-")
     if (parts.size != 3) {
@@ -129,6 +132,8 @@ extend Faker {
     }
 
     /// Returns a random date between [start] and [end] (both inclusive, "YYYY-MM-DD").
+    ///
+    /// @throws IllegalArgumentException when start or end is not a valid "YYYY-MM-DD" date
     public func dateRange(start: String, end: String): String {
         let fromDay = parseDateToDays(start)
         let toDay = parseDateToDays(end)

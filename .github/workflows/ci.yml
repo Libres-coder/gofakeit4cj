@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: ${{ matrix.channel }} (${{ matrix.label }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - channel: lts
+            label: Cangjie 1.0.5
+            version: 1.0.5
+          - channel: sts
+            label: Cangjie 1.2.0
+            version: 1.2.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.local/cangjie-${{ matrix.channel }}-${{ matrix.version }}
+          key: cangjie-sdk-linux-x64-${{ matrix.channel }}-${{ matrix.version }}
+
+      - name: Install Cangjie SDK (${{ matrix.label }})
+        run: bash scripts/install_sdk.sh ${{ matrix.channel }}
+
+      - name: Run quality gate (build + tests + coverage + cjlint)
+        run: |
+          source "$HOME/.local/cangjie-${{ matrix.channel }}-${{ matrix.version }}/envsetup.sh"
+          cjc --version
+          bash scripts/quality_gate.sh
+
+      - name: Upload reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.channel }}
+          path: |
+            cjlint_report.json
+            cov_report/
+          if-no-files-found: ignore

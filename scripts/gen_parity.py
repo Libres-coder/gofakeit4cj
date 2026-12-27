@@ -1,0 +1,181 @@
+# -*- coding: utf-8 -*-
+"""Generate docs/upstream-parity.md: gofakeit API surface vs gofakeit4cj status.
+
+Usage:
+    python scripts/gen_parity.py <path-to-gofakeit-clone> [out.md]
+"""
+import glob
+import os
+import re
+import sys
+
+# upstream package-level function -> gofakeit4cj Faker method ("" = not ported yet)
+MAP = {
+    "address.go": {
+        "Address": "addressInfo", "Street": "street", "StreetNumber": "streetNumber", "StreetPrefix": "streetPrefix",
+        "StreetName": "streetName", "StreetSuffix": "streetSuffix", "City": "city", "State": "state",
+        "StateAbr": "stateAbbrev", "Zip": "zip", "Country": "country",
+        "Latitude": "latitude", "Longitude": "longitude",
+    },
+    "auth.go": {"Username": "username", "Password": "password"},
+    "color.go": {"Color": "color", "SafeColor": "safeColor", "HexColor": "hexColor", "RGBColor": "rgbColor"},
+    "company.go": {"Job": "jobInfo", "Company": "company", "CompanySuffix": "companySuffix", "JobTitle": "jobTitle",
+                   "JobDescriptor": "jobDescriptor", "JobLevel": "jobLevel"},
+    "datetime.go": {"Date": "date", "DateRange": "dateRange", "NanoSecond": "nanosecond", "Second": "second",
+                    "Minute": "minute", "Hour": "hour", "Day": "day", "WeekDay": "weekday", "Month": "month",
+                    "MonthString": "monthString", "Year": "year", "TimeZone": "timezone"},
+    "id.go": {"UUID": "uuid"},
+    "internet.go": {"DomainName": "domainName", "DomainSuffix": "domainSuffix", "URL": "url",
+                    "HTTPMethod": "httpMethod", "IPv4Address": "ipv4Address", "IPv6Address": "ipv6Address",
+                    "MacAddress": "macAddress", "HTTPStatusCode": "httpStatusCode", "UserAgent": "userAgent"},
+    "misc.go": {"Bool": "bool"},
+    "number.go": {"Number": "number", "Int64": "int64", "Uint64": "uint64", "Float64": "float64",
+                  "Float64Range": "float64Range"},
+    "payment.go": {"CurrencyShort": "currencyShort", "CurrencyLong": "currencyLong",
+                   "CreditCardType": "creditCardType", "CreditCardNumber": "creditCardNumber",
+                   "CreditCardExp": "creditCardExp", "CreditCardCvv": "creditCardCvv"},
+    "person.go": {"Name": "name", "FirstName": "firstName", "LastName": "lastName", "NamePrefix": "namePrefix",
+                  "NameSuffix": "nameSuffix", "Hobby": "hobby", "Phone": "phone", "PhoneFormatted": "phoneFormatted",
+                  "Email": "email"},
+    "product.go": {"ProductName": "productName", "ProductCategory": "productCategory"},
+    "string.go": {"Letter": "letter", "LetterN": "letterN", "Digit": "digit", "DigitN": "digitN",
+                  "Numerify": "numerify", "Lexify": "lexify", "RandomString": "randomString"},
+    "text.go": {"Sentence": "sentence", "Paragraph": "paragraph", "Question": "question", "Quote": "quoteText"},
+    "faker.go": {"New": "Faker()", "NewFaker": "Faker()", "Seed": "Faker(seed)"},
+}
+
+EXTRA = [
+    ("bothify", "string formatting helper (not an upstream API)"),
+    ("capitalize", "string helper (not an upstream API)"),
+    ("hexDigit", "hex digit helper"),
+    ("shuffleString", "UTF-8 string shuffle helper"),
+    ("firstNameMale", "gender-specific variant of FirstName"),
+    ("firstNameFemale", "gender-specific variant of FirstName"),
+    ("nameMale", "gender-specific variant of Name"),
+    ("nameFemale", "gender-specific variant of Name"),
+    ("safeEmail", "variant of Contact/Email"),
+    ("freeEmail", "variant of Contact/Email"),
+    ("password(length!)", "Password with explicit length"),
+    ("int64Below", "bounded variant close to upstream IntN"),
+    ("numberOrMin", "empty-range tolerant variant of Number"),
+    ("float64Below", "bounded variant (not in upstream)"),
+    ("imageUrl", "placeholder image URL helper (upstream Image returns pixels)"),
+    ("productPrice", "price helper close to upstream Price"),
+    ("company/product helpers (companySuffix etc.)", "mapped via company.go"),
+]
+
+
+def lower_camel(name):
+    for pre in ("HTTP", "URL", "IP", "ISBN", "UPC", "SSN", "EIN", "UUID", "IATA"):
+        if name.startswith(pre) and len(name) > len(pre) and name[len(pre)].isupper():
+            return pre.lower() + name[len(pre):]
+    return name[0].lower() + name[1:]
+
+
+def upstream_funcs(root):
+    out = {}
+    for f in sorted(glob.glob(os.path.join(root, "*.go"))):
+        fn = os.path.basename(f)
+        if fn.endswith("_test.go"):
+            continue
+        src = open(f, encoding="utf-8", errors="replace").read()
+        names = re.findall(r"^func ([A-Z][A-Za-z0-9_]*)\(", src, re.M)
+        if names:
+            out[fn] = names
+    return out
+
+
+def our_methods(project):
+    names = set()
+    for f in glob.glob(os.path.join(project, "src", "*.cj")):
+        if f.endswith("_test.cj"):
+            continue
+        src = open(f, encoding="utf-8").read()
+        names.update(re.findall(r"public func ([a-zA-Z0-9_]+)\s*(?:<[^>]*>)?\(", src))
+    return names
+
+
+def main():
+    root = sys.argv[1]
+    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "upstream-parity.md")
+    ups = upstream_funcs(root)
+    total = sum(len(v) for v in ups.values())
+    ours = our_methods(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    mapped_total = 0
+    lines = ["# gofakeit 上游 API 对齐矩阵（upstream parity）", "",
+             "> 本文件由 `scripts/gen_parity.py` 生成，用来如实记录 gofakeit4cj 相对上游 [brianvoe/gofakeit](https://github.com/brianvoe/gofakeit) 的覆盖情况。", "",
+             f"- 上游包级导出函数（不含测试文件）：**{total}** 个（另有同名 `*Faker` 方法镜像同一组能力）",
+             f"- gofakeit4cj 公开方法总数：**{len(ours)}** 个（含仓颉侧新增的便利方法）", ""]
+    rows = []
+    lower_ours = {o.lower(): o for o in ours}
+    for fn in sorted(ups):
+        mp = dict(MAP.get(fn, {}))
+        for k in list(mp):
+            target = mp[k].replace("()", "").split("(")[0]
+            if target.startswith("Faker"):
+                continue
+            if target not in ours:
+                del mp[k]
+        for n in ups[fn]:
+            if n in mp:
+                continue
+            cand = lower_camel(n)
+            if cand in ours:
+                mp[n] = cand
+            elif cand.lower() in lower_ours:
+                mp[n] = lower_ours[cand.lower()]
+        done = [n for n in ups[fn] if n in mp]
+        missing = [n for n in ups[fn] if n not in mp]
+        mapped_total += len(done)
+        rows.append((fn, len(ups[fn]), len(done), missing, {n: mp[n] for n in done}))
+    pct = 100.0 * mapped_total / total if total else 0
+    lines.append(f"- **已对齐上游函数：{mapped_total} / {total}（{pct:.1f}%）**；未转写 {total - mapped_total} 个")
+    lines.append("")
+    lines.append("## 总览（按上游源文件）")
+    lines.append("")
+    lines.append("| 上游文件 | 函数数 | 已对齐 | 未转写 |")
+    lines.append("|---|---:|---:|---:|")
+    for fn, n, d, missing, _ in rows:
+        lines.append(f"| `{fn}` | {n} | {d} | {len(missing)} |")
+    lines.append("")
+    lines.append("## 逐文件明细")
+    for fn, n, d, missing, done in rows:
+        lines.append("")
+        lines.append(f"### `{fn}` — {d}/{n}")
+        if done:
+            lines.append("- 已对齐：" + "、".join(f"`{k}`→`{v}`" for k, v in done.items()))
+        if missing:
+            lines.append("- 未转写：" + "、".join(f"`{m}`" for m in missing))
+        else:
+            lines.append("- 未转写：无 ✅")
+    lines += ["", "## 仓颉侧新增（上游没有的便利方法）", ""]
+    for name, why in EXTRA:
+        lines.append(f"- `{name}` — {why}")
+    lines += ["", "## 已知语义差异与命名调整", "",
+              "- `Address` / `Job`：上游返回 `*AddressInfo` / `*JobInfo` 结构体；本库对应方法为 `addressInfo()` / `jobInfo()`（另保留返回格式化字符串的便利方法 `address()` / `job()`）。",
+              "- `CarInfo.carType`、`CreditCardInfo.cardType`：上游字段名为 `type`，因 `type` 是仓颉关键字而改名。",
+              "- `countryCode()` 返回 ISO 3166-1 alpha-2；上游 `CountryAbr` 对应本库 `countryAbr()`（已对齐）。",
+              "- 上游 `New` / `NewFaker` / `Seed` 由构造函数 `Faker()` / `Faker(seed)` 承载（本库无常量全局 `GlobalFaker`，每个实例自带隔离随机源）。",
+              "- 上游 `Weighted` 返回 `(any, error)`；本库 `weighted<T>()` 对非法输入抛出 `IllegalArgumentException`。",
+              "- 上游 `Generate` 返回 `(string, error)`；本库 `generate()` 直接返回 `String`。",
+              "- 上游 `ProductISBN(opts *ISBNOptions)` 的空指针默认值由仓颉可选参数 `productISBN(options!: ?ISBNOptions = None)` + `ISBNOptions` 类承载；空分隔符与未知版本的回退行为与上游一致。",
+              "- 上游 `Teams` / `RandomMapKey` / `Categories` 的 Go map 由 `HashMap` 承载：`teams()` 返回 `HashMap<String, Array<String>>` 且不修改入参数组；`randomMapKey()` 对空 map 返回 `None`（泛型约束 `K <: Hashable & Equatable<K> & Comparable<K>`，先按键排序再抽样以保证同种子可复现）；`categories()` 返回 `HashMap<String, Array<String>>`，数组为防御性拷贝。",
+              "- 上游 `ShuffleAnySlice(v any)` 通过反射原地打乱任意切片；本库为泛型 `shuffleAnySlice<T>(values: Array<T>): Array<T>`，原地打乱并返回同一数组。",
+              "- 上游 `PastDate` / `FutureDate` 返回 Go `time.Time`（当前时间 ±1–12 小时，本地时区）；本库返回仓颉标准库 `std.time.DateTime`（`DateTime.now().addHours(∓number(1, 12))`），语义与取值范围一致。",
+              "", f"## 尚未转写的 {total - mapped_total} 个函数（按类别）", "",
+              "- 文档/数据格式生成器：`CSV`、`JSON`、`XML`、`SQL`、`FixedWidth`、`Regex`、`Map`（需先移植 Go 风格模板/序列化子系统）",
+              "- Go `text/template` 文档：`Template`、`Markdown`、`EmailText`",
+              "- 反射/宏：`Struct`、`Slice`（依赖字段反射/宏自动填充）",
+              "- 函数查找注册表：`NewMapParams`、`GetRandomSimpleFunc`、`AddFuncLookup`、`GetFuncLookup`、`RemoveFuncLookup`",
+              "- 图像与 SVG：`Image`、`ImageJpeg`、`ImagePng`、`Svg`",
+              "- 加密货币地址：`BitcoinAddress`、`BitcoinPrivateKey`、`NanoAddress`（需 Base58/哈希链）",
+              "", "## 说明", "",
+              "- 词表数据由 `scripts/parse_gofakeit_data.py` + `scripts/gen_cj_upstream.py` 从上游 `data/*.go` 自动生成至 `src/upstream_data.cj`、`src/upstream_pick.cj`；pick 测试由 `scripts/gen_pick_tests.py` 生成。",
+              f"- 覆盖矩阵更新后方可宣称“全量转写”；当前状态：**{mapped_total} / {total}（{pct:.1f}%）**，剩余 {total - mapped_total} 个均为高级生成器、反射填充或 Go 特有类型相关能力。"]
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+    print(f"upstream={total} mapped={mapped_total} ({pct:.1f}%) ours={len(ours)} -> {out}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,6 @@
 package gofakeit4cj
 
-import std.collection.*
+import std.collection.ArrayList
 
 // Upper-case (left) and lower-case (right) ASCII hex digit tables used by the
 // internet / colour helpers.

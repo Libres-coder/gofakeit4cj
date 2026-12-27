@@ -1,12 +1,20 @@
 [package]
   cjc-version = "1.0.0"
   name = "gofakeit4cj"
-  description = "A port of gofakeit (random fake data generator) to the Cangjie programming language"
+  description = "Cangjie port of gofakeit: structural fake data generator for tests and demos"
   version = "0.1.0"
+  organization = ""
+  authors = ["gofakeit4cj contributors"]
+  license = ["MIT"]
+  repository = "https://gitcode.com/Libres/gofakeit4cj"
+  homepage = "https://gitcode.com/Libres/gofakeit4cj"
+  tag = ["fake", "faker", "mock", "test-data", "random"]
   target-dir = ""
   src-dir = ""
   output-type = "static"
-  compile-option = ""
+  include = ["src", "LICENSE", "NOTICE", "README.OpenSource.md", "CHANGELOG.md"]
+  exclude = ["docs", "scripts", "examples", "target", "cov_output", "cov_report", "cjlint_report.json", "src/*_test.cj"]
+  compile-option = "-Woff unused"
   override-compile-option = ""
   link-option = ""
   package-configuration = {}
