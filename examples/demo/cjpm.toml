@@ -1,0 +1,9 @@
+[package]
+  cjc-version = "1.0.0"
+  name = "demo"
+  description = "Example program for gofakeit4cj"
+  version = "0.1.0"
+  output-type = "executable"
+
+[dependencies]
+  gofakeit4cj = { path = "../.." }

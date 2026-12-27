@@ -1,0 +1,8 @@
+target/
+*.cjo
+*.o
+*.a
+*.so
+*.dll
+*.exe
+cjpm.lock

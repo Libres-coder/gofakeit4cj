@@ -1,0 +1,14 @@
+[package]
+  cjc-version = "1.0.0"
+  name = "gofakeit4cj"
+  description = "A port of gofakeit (random fake data generator) to the Cangjie programming language"
+  version = "0.1.0"
+  target-dir = ""
+  src-dir = ""
+  output-type = "static"
+  compile-option = ""
+  override-compile-option = ""
+  link-option = ""
+  package-configuration = {}
+
+[dependencies]
