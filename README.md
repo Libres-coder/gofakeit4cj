@@ -224,7 +224,6 @@ python scripts/gen_api_doc.py                   # 重新生成 API 索引
 ## 参与贡献
 
 - **维护者**：Libres（GitCode / AtomGit：`Libres`，GitHub：`Libres-coder`）
-- **Committer**：待 Cangjie-TPC 社区审核通过后补充
 - **许可证**：[MIT](LICENSE)；上游 [brianvoe/gofakeit](https://github.com/brianvoe/gofakeit) 为 MIT License，Copyright (c) 2015 Brian Voelker，声明见 [NOTICE](NOTICE) 与 [README.OpenSource.md](README.OpenSource.md)
 
 欢迎通过 Issue 与 Pull Request 参与贡献：
