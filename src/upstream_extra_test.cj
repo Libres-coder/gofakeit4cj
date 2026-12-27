@@ -55,6 +55,15 @@ func testIsbn13Valid(code: String): Bool {
     return (sum + checkDigit) % 10 == 0
 }
 
+func testAllInAlphabet(text: String, alphabet: String): Bool {
+    for (i in 0..text.size) {
+        if (!alphabet.contains(text[i..i + 1])) {
+            return false
+        }
+    }
+    return true
+}
+
 func testKeyOrEmpty(value: ?String): String {
     return match (value) {
         case Some(k) => k
@@ -218,6 +227,50 @@ class UpstreamExtraTest {
         @Assert(future >= t2)
         @Assert(future >= t2.addHours(1))
         @Assert(future <= t3.addHours(12))
+    }
+
+    @TestCase
+    func testSvgAndPaymentAddresses(): Unit {
+        let f = Faker(7008)
+        for (_ in 0..5) {
+            let addr = f.bitcoinAddress()
+            @Assert(addr.size >= 26 && addr.size <= 35)
+            @Assert(addr.startsWith("1") || addr.startsWith("3"))
+            @Assert(testAllInAlphabet(addr[1..addr.size], "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"))
+            let key = f.bitcoinPrivateKey()
+            @Expect(key.size, 51)
+            @Assert(key.startsWith("5"))
+            let second = key[1..2]
+            @Assert(second == "H" || second == "J" || second == "K")
+            @Assert(testAllInAlphabet(key[2..key.size], "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"))
+            let nanoAddr = f.nanoAddress()
+            @Expect(nanoAddr.size, 65)
+            @Assert(nanoAddr.startsWith("nano_"))
+            let first = nanoAddr[5..6]
+            @Assert(first == "1" || first == "3")
+            @Assert(testAllInAlphabet(nanoAddr[6..nanoAddr.size], "13456789abcdefghijkmnopqrstuwxyz"))
+        }
+        let def = f.svg()
+        @Assert(def.startsWith("<svg xmlns=\""))
+        @Assert(def.contains("viewBox=\"0 0 "))
+        @Assert(def.contains("</svg>"))
+        @Assert(!testAllInAlphabet("0OIl", "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"))
+        let empty = f.svg(options: Some(SVGOptions()))
+        @Assert(empty.contains("</svg>"))
+        let kinds = ["rect", "circle", "ellipse", "line", "polyline", "polygon"]
+        for (kind in kinds) {
+            let doc = f.svg(options: Some(SVGOptions(width: 300, height: 200, svgType: kind, colors: ["#112233", "#445566"])))
+            @Assert(doc.contains("width=\"300\" height=\"200\""))
+            @Assert(doc.contains("<${kind} "))
+            @Assert(doc.contains("</svg>"))
+        }
+        let rectDoc = f.svg(options: Some(SVGOptions(width: 300, svgType: "rect", colors: ["#112233"])))
+        @Assert(rectDoc.contains("fill=\"#112233\""))
+        let unknown = f.svg(options: Some(SVGOptions(width: 300, height: 200, svgType: "hexagon", colors: ["#112233"])))
+        @Assert(unknown.contains("</svg>"))
+        @Assert(!unknown.contains("<circle "))
+        @Assert(!unknown.contains("<ellipse "))
+        @Assert(!unknown.contains("<line "))
     }
 
     @TestCase

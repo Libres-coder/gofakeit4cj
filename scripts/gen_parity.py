@@ -162,16 +162,17 @@ def main():
               "- 上游 `Teams` / `RandomMapKey` / `Categories` 的 Go map 由 `HashMap` 承载：`teams()` 返回 `HashMap<String, Array<String>>` 且不修改入参数组；`randomMapKey()` 对空 map 返回 `None`（泛型约束 `K <: Hashable & Equatable<K> & Comparable<K>`，先按键排序再抽样以保证同种子可复现）；`categories()` 返回 `HashMap<String, Array<String>>`，数组为防御性拷贝。",
               "- 上游 `ShuffleAnySlice(v any)` 通过反射原地打乱任意切片；本库为泛型 `shuffleAnySlice<T>(values: Array<T>): Array<T>`，原地打乱并返回同一数组。",
               "- 上游 `PastDate` / `FutureDate` 返回 Go `time.Time`（当前时间 ±1–12 小时，本地时区）；本库返回仓颉标准库 `std.time.DateTime`（`DateTime.now().addHours(∓number(1, 12))`），语义与取值范围一致。",
+              "- 上游 `Svg` 的 `SVGOptions.Type` 因 `type` 是关键字改名为 `svgType`；宽度/高度/类型/颜色为 0 或空时按上游规则随机（宽度和高度 100–500，类型取上游 `html.svg` 词表，颜色取 niceColors）；传入未知类型时和上游一样不画形状，只保留背景矩形。",
+              "- `BitcoinAddress`、`BitcoinPrivateKey`、`NanoAddress` 在上游只是按字符集随机拼字符串（Base58 与 Nano Base32），不涉及哈希或椭圆曲线；本库沿用相同的字符集、长度与前后缀规则。",
               "", f"## 尚未转写的 {total - mapped_total} 个函数（按类别）", "",
               "- 文档/数据格式生成器：`CSV`、`JSON`、`XML`、`SQL`、`FixedWidth`、`Regex`、`Map`（需先移植 Go 风格模板/序列化子系统）",
               "- Go `text/template` 文档：`Template`、`Markdown`、`EmailText`",
               "- 反射/宏：`Struct`、`Slice`（依赖字段反射/宏自动填充）",
               "- 函数查找注册表：`NewMapParams`、`GetRandomSimpleFunc`、`AddFuncLookup`、`GetFuncLookup`、`RemoveFuncLookup`",
-              "- 图像与 SVG：`Image`、`ImageJpeg`、`ImagePng`、`Svg`",
-              "- 加密货币地址：`BitcoinAddress`、`BitcoinPrivateKey`、`NanoAddress`（需 Base58/哈希链）",
+              "- 图像编码：`Image`、`ImageJpeg`、`ImagePng`（需要先接入 PNG/JPEG 编码子系统）",
               "", "## 说明", "",
               "- 词表数据由 `scripts/parse_gofakeit_data.py` + `scripts/gen_cj_upstream.py` 从上游 `data/*.go` 自动生成至 `src/upstream_data.cj`、`src/upstream_pick.cj`；pick 测试由 `scripts/gen_pick_tests.py` 生成。",
-              f"- 覆盖矩阵更新后方可宣称“全量转写”；当前状态：**{mapped_total} / {total}（{pct:.1f}%）**，剩余 {total - mapped_total} 个均为高级生成器、反射填充或 Go 特有类型相关能力。"]
+              f"- 覆盖矩阵更新后方可宣称“全量转写”；当前状态：**{mapped_total} / {total}（{pct:.1f}%）**，剩余 {total - mapped_total} 个集中在文档/格式生成器、图像编码、反射填充和 lookup 注册表，都是要额外搭子系统的活。"]
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
     print(f"upstream={total} mapped={mapped_total} ({pct:.1f}%) ours={len(ours)} -> {out}")

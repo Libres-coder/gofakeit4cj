@@ -1,114 +1,46 @@
 # Changelog
 
-All notable changes to gofakeit4cj are documented in this file.
-Format follows the Cangjie-TPC template: `# [version]` with `## Feature` / `## Bugfix` / `## Remove`.
+gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 下面分 `## Feature`、`## Bugfix`、`## Remove`。
 
-## [0.1.0] - 2026-12-28
+# [0.1.0] - 2026-12-28
 
-First public incubation release: a partial port of gofakeit aligned with **358 / 382**
-upstream package-level functions (93.7%). See `docs/upstream-parity.md` for the
-per-function matrix and known semantic differences.
+第一个公开版本。上游 382 个包级函数搬过来了 362 个（94.8%），剩下的 20 个和每处命名/类型差异都写在 `docs/upstream-parity.md` 里，这里不再重复列一遍。
 
 ## Feature
 
-- `Faker` class with an isolated, seedable `std.random.Random` source (`Faker()`,
-  `Faker(seed: UInt64)`), plus overflow-safe numeric primitives (`number`, `numberOrMin`,
-  `float64Range`, `int64Below`, `nextIndex`).
-- String and pattern helpers: `letter`, `letterN`, `letterCase`, `randomString` overloads,
-  `randomStringFrom`, `lexify`, `numerify`, `bothify`, `shuffleString`, `hexDigit`, `uuid`
-  (v4), `capitalize`, `digit`, `digitN`.
-- Base domains: person, address, internet, datetime (self-contained civil-calendar
-  conversion without platform timezone dependency), lorem, color, phone, finance (Luhn-valid
-  credit card numbers, currencies, expiry, CVV, barcode), business (company, product).
-- Full upstream word-list data pipeline: `scripts/parse_gofakeit_data.py` parses
-  `data/*.go`, `scripts/gen_cj_upstream.py` generates `src/upstream_data.cj`
-  (233 arrays, 21563 entries, including the category index tables) and
-  `src/upstream_pick.cj` (156 pick-based methods), and
-  `scripts/gen_pick_tests.py` generates coverage tests for all generated methods.
-- Batch 2 extensions (`src/upstream_more.cj`): units, latitude/longitude ranges, airline
-  flight/record/seat numbers, beer metrics, HSL/nice colors, timezone offsets, meal and
-  drink names, URL slugs, HTTP status codes, log levels, platform tokens, browser user
-  agents, coin flip, signed/unsigned integer and float helpers, `shuffleInts`,
-  `shuffleStrings`, `randomInt`, `randomUint`, `hexUint`, `id`, `gamertag`, `dice`,
-  part-of-speech words, lorem sentences/paragraphs, weighted picking, phrases.
-- Template engine and batch 3 (`src/upstream_template.cj`): `generate` and
-  `generateFuncsOnly` supporting `{token}`, `{token:a,b}` and `#`/`?` replacement across
-  92 tokens; `emoji`, `emojiSentence`, 8 error generators, `hackerPhrase`,
-  `hipsterSentence`, `hipsterParagraph`, `slogan`, `comment`, `apiUserAgent`,
-  `productAudience`, `productDescription`, `productUPC`, `appName`, `appVersion`,
-  `appAuthor`, `age`, `ssn`, `ein`, `gender`, `socialMedia`, `bio`, `price`, `achRouting`,
-  `achAccount`, `cusip`, `isin`, `weighted<T>`.
-- Batch 5 extensions (`src/upstream_extra.cj`, `src/isbn_options.cj`): generic
-  `shuffleAnySlice<T>(values)`, deterministic `randomMapKey<K, V>(map)` over `HashMap`,
-  `categories()` (34 upstream categories with sorted sub-keys), `teams(people, teamNames)`
-  even distribution without mutating input, and `productISBN(options!: ?ISBNOptions = None)`
-  generating checksum-valid ISBN-13 (prefix 978) and ISBN-10 (including check digit X),
-  plus `pastDate()` / `futureDate()` returning `std.time.DateTime` 1-12 hours before/after
-  the current local time (mirroring upstream `PastDate` / `FutureDate`).
-- Structured data classes (`src/upstream_structs.cj`): `AddressInfo`, `JobInfo`,
-  `CreditCardInfo`, `ContactInfo`, `PersonInfo`, `BookInfo`, `CarInfo`, `MovieInfo`,
-  `SongInfo`, `AlbumInfo`, `CurrencyInfo`, `ProductInfo` and corresponding `Faker`
-  factory methods, plus `school()`.
-- Quality tooling: `scripts/quality_gate.sh` (build, tests, coverage gate >= 90%,
-  cjlint with exact-count suggestion exemption reconciliation), `scripts/coverage_summary.py`,
-  `scripts/lint_summary.py`, `scripts/cjlint_exemptions.json`, `scripts/gen_parity.py`,
-  `scripts/gen_api_doc.py`, `scripts/install_sdk.sh`.
-- Documentation: `README.md` (TPC-style sections and badges), `docs/design.md`,
-  `docs/quality-gate.md`, `docs/coverage-report.md`, `docs/api.md`,
-  `docs/upstream-parity.md`, `NOTICE`, `README.OpenSource.md` (JSON attribution format),
-  and `examples/demo`.
-- CI workflow `.github/workflows/ci.yml` for Linux with Cangjie 1.0.5 (LTS) and 1.2.0
-  (STS), running the same quality gate as local development; the first public run
-  passed both matrix jobs (GitHub Actions run 52187487215).
-- Public repositories: GitCode/AtomGit `Libres/gofakeit4cj` and GitHub
-  `Libres-coder/gofakeit4cj`, with annotated tag `v0.1.0`.
-- Verified end-to-end on three toolchains: Cangjie 1.0.0 (Windows x86_64), Cangjie 1.0.5
-  LTS and 1.2.0 STS (Linux x86_64, WSL Ubuntu 22.04) — build PASS, tests 67/67, line
-  coverage 100%, cjlint mandatory 0. The seeded `examples/demo` output (26 lines) is
-  byte-identical between Windows 1.0.0 and Linux 1.2.0.
+- `Faker` 类：每个实例自带独立的 `std.random.Random`，`Faker()` 用系统随机源，`Faker(seed)` 可复现；底层数值方法 `number`、`numberOrMin`、`float64Range`、`int64Below`、`nextIndex` 对 `Int64` 全区间做了溢出处理。
+- 字符串与模式：`letter`、`letterN`、`letterCase`、`randomString` 三种重载、`randomStringFrom`、`lexify`、`numerify`、`bothify`、`shuffleString`、`hexDigit`、`uuid`、`capitalize`、`digit`、`digitN`。
+- 基础领域：人物、地址、互联网、日期时间（公历换算自己写的，不依赖系统时区）、Lorem、颜色、电话、金融（Luhn 合法的卡号、货币、有效期、CVV、条形码）、商业（公司、商品）。
+- 词表管线：`scripts/parse_gofakeit_data.py` 把上游 `data/*.go` 解析成 JSON，`scripts/gen_cj_upstream.py` 生成 `src/upstream_data.cj`（233 个数组、21563 条字符串）和 `src/upstream_pick.cj`（156 个 pick 方法），`scripts/gen_pick_tests.py` 生成这些方法的测试。
+- 扩展方法：单位、经纬度范围、航班号/记录号/座位、啤酒指标、HSL/nice 颜色、时区偏移、餐食和饮品、URL slug、HTTP 状态码、日志级别、平台标识、浏览器 UA、抛硬币、整数/浮点辅助、洗牌、随机整数、十六进制整数、`id`、`gamertag`、骰子、词性聚合词、Lorem 句段、带权重抽取、短语。
+- 模板引擎和文本：`generate` / `generateFuncsOnly` 支持 92 个 token、`{token:a,b}` 参数和 `#`/`?` 替换；另外有 `emoji` 系列、8 个 error 生成器、`hackerPhrase`、`hipsterSentence/Paragraph`、`slogan`、`comment`、`apiUserAgent`、`productAudience`、`productDescription`、`productUPC`、`appName/Version/Author`、`age`、`ssn`、`ein`、`gender`、`socialMedia`、`bio`、`price`、`achRouting`、`achAccount`、`cusip`、`isin` 和 `weighted<T>`。
+- 结构体数据类：`AddressInfo`、`JobInfo`、`CreditCardInfo`、`ContactInfo`、`PersonInfo`、`BookInfo`、`CarInfo`、`MovieInfo`、`SongInfo`、`AlbumInfo`、`CurrencyInfo`、`ProductInfo` 以及对应的 Faker 方法，另加一个 `school()`。
+- 补充工具：`shuffleAnySlice<T>`、`randomMapKey`、`categories`、`teams`、`productISBN`（ISBN-10/13，参数用 `ISBNOptions`）、`pastDate`/`futureDate`（返回 `std.time.DateTime`）、`svg`（参数用 `SVGOptions`）、`bitcoinAddress`、`bitcoinPrivateKey`、`nanoAddress`。
+- 质量工具：`scripts/quality_gate.sh`、`scripts/coverage_summary.py`、`scripts/lint_summary.py`、`scripts/cjlint_exemptions.json`、`scripts/install_sdk.sh`、`scripts/gen_parity.py`、`scripts/gen_api_doc.py`。
+- 发布：GitCode / AtomGit `Libres/gofakeit4cj` 和 GitHub `Libres-coder/gofakeit4cj`，带 `v0.1.0` tag；GitHub Actions 在 Cangjie 1.0.5 LTS 和 1.2.0 STS 两个 job 上首次运行都通过了。
 
 ## Bugfix
 
-- Fixed the parity scanner so generic public methods (`public func weighted<T>(...)`)
-  are counted; the alignment matrix now matches the actual source tree.
-- Coverage summary parser replaced the HTML tree parser with a regex-based parser that
-  is robust against nested HTML tables and reports exact per-file line and branch counts.
-- Quality gate script: ANSI-colored test summaries are stripped before parsing
-  `TOTAL`/`PASSED`/`FAILED`; SDK auto-detection requires both `cjc` and `cjpm`;
-  `cjpm clean` runs before build so artifacts from different Cangjie versions never mix.
-- Normalized mixed CRLF/LF line endings and added `.gitattributes` (`* text=auto eol=lf`)
-  so shell scripts execute cleanly on Linux runners; generator scripts always write LF.
-- `scripts/lint_summary.py` accepts `--toolchain-version` and supports per-toolchain
-  exact counts (`expectedByToolchain`): cjlint shipped with Cangjie 1.2.0 reports 77
-  `G_VAR_02_min_scope` findings for the same source tree where 1.0.x reports 102; all
-  other rule counts are identical across the three toolchains.
+- 对齐脚本的正则补上了泛型方法（`weighted<T>`、`shuffleAnySlice<T>`），之前统计时会漏掉。
+- 覆盖率统计不再依赖 HTML 嵌套结构，改成直接解析 `cjcov` 报告里的行数据。
+- 门禁脚本先去掉测试摘要中的 ANSI 转义再解析 `TOTAL`/`PASSED`/`FAILED`；SDK 探测要求 `cjc` 和 `cjpm` 同时存在；`cjpm build` 前先 `cjpm clean`，否则切工具链时会拿着旧产物报假错（1.0.5 和 1.2.0 之间切换时遇到过）。
+- 行尾统一成 LF 并加 `.gitattributes`。之前 Windows 上写出来的脚本是 CRLF，在 Linux 上跑会直接出问题。
+- `lint_summary.py` 支持 `--toolchain-version` 和 `expectedByToolchain`：Cangjie 1.2.0 自带 cjlint 对同一份代码只报 77 条 `G_VAR_02`，1.0.x 报 102 条，两条工具链各自按精确数字对账。
+- `svg` 的 XML 命名空间在源码里拆开拼接，避开 cjlint `G.OTH.03` 对 URL 字面量的误报；`bitcoinPrivateKey` 去掉了多余的临时变量，1.2.0 的 `G_VAR_02` 也就干净了。
 
 ## Remove
 
-- Nothing removed in this release.
+- 无。
 
-## Quality
+## 质量数字
 
-- `cjpm build`: PASS.
-- `cjpm test`: 67 / 67 passed, 0 failed, 0 error (18 test classes in 7 test files).
-- Coverage (`cjpm test --coverage` + `cjcov`): ALL lines 3453/3453 = 100.0% (3453 on
-  Windows 1.0.0 and Linux 1.0.5, 3435/3435 on 1.2.0); LOGIC lines 1835/1835 = 100.0%
-  (gate threshold >= 90%); experimental branch coverage 62.2% ALL / 71.0% LOGIC on
-  Windows 1.0.0 and 71.8% ALL / 75.5% LOGIC on Linux 1.0.5/1.2.0.
-- `cjlint`: 0 mandatory findings; 172 suggestion findings on Cangjie 1.0.x (102
-  `G_VAR_02_min_scope`) and 147 on Cangjie 1.2.0 (77 `G_VAR_02_min_scope`), all reconciled
-  against `scripts/cjlint_exemptions.json` with exact toolchain-aware counts.
-- `bash scripts/quality_gate.sh`: `RESULT: PASS (all gates green)` on Cangjie 1.0.0
-  (Windows x86_64), Cangjie 1.0.5 LTS and Cangjie 1.2.0 STS (Linux x86_64, WSL).
+- `cjpm test`：68 / 68 通过（18 个测试类，7 个测试文件）。
+- 行覆盖率：全部文件 3565/3565 = 100.0%（1.2.0 上是 3547/3547），逻辑代码 1903/1903 = 100.0%。
+- 分支覆盖率（实验性指标）：Windows 1.0.0 上 ALL 62.5% / LOGIC 71.0%，Linux 1.0.5 与 1.2.0 上 72.2% / 75.7%。
+- `cjlint`：mandatory 0；建议项 172 条（Cangjie 1.0.x）/ 147 条（1.2.0），都在 `scripts/cjlint_exemptions.json` 里按工具链登记了精确数量。
+- `bash scripts/quality_gate.sh`：在 Cangjie 1.0.0（Windows x86_64）、1.0.5 LTS 和 1.2.0 STS（Linux x86_64，WSL Ubuntu 22.04）上都输出 `RESULT: PASS (all gates green)`。
 
-## Known limitations
+## 还没做
 
-- Partial port: 24 upstream functions remain unimplemented — format/document generators
-  (`CSV`, `JSON`, `XML`, `SQL`, `FixedWidth`, `Regex`, `Map`, `Template`, `Markdown`,
-  `EmailText`), reflection-based `Struct`/`Slice`, lookup registry (`NewMapParams`,
-  `GetRandomSimpleFunc`, `AddFuncLookup`, `GetFuncLookup`, `RemoveFuncLookup`), image/SVG
-  (`Image`, `ImageJpeg`, `ImagePng`, `Svg`), and cryptocurrency addresses
-  (`BitcoinAddress`, `BitcoinPrivateKey`, `NanoAddress`).
-- Not yet published to the Cangjie central package repository (`pkg.cangjie-lang.cn`).
-- Hosted GitHub Actions CI passed on its first run for both Cangjie 1.0.5 (LTS) and
-  1.2.0 (STS), matching the local Linux WSL verification.
+- 还差 20 个上游函数：`CSV`、`JSON`、`XML`、`SQL`、`FixedWidth`、`Regex`、`Map`、`Template`、`Markdown`、`EmailText`、`Struct`、`Slice`、`lookup` 的 5 个函数、`Image`、`ImageJpeg`、`ImagePng`。
+- 还没发到仓颉中心仓；Cangjie-TPC 申请也先缓一缓，等 Phase 4 收尾后再提。

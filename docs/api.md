@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_api_doc.py` 自动生成，列出 `src/` 中全部 `public` 类型与函数签名。
 > 语义与上游 gofakeit 的逐函数对应关系见 [upstream-parity.md](upstream-parity.md)。
 
-- 公开类型：**14** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**404** 个
+- 公开类型：**15** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**408** 个
 
 
 ## address.cj — 地址
@@ -221,10 +221,14 @@
 
 </details>
 
+## svg_options.cj — svg_options.cj
+
+类型：`class SVGOptions`
+
 ## upstream_extra.cj — 补充上游函数（泛型洗牌 / map 采样 / 分类索引 / 队伍均分 / ISBN）
 
 <details open>
-<summary>upstream_extra.cj 公开函数（7）</summary>
+<summary>upstream_extra.cj 公开函数（11）</summary>
 
 - `shuffleAnySlice<T>(values: Array<T>): Array<T>`
 - `randomMapKey<K, V>(map: HashMap<K, V>): ?K where K <: Hashable & Equatable<K> & Comparable<K>`
@@ -232,6 +236,10 @@
 - `teams(people: Array<String>, teamNames: Array<String>): HashMap<String, Array<String>>`
 - `pastDate(): DateTime`
 - `futureDate(): DateTime`
+- `svg(options!: ?SVGOptions = None): String`
+- `bitcoinAddress(): String`
+- `bitcoinPrivateKey(): String`
+- `nanoAddress(): String`
 - `productISBN(options!: ?ISBNOptions = None): String`
 
 </details>

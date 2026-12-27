@@ -1,101 +1,109 @@
 # gofakeit4cj 设计说明
 
-## 1. 目标与边界
+## 1. 定位
 
-gofakeit4cj 是 Go 库 [brianvoe/gofakeit](https://github.com/brianvoe/gofakeit) 的仓颉（Cangjie）语言移植，目标是为仓颉生态提供**可复现、结构化、无第三方依赖**的假数据生成能力，用于单元测试夹具、接口 Mock、演示数据与数据库播种。
+gofakeit4cj 是 Go 库 [brianvoe/gofakeit](https://github.com/brianvoe/gofakeit) 的仓颉移植。目标很直接：在仓颉里也能像 gofakeit 一样，按名字、地址、日期、支付信息这些常见类别生成假数据，拿来做单测夹具、接口 Mock、演示数据或者数据库播种。
 
-设计原则：
+整个移植只依赖仓颉标准库。上游的 `data/*.go` 词表不手抄，用脚本解析后生成仓颉数组；API 以 `Faker` 实例方法的形式提供，每个实例自带随机源。能做到的函数逐个记在 [upstream-parity.md](upstream-parity.md)，目前是 362 / 382。
 
-1. **行为可复现**：每个 `Faker` 实例自带独立的 `std.random.Random` 随机源；`Faker(seed)` 之后的所有输出由种子唯一决定，不同实例之间互不干扰（不存在隐式全局状态）。
-2. **API 与上游同构**：方法名、参数和返回语义尽量与上游 `gofakeit` 的 `*Faker` 方法一一对应；命名冲突（如仓颉关键字 `type`）或 Go 特有类型在 [upstream-parity.md](upstream-parity.md) 中逐项说明。
-3. **零第三方依赖**：只使用 `std.*` 标准库（`std.random`、`std.convert.Parsable`、`std.collection`、`std.unittest` 等）。
-4. **数据驱动**：上游 `data/*.go` 词表由脚本解析并生成仓颉数组，避免手工抄写错误；词表与逻辑代码分离。
-5. **质量可度量**：所有逻辑代码有测试，行覆盖率、cjlint 结果由 `scripts/quality_gate.sh` 统一门禁。
+## 2. 整体结构
 
-## 2. 模块架构
+`Faker` 类本体（`src/faker.cj`）只管两件事：持有随机源，以及提供最底层的数值方法。其余方法都通过 `extend Faker` 分散在各个文件里：
 
 ```text
-gofakeit4cj (package gofakeit4cj)
-├── Faker                     核心随机源与基础数值/字符串能力 (src/faker.cj, string.cj)
-├── 领域模块                   person / address / internet / lorem / color / phone / datetime / finance / business
-├── 上游数据词表               src/upstream_data.cj (233 个数组, 21563 条字符串词条，含分类索引表)
-├── 上游 pick 方法             src/upstream_pick.cj (156 个词表随机选取方法, 脚本生成)
-├── 上游扩展方法               src/upstream_more.cj (数值/平台/UA/游戏/语言等批处理实现)
-├── 模板与文本生成             src/upstream_template.cj (92 token 模板引擎 + 错误/Emoji/句子/产品/支付等)
-├── 结构体与 *Info             src/upstream_structs.cj (12 个数据类 + 对应 Faker 方法) + src/isbn_options.cj (ISBNOptions)
-└── 补充上游函数               src/upstream_extra.cj (ShuffleAnySlice/RandomMapKey/Categories/Teams/ProductISBN)
+Faker (faker.cj)
+├── string.cj              字符串、模式替换、UUID
+├── person/address/internet/lorem/color/phone/finance/business.cj   基础领域
+├── datetime.cj            日期时间与公历换算
+├── upstream_data.cj       脚本生成的词表（233 个数组）
+├── upstream_pick.cj       脚本生成的 156 个 pick 方法
+├── upstream_more.cj       数值/平台/UA/游戏/语言/短语等
+├── upstream_template.cj   92 token 模板引擎与文本/错误/产品/支付
+├── upstream_structs.cj    12 个 *Info 数据类及工厂方法
+├── upstream_extra.cj      洗牌、map 抽样、分类、组队、ISBN、时间、Svg、支付字符串
+├── isbn_options.cj        ISBNOptions
+└── svg_options.cj         SVGOptions
 ```
 
-所有公开方法都通过 `extend Faker` 分布在多个文件里：`Faker` 类本身只持有 `rng`、`initialSeed` 以及基础随机/数值原语（`src/faker.cj`），其他能力以扩展方法形式提供，使用者只需要 `import gofakeit4cj.*` 即可调用 `f.name()`、`f.uuid()` 等全部方法。
+这样拆的原因是每块职责比较清楚：改词表只动生成脚本和数据表，改某个领域只碰对应的 `.cj`，出问题时也能直接按文件定位。跨文件 `extend Faker` 在仓颉里可以正常访问 `internal` 的 `rng`、`nextIndex`、`number` 等成员。
 
-### 2.1 核心随机层（`src/faker.cj`）
+## 3. 随机源与基础数值
 
-- `Faker()` 使用系统随机源；`Faker(seed: UInt64)` 使用固定种子。
-- `number(min, max)` 对 `Int64` 全范围做了溢出安全处理：快速路径在 `min >= 0 || max <= Int64.Max + min` 且距离小于 `Int64.Max` 时直接 `rng.nextInt64(distance + 1) + min`，否则走拒绝采样循环。
-- `float64Range(min, max)` 对 `NaN`/反向区间返回 `min`，保证不产生非法区间。
-- 所有随机下标都通过 `nextIndex(size)` 获取，空集合在调用方提前防御。
+- `Faker()` 不传种子时用系统随机源；`Faker(seed)` 用 `std.random.Random(seed)`。实例之间不共享状态，也没有 `GlobalFaker` 这种全局对象，多个测试各自 `new` 一个 `Faker` 不会互相影响。
+- `number(min, max)` 要处理完整的 `Int64` 区间。`max - min + 1` 在两端接近极值时会溢出，所以先判断 `min >= 0 || max <= Int64.Max + min` 且距离小于 `Int64.Max` 时直接 `rng.nextInt64(distance + 1) + min`，否则走拒绝采样。
+- `float64Range(min, max)` 遇到 `NaN` 或 `min >= max` 时直接返回 `min`，避免生成非法区间。
+- `nextIndex(size)` 对 `size <= 1` 直接返回 0，调用方仍会在空数组前先做判断，防止越界。
 
-### 2.2 数据词表层
+## 4. 词表数据怎么来的
 
-`src/upstream_data.cj` 由 `scripts/parse_gofakeit_data.py` 与 `scripts/gen_cj_upstream.py` 自动生成：
+词表分两层。最初手写的基础域词表放在 `src/data_*.cj` 里；后来补齐上游函数时，改用脚本从上游源码生成：
 
 ```text
-上游 data/*.go ──parse_gofakeit_data.py──▶ gofakeit_data.json
-                                              │
-                        gen_cj_upstream.py ◀──┘
-                              │
-                ┌─────────────┴──────────────┐
-                ▼                            ▼
-        src/upstream_data.cj       src/upstream_pick.cj + generated_methods.json
-        (233 个数组)                 (156 个简单 pick 方法)
+gofakeit/data/*.go
+   │  scripts/parse_gofakeit_data.py
+   ▼
+gofakeit_data.json
+   │  scripts/gen_cj_upstream.py
+   ├──▶ src/upstream_data.cj      （233 个数组、21563 条字符串）
+   └──▶ src/upstream_pick.cj      （156 个 getRandValue 方法）
+          │  scripts/gen_pick_tests.py
+          ▼
+        src/upstream_pick_test.cj（4 个测试用例覆盖全部 pick 方法）
 ```
 
-- 非 ASCII 字符统一转义为 `\u{XXXX}`，避免编译器解析告警；
-- 对 `getRandValue(f, []string{"cat", "key"})` 这类简单上游实现，脚本会生成对应的 `Faker` 方法（例如 `minecraftBiome()`、`wordNoun()`），由 `scripts/gen_pick_tests.py` 生成覆盖全部方法的测试。
+生成时有几个细节：
 
-### 2.3 模板引擎（`src/upstream_template.cj`）
+- 非 ASCII 字符统一写成 `\u{XXXX}`，避免编译器刷警告。
+- `Data` 分类表也会生成 `D_CATEGORY_NAMES` / `D_CATEGORY_SUBKEYS`，给 `categories()` 用；子键按字母排序，保证每次运行结果一致。
+- 脚本会跳过已经手写过的同名方法（比如 `city()`、`email()`），只生成上游那套简单 `return getRandValue(...)` 方法。
+- 生成脚本写文件时固定用 LF；`.gitattributes` 也设了 `* text=auto eol=lf`。
 
-`generate(dataVal)` 模拟上游 `generate` 的行为：
+## 5. 模板引擎
 
-1. 先替换 `#` 为随机数字、`?` 为随机字母；
-2. 再扫描 `{token}` 与 `{token:a,b}` 形式的占位符，交给 `tokenValue(name, params)` 处理；
-3. 未知 token 原样保留为 `{inner}`，与上游对未知占位符的宽容行为一致；
-4. 模板引擎共支持 92 个 token（含 `number:a,b` 参数、带空格的 `productaudience` 等复合 token）。
+`generate(dataVal)` 对应上游的 `Generate`。处理顺序是先把 `#` 换成随机数字、`?` 换成随机字母，再扫描 `{...}`：
 
-`generateFuncsOnly(dataVal)` 只处理 `{...}` 部分，用于不需要 `#`/`?` 替换的场景。
+- `{token}` 和 `{token:a,b}` 两种形式都支持，`tokenValue(name, params)` 里是一张平铺的分发表，覆盖 92 个 token；
+- `number:1,10` 会解析成区间参数；
+- 不认识的 token 原样保留，包括大括号，跟上游一致；
+- `generateFuncsOnly` 只处理花括号部分，不做 `#`/`?` 替换。
 
-### 2.4 结构体层（`src/upstream_structs.cj`）
+`tokenValue` 故意写成一个长函数：92 个 token 各占一行 `if (name == "...") return Some(...)`，如果拆成很多小函数反而不好查漏了哪个 token。
 
-提供 12 个结构体数据类 `AddressInfo`、`JobInfo`、`CreditCardInfo`、`ContactInfo`、`PersonInfo`、`BookInfo`、`CarInfo`、`MovieInfo`、`SongInfo`、`AlbumInfo`、`CurrencyInfo`、`ProductInfo` 及 `Faker` 的工厂方法（`addressInfo()`、`person()` 等），另有 `ISBNOptions`（`src/isbn_options.cj`）承载 `productISBN` 的可选参数。
+## 6. 数据类与选项类
 
-由于 `type` 是仓颉关键字，上游 `CreditCardInfo.Type`、`CarInfo.Type` 在本库中改名为 `cardType`、`carType`，已在 [upstream-parity.md](upstream-parity.md) 的“已知语义差异与命名调整”中记录。
+`upstream_structs.cj` 里有 12 个 `*Info` 类，字段和上游结构体对应，`Faker` 上提供 `addressInfo()`、`person()`、`book()`、`car()`、`movie()`、`creditCard()`、`product()` 等工厂方法。
 
-### 2.5 日期时间（`src/datetime.cj`）
+`type` 在仓颉里是关键字，所以三处上游的 `Type` 字段改了名：
 
-不依赖平台时区数据库，内置纯算法民用历转换：
+- `CreditCardInfo.cardType`
+- `CarInfo.carType`
+- `SVGOptions.svgType`
 
-- `daysFromCivil` / `civilFromDays`：Howard Hinnant 风格的格里高利历天序数与年月日互转；
-- `isLeapYear` / `daysInMonthOf` / `parseDateToDays` / `formatDays`：支持 `dateRange` 的日期闭区间采样；
-- 所有日期字符串使用 `YYYY-MM-DD`，时间字符串使用 `HH:MM:SS`，`dateTime()` 使用 `YYYY-MM-DD HH:MM:SS`。
+另外两个选项类单独放文件：`ISBNOptions`（`isbn_options.cj`）和 `SVGOptions`（`svg_options.cj`）。单独成文件是因为 cjlint 的 `G.NAM.02` 要求“文件里只有一个对外可见类型时，文件名要和类型名对得上”，顺手也方便找。
 
-### 2.6 补充上游函数（`src/upstream_extra.cj`）
+## 7. 日期时间和补充工具
 
-- `shuffleAnySlice<T>(values): Array<T>`：Fisher-Yates 原地洗牌，对应上游基于反射的 `ShuffleAnySlice`。
-- `randomMapKey<K, V>(map): ?K`：对 `HashMap` 键排序后抽样，空 map 返回 `None`，保证同种子可复现。
-- `categories(): HashMap<String, Array<String>>`：由 `D_CATEGORY_NAMES` / `D_CATEGORY_SUBKEYS` 生成 34 个上游数据分类及其子键（防御性拷贝）。
-- `teams(people, teamNames): HashMap<String, Array<String>>`：按人数尽可能均分（前 `len(people) % len(teams)` 个队伍多 1 人），不修改入参数组。
-- `productISBN(options!: ?ISBNOptions = None): String`：ISBN-13（默认，前缀 978）与 ISBN-10（校验位 0–9/X），支持自定义分隔符与未知版本回退。
-- `pastDate()` / `futureDate(): std.time.DateTime`：当前本地时间 ±1–12 小时，对应上游返回 Go `time.Time` 的 `PastDate` / `FutureDate`（使用标准库 `std.time`，不引入第三方依赖）。
+`datetime.cj` 没有用系统时区库，自己写了 `daysFromCivil`、`civilFromDays`、`isLeapYear`、`parseDateToDays` 这些函数，日期字符串用 `YYYY-MM-DD`，`dateRange` 先转成天序数再在闭区间里取。`pastDate()` / `futureDate()` 则直接用标准库 `std.time.DateTime`，取 `DateTime.now()` 往前或往后加 1–12 小时。
 
-## 3. 扩展方式
+`upstream_extra.cj` 收的是零散但能对上的上游函数：
 
-- 需要新增上游能力时，优先确认上游实现是否属于 `getRandValue` 简单 pick；如果是，只需把数据加入解析流程并重新运行 `gen_cj_upstream.py`。
-- 手写实现放在 `upstream_more.cj`（数值/平台/文本小工具）、`upstream_template.cj`（需要 token 引擎/多步逻辑的能力）或 `upstream_extra.cj`（泛型/集合/ISBN 等补充能力）。
-- 所有新增公开函数必须在 `docs/upstream-parity.md` 中反映；`scripts/gen_parity.py` 会自动扫描 `public func` 并校验映射目标真实存在。
+- `shuffleAnySlice<T>`：Fisher-Yates，原地打乱并返回同一个数组；上游靠反射，这边用了泛型。
+- `randomMapKey<K, V>`：把 `HashMap` 的键收集起来排序，再取随机一个。排序是为了同一 seed 下结果不受哈希表遍历顺序影响；空 map 返回 `None`。
+- `categories()`：返回 34 个上游数据分类及各自的子键，数组做了拷贝，外面改了不会污染包里的数据表。
+- `teams(people, teamNames)`：先拷贝再打乱人员，按“前 `剩余人数` 个队多 1 人”的方式尽量均分，入参数组不动。返回 `HashMap` 是因为仓颉没有 Go 那种无序 map 字面量。
+- `productISBN`：ISBN-13 前缀固定 978，ISBN-10 校验位支持 0–9 和 X；分隔符为空串时按上游规则回退成 `-`，未知版本也回退到 ISBN-13。
+- `svg`：宽高为 0 时在 100–500 里随机，类型从上游 `html.svg` 词表里抽，颜色为空就用 `niceColors()`；支持 `rect`、`circle`、`ellipse`、`line`、`polyline`、`polygon` 六种形状，未知类型不画形状，只留背景矩形（和上游 `switch` 没有 default 一样）。XML 命名空间在源码里拆成几段拼接，是为了绕开 cjlint 对 URL 字面量的误报，输出内容不受影响。
+- `bitcoinAddress`、`bitcoinPrivateKey`、`nanoAddress`：上游其实只是按 Base58 / Nano Base32 字符集随机拼字符串，并没有做哈希或椭圆曲线，所以这边照同样的字符集、长度和前缀实现。
 
-## 4. 已知限制
+## 8. 加新函数时的流程
 
-- 当前对齐上游 358 / 382 个包级函数（93.7%），剩余 24 个函数见 [upstream-parity.md](upstream-parity.md)，主要是文档/格式生成器、反射填充与加密货币地址等。
-- 上游 Go 的 `Struct`/`Slice` 依赖运行时反射与自定义标签，仓颉语言没有同等反射能力，需要宏或显式构建器方案，列为后续阶段。
-- 词表以 `data/*.go` 生成结果为准；若上游词表更新，需要重新运行解析与生成脚本。
-- 本机验证环境为 Cangjie 1.0.0 Windows x86_64 cjnative；Linux 与 1.1.x/1.2.x 通过 CI 验证（见 [quality-gate.md](quality-gate.md)）。
+1. 先看上游实现是不是简单的 `getRandValue`：是的话把数据补进解析结果，重跑 `gen_cj_upstream.py` 和 `gen_pick_tests.py` 就行。
+2. 需要写逻辑的，按类别放到 `upstream_more.cj`、`upstream_template.cj` 或 `upstream_extra.cj`；选项类单独建文件，避免触发 `G.NAM.02`。
+3. 在 `src/*_test.cj` 里补测试，开新测试类的话记得同步 `scripts/cjlint_exemptions.json` 里 `G_ERR_01`、`G_NAM_03`、`G_ITF_02`、`G_PKG_01` 的计数。
+4. 跑 `bash scripts/quality_gate.sh`，再跑 `python scripts/gen_parity.py <gofakeit>` 和 `python scripts/gen_api_doc.py` 更新文档。
+
+## 9. 还没做的
+
+- 剩余 20 个上游函数：各种文档/格式生成器（CSV、JSON、XML、SQL、FixedWidth、Regex、Map）、`Template`/`Markdown`/`EmailText`、`Struct`/`Slice`、`lookup` 注册表 5 个函数和 `Image`/`ImageJpeg`/`ImagePng`。这些要么依赖 Go 的 `text/template`、反射，要么需要先有编码或查找子系统。
+- 词表跟着上游快照 `a3469f4`（2026-12-27）走，上游更新后要重跑生成脚本。
+- 没有 CLI、HTTP Server，也还没发布到仓颉中心仓。
