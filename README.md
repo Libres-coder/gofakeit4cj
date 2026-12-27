@@ -1,5 +1,8 @@
 # gofakeit4cj
 
+GitCode: <https://gitcode.com/Libres/gofakeit4cj> · AtomGit: <https://atomgit.com/Libres/gofakeit4cj> · GitHub: <https://github.com/Libres-coder/gofakeit4cj>
+
+[![CI](https://github.com/Libres-coder/gofakeit4cj/actions/workflows/ci.yml/badge.svg)](https://github.com/Libres-coder/gofakeit4cj/actions/workflows/ci.yml)
 [![release](https://img.shields.io/badge/release-v0.1.0-blue)](CHANGELOG.md)
 [![cjc](https://img.shields.io/badge/cjc-1.0.0%2B-blue)](cjpm.toml)
 [![cjcov](https://img.shields.io/badge/cjcov-line%20100%25-brightgreen)](docs/coverage-report.md)
@@ -30,7 +33,8 @@
 - [x] **Phase 2（数据词表）**：从上游 `data/*.go` 解析并生成 `src/upstream_data.cj`、`src/upstream_pick.cj` 及对应测试。
 - [x] **Phase 3（核心逻辑）**：模板引擎、错误/Emoji/文本、支付/金融、结构与 `*Info` 数据类、泛型洗牌、随机 map 键、分类索引、队伍均分、ISBN 校验位等；上游对齐度达到 93.7%（358/382）。
 - [ ] **Phase 4（高级生成器）**：`CSV`、`JSON`、`XML`、`SQL`、`FixedWidth`、`Regex`、`Map`、`Template`/`Markdown`/`EmailText`、函数查找注册表 `lookup`、`Struct`/`Slice` 自动填充、图像/SVG、加密货币地址等剩余 24 个上游函数。
-- [ ] **Phase 5（生态与发布）**：发布至仓颉中心仓、申请加入 Cangjie-TPC 社区并持续维护（Linux x86_64 + Cangjie 1.0.5 LTS / 1.2.0 STS 门禁验证已完成，GitHub Actions CI workflow 已就绪，待公开仓库首次运行）。
+- [x] **Phase 5（发布，进行中）**：已发布 v0.1.0 至 GitCode / AtomGit（`Libres/gofakeit4cj`）与 GitHub（`Libres-coder/gofakeit4cj`），GitHub Actions 双工具链 CI 首次运行通过（LTS 1.0.5 + STS 1.2.0）。
+- [ ] **Phase 6（社区）**：申请加入 Cangjie-TPC、发布至仓颉中心仓并持续维护。
 
 进度与门禁细节见 [docs/design.md](docs/design.md)、[docs/quality-gate.md](docs/quality-gate.md)、[docs/coverage-report.md](docs/coverage-report.md)。
 
@@ -108,7 +112,7 @@ gofakeit4cj/
 
 - 仓颉工具链：**Cangjie 1.0.0 及以上**（`cjc`、`cjpm`、`cjcov`、`cjlint`）
 - 已在以下环境实测全部质量门禁通过：Windows x86_64 Cangjie 1.0.0；Linux x86_64（WSL Ubuntu 22.04）Cangjie 1.0.5 LTS 与 1.2.0 STS；同一 `Faker(42u64)` 示例输出跨平台逐行一致
-- `.github/workflows/ci.yml` 在 `ubuntu-latest` 上对 1.0.5 / 1.2.0 两个矩阵执行同一门禁（workflow 已就绪，首次运行结果将在公开仓库的 Actions 页面展示）
+- `.github/workflows/ci.yml` 在 `ubuntu-latest` 上对 1.0.5 / 1.2.0 两个矩阵执行同一门禁；公开仓库首次 GitHub Actions 运行已通过（`lts (Cangjie 1.0.5)` 与 `sts (Cangjie 1.2.0)` 两个 job 均 success）。
 
 ### 作为依赖使用
 
@@ -241,4 +245,4 @@ python scripts/gen_api_doc.py                   # 重新生成 API 索引
 
 ## English Summary
 
-`gofakeit4cj` is a pure-Cangjie port of the Go fake-data library [gofakeit](https://github.com/brianvoe/gofakeit), currently in incubation (v0.1.0). It exposes 388 public methods on a `Faker` class with an isolated, seedable random source, aligned with 358 of 382 upstream package-level functions (93.7%); the per-function matrix is in `docs/upstream-parity.md`. It depends only on the Cangjie standard library, ships with 67 passing `@TestCase` tests, 100% line coverage (3453/3453 total on 1.0.x, 3435/3435 on 1.2.0; 1835/1835 logic lines, cjcov) and a quality gate (`bash scripts/quality_gate.sh`) covering build, tests, coverage ≥ 90% and cjlint with reconciled suggestion exemptions. Verified with all gates green on Cangjie 1.0.0 (Windows x86_64) and, via WSL Ubuntu 22.04, Cangjie 1.0.5 (LTS) and 1.2.0 (STS) on Linux x86_64; the seeded demo output is identical across platforms. A GitHub Actions workflow runs the same gate on Ubuntu for 1.0.5 and 1.2.0. Licensed under MIT with upstream attribution in `NOTICE` and `README.OpenSource.md`.
+`gofakeit4cj` is a pure-Cangjie port of the Go fake-data library [gofakeit](https://github.com/brianvoe/gofakeit), currently in incubation (v0.1.0). It exposes 388 public methods on a `Faker` class with an isolated, seedable random source, aligned with 358 of 382 upstream package-level functions (93.7%); the per-function matrix is in `docs/upstream-parity.md`. It depends only on the Cangjie standard library, ships with 67 passing `@TestCase` tests, 100% line coverage (3453/3453 total on 1.0.x, 3435/3435 on 1.2.0; 1835/1835 logic lines, cjcov) and a quality gate (`bash scripts/quality_gate.sh`) covering build, tests, coverage ≥ 90% and cjlint with reconciled suggestion exemptions. Verified with all gates green on Cangjie 1.0.0 (Windows x86_64) and, via WSL Ubuntu 22.04, Cangjie 1.0.5 (LTS) and 1.2.0 (STS) on Linux x86_64; the seeded demo output is identical across platforms. A GitHub Actions workflow runs the same gate on Ubuntu for 1.0.5 and 1.2.0; its first public run passed both matrix jobs. Repositories: GitCode/AtomGit `Libres/gofakeit4cj`, GitHub `Libres-coder/gofakeit4cj`. Licensed under MIT with upstream attribution in `NOTICE` and `README.OpenSource.md`.

@@ -66,7 +66,7 @@ bash scripts/quality_gate.sh
 - **构建隔离**：门禁脚本在 `cjpm build` 前执行 `cjpm clean`，避免不同工具链产物混用导致假失败（已在 1.0.5 / 1.2.0 切换中实测验证）。
 - **SDK 安装脚本**：`scripts/install_sdk.sh` 已在 WSL 中实测安装 Cangjie 1.0.5 与 1.2.0（sha256 校验通过）。
 - **行尾规范**：`.gitattributes` 统一 `* text=auto eol=lf`，shell 脚本在 Linux 下可直接执行，不受 Windows CRLF 影响。
-- **GitHub Actions**：`.github/workflows/ci.yml` 在 `ubuntu-latest` 上以 LTS / STS 双矩阵运行同一门禁脚本；首次运行结果将在公开仓库的 Actions 页面展示（本地 WSL 已按相同步骤验证通过）。
+- **GitHub Actions**：`.github/workflows/ci.yml` 在 `ubuntu-latest` 上以 LTS / STS 双矩阵运行同一门禁脚本；公开仓库首次运行已通过（run `52187487215`：`lts (Cangjie 1.0.5)` 与 `sts (Cangjie 1.2.0)` 两个 job 均 success），与本地 WSL 验证结果一致。
 
 ## 覆盖率与 lint 报告工具
 

@@ -58,7 +58,10 @@ per-function matrix and known semantic differences.
   `docs/upstream-parity.md`, `NOTICE`, `README.OpenSource.md` (JSON attribution format),
   and `examples/demo`.
 - CI workflow `.github/workflows/ci.yml` for Linux with Cangjie 1.0.5 (LTS) and 1.2.0
-  (STS), running the same quality gate as local development.
+  (STS), running the same quality gate as local development; the first public run
+  passed both matrix jobs (GitHub Actions run 52187487215).
+- Public repositories: GitCode/AtomGit `Libres/gofakeit4cj` and GitHub
+  `Libres-coder/gofakeit4cj`, with annotated tag `v0.1.0`.
 - Verified end-to-end on three toolchains: Cangjie 1.0.0 (Windows x86_64), Cangjie 1.0.5
   LTS and 1.2.0 STS (Linux x86_64, WSL Ubuntu 22.04) — build PASS, tests 67/67, line
   coverage 100%, cjlint mandatory 0. The seeded `examples/demo` output (26 lines) is
@@ -107,6 +110,5 @@ per-function matrix and known semantic differences.
   (`Image`, `ImageJpeg`, `ImagePng`, `Svg`), and cryptocurrency addresses
   (`BitcoinAddress`, `BitcoinPrivateKey`, `NanoAddress`).
 - Not yet published to the Cangjie central package repository (`pkg.cangjie-lang.cn`).
-- The GitHub Actions workflow is committed; the same steps were verified locally on
-  Linux via WSL (Ubuntu 22.04) with Cangjie 1.0.5 and 1.2.0, but the hosted Actions run
-  awaits a public repository.
+- Hosted GitHub Actions CI passed on its first run for both Cangjie 1.0.5 (LTS) and
+  1.2.0 (STS), matching the local Linux WSL verification.
