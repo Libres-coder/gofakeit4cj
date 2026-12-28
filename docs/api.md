@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_api_doc.py` 自动生成，列出 `src/` 中全部 `public` 类型与函数签名。
 > 语义与上游 gofakeit 的逐函数对应关系见 [upstream-parity.md](upstream-parity.md)。
 
-- 公开类型：**19** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**418** 个
+- 公开类型：**24** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**434** 个
 
 
 ## address.cj — 地址
@@ -54,6 +54,15 @@
 - `hexColor(): String`
 - `rgbColor(): Array<Int64>`
 - `rgbColorString(): String`
+
+</details>
+
+## csv.cj — CSV 生成器
+
+<details open>
+<summary>csv.cj 公开函数（1）</summary>
+
+- `csv(options!: ?CSVOptions = None): String`
 
 </details>
 
@@ -116,6 +125,19 @@
 
 </details>
 
+## fixed_width.cj — FixedWidth 表格生成器
+
+<details open>
+<summary>fixed_width.cj 公开函数（1）</summary>
+
+- `fixedWidth(options!: ?FixedWidthOptions = None): String`
+
+</details>
+
+## format_options.cj — 格式生成器选项（CSV/JSON/XML/SQL/FixedWidth）
+
+类型：`class CSVOptions`、`class JSONOptions`、`class XMLOptions`、`class SQLOptions`、`class FixedWidthOptions`
+
 ## internet.cj — 互联网
 
 <details open>
@@ -150,7 +172,16 @@
 
 </details>
 
-## lookup.cj — lookup.cj
+## json.cj — JSON 生成器
+
+<details open>
+<summary>json.cj 公开函数（1）</summary>
+
+- `json(options!: ?JSONOptions = None): String`
+
+</details>
+
+## lookup.cj — lookup 注册表与 Info/Param/MapParams/Field
 
 类型：`class Param`、`class MapParams`、`class Info`、`class Field`
 
@@ -167,6 +198,25 @@
 - `getFuncLookup(functionName: String): ?Info`
 - `removeFuncLookup(functionName: String): Unit`
 - `getRandomSimpleFunc(f: Faker): (String, Info)`
+
+</details>
+
+## lookup_getters.cj — Info 参数读取器（Get* 对应）
+
+<details open>
+<summary>lookup_getters.cj 公开函数（11）</summary>
+
+- `getField(m: ?MapParams, field: String): (Param, Array<String>)`
+- `getString(m: ?MapParams, field: String): String`
+- `getStringArray(m: ?MapParams, field: String): Array<String>`
+- `getBool(m: ?MapParams, field: String): Bool`
+- `getInt(m: ?MapParams, field: String): Int64`
+- `getUint(m: ?MapParams, field: String): Int64`
+- `getFloat64(m: ?MapParams, field: String): Float64`
+- `getFloat32(m: ?MapParams, field: String): Float32`
+- `getIntArray(m: ?MapParams, field: String): Array<Int64>`
+- `getUintArray(m: ?MapParams, field: String): Array<Int64>`
+- `getFloat32Array(m: ?MapParams, field: String): Array<Float32>`
 
 </details>
 
@@ -217,6 +267,15 @@
 - `phoneFormatted(): String`
 - `tollFreePhone(): String`
 - `e164Phone(): String`
+
+</details>
+
+## sql.cj — SQL 生成器
+
+<details open>
+<summary>sql.cj 公开函数（1）</summary>
+
+- `sql(options: SQLOptions): String`
 
 </details>
 
@@ -577,6 +636,15 @@
 - `cusip(): String`
 - `isin(): String`
 - `weighted<T>(options: Array<T>, weights: Array<Float64>): T`
+
+</details>
+
+## xml.cj — XML 生成器
+
+<details open>
+<summary>xml.cj 公开函数（1）</summary>
+
+- `xml(options!: ?XMLOptions = None): String`
 
 </details>
 

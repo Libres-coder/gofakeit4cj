@@ -30,6 +30,16 @@ DOMAIN = {
     "upstream_pick.cj": "上游词表 pick 方法（脚本生成，156 个）",
     "upstream_extra.cj": "补充上游函数（泛型洗牌 / map 采样 / 分类索引 / 队伍均分 / ISBN）",
     "isbn_options.cj": "ISBN 选项（ProductISBN 参数）",
+    "format_options.cj": "格式生成器选项（CSV/JSON/XML/SQL/FixedWidth）",
+    "csv.cj": "CSV 生成器",
+    "json.cj": "JSON 生成器",
+    "xml.cj": "XML 生成器",
+    "sql.cj": "SQL 生成器",
+    "fixed_width.cj": "FixedWidth 表格生成器",
+    "lookup.cj": "lookup 注册表与 Info/Param/MapParams/Field",
+    "lookup_builtin.cj": "内置 lookup 元数据（生成脚本生成）",
+    "lookup_getters.cj": "Info 参数读取器（Get* 对应）",
+    "lookup_generators.cj": "复杂内置 lookup 的 Generate 回调",
 }
 
 SKIP = {"upstream_data.cj"}

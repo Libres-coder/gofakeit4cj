@@ -6,9 +6,10 @@ Usage:
     python scripts/lint_summary.py cjlint_report.json scripts/cjlint_exemptions.json [--toolchain-version "Cangjie Compiler: 1.2.0 (cjnative)"]
 
 Some cjlint releases ship with slightly different heuristic counts for a rule.
-An exemption may carry `expectedByToolchain` (keyed by "major.minor") to pin the
-exact count for a specific toolchain; otherwise `expected` applies. Counts are
-still reconciled exactly for the active toolchain.
+An exemption may carry `expectedByToolchain` to pin the exact count for a
+specific toolchain. Keys may be "major.minor.patch" (checked first, e.g. "1.0.5")
+or "major.minor" (e.g. "1.2"); otherwise `expected` applies. Counts are still
+reconciled exactly for the active toolchain.
 """
 import argparse
 import collections
@@ -27,22 +28,28 @@ def main():
     with open(args.exemptions, encoding="utf-8") as f:
         reg = json.load(f)
     import re
-    m = re.search(r"(\d+)\.(\d+)", args.toolchain_version)
-    minor = f"{m.group(1)}.{m.group(2)}" if m else ""
+    full = ""
+    minor = ""
+    m = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", args.toolchain_version)
+    if m:
+        minor = f"{m.group(1)}.{m.group(2)}"
+        full = f"{minor}.{m.group(3)}" if m.group(3) else minor
 
     def expected_for(e):
         by = e.get("expectedByToolchain") or {}
+        if full and full in by:
+            return by[full], full
         if minor and minor in by:
-            return by[minor], True
-        return e["expected"], False
+            return by[minor], minor
+        return e["expected"], ""
 
     expected = {}
     pinned = {}
     for e in reg.get("exemptions", []):
-        exp, is_pinned = expected_for(e)
+        exp, key = expected_for(e)
         expected[e["rule"]] = exp
-        if is_pinned:
-            pinned[e["rule"]] = minor
+        if key:
+            pinned[e["rule"]] = key
 
     by_level = collections.Counter(i.get("defectLevel") for i in items)
     by_rule = collections.Counter(i.get("defectType") for i in items)

@@ -2,6 +2,37 @@
 
 gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 下面分 `## Feature`、`## Bugfix`、`## Remove`。
 
+# [未发布]
+
+接着 0.1.0 往下做 Phase 4：把 lookup 注册表填满，再把依赖它的数据格式生成器落地。当前上游对齐 372 / 382（97.4%），还剩 10 个函数。
+
+## Feature
+
+- 内置 lookup 元数据：`scripts/gen_lookup_builtin.py` 解析上游每个 `AddFuncLookup` 的显示名、分类、说明、示例、输出类型、别名、关键词、内容类型、参数表和 `Generate`，生成 `src/lookup_builtin.cj` 并注册 357 条条目；注册表第一次查询时才惰性加载，生成的注册函数按每 40 条拆分，长字符串拆段拼接以避开 cjlint 的敏感字面量误报。
+- 复杂 lookup 回调：`lookup_generators.cj` 接入 34 个带参数或带校验的生成器（`password`、`csv`、`json`、`xml`、`sql`、`fixed_width`、`number`/`intn`/`intrange`/`uintn`/`uintrange`/`float32range`/`float64range`、`latituderange`/`longituderange`、`price`、`dice`、`generate`、`svg`、`urlslug`、`teams`、`lettern`/`digitn`、`numerify`/`lexify`、`randomstring`、`shufflestrings`、`shuffleints`、`randomint`/`randomuint`、`hexuint`、`loremipsumsentence`/`loremipsumparagraph`、`weighted`），参数解析和错误文案沿用上游；`password` 按上游 `auth.go` 的分组权重、保证槽位、洗牌和首尾去空格重写。
+- `Info` 参数读取器：`getField`、`getString`、`getStringArray`、`getBool`、`getInt`、`getUint`、`getFloat64`、`getFloat32`、`getIntArray`、`getUintArray`、`getFloat32Array`，支持 `MapParams` 覆盖、`[a,b]` 列表默认值、`[]` 空列表和类型解析。
+- 数据格式生成器：`csv(options:)`、`json(options:)`、`xml(options:)`、`sql(options)`、`fixedWidth(options:)`，配套 `CSVOptions`、`JSONOptions`、`XMLOptions`、`SQLOptions`、`FixedWidthOptions` 五个选项类。CSV 按 Go `encoding/csv` 规则转义并翻倍引号；JSON 保留字段顺序、支持四空格缩进和嵌套 `[]byte` 原始 JSON；XML 支持 `single`/`array`、自定义根元素/记录元素与转义；SQL 生成多行 `INSERT` 并翻倍单引号、`DateTime` 加引号；FixedWidth 按 Unicode 字符数计算列宽并去掉行尾空格，`None`/零行数时使用上游默认三列。
+- 内部 `json_value.cj`：`JsonNode` 树、保留数字原文的递归下降 JSON 解析器（支持转义和代理对）、紧凑/缩进序列化器，以及 `Any` 到 JSON 节点的转换（覆盖 12 个 `*Info` 数据类、数组、`HashMap`、`ToString` 对象）；`format_common.cj` 统一处理 `Field` 的 JSON 字符串解析和 lookup 调用。
+- 测试与文档：新增 `format_test.cj`、`lookup_complex_test.cj` 以及 `docs/design.md` 的第 8、9 节；README 补了数据格式生成器示例和新的对齐数字。
+
+## Bugfix
+
+- `svg` lookup 的 `type` 参数选项之前被生成脚本误解析成字符串拆字数组，现在正确指向 `D_HTML_SVG` 的 6 个元素名。
+- `[]byte` 类型输出（例如把 `fixed_width` 表格塞进 CSV/XML）如果不是合法 JSON，不再直接抛解析错，而是按普通文本处理；JSON 值转换里的 `\/` 转义和十六进制转义分支补上了测试。
+- `lint_summary.py` 的 `expectedByToolchain` 支持 `major.minor.patch` 键：1.0.0、1.0.5、1.2.0 三个 cjlint 对 `G_VAR_02` 分别报 117、114、91 条，三套工具链各记各的精确账。
+
+## Remove
+
+- 无。
+
+## 质量数字
+
+- `cjpm test`：114 / 114 通过（21 个测试类，10 个测试文件）。
+- 行覆盖率：全部文件 6665/6665 = 100.0%（1.2.0 上是 6644/6644），逻辑代码 3662/3662 = 100.0%。
+- 分支覆盖率（实验性指标）：Windows 1.0.0 上 ALL 60.8% / LOGIC 65.4%，Linux 1.0.5 与 1.2.0 上 70.6% / 76.7%。
+- `cjlint`：mandatory 0；建议项 259 条（1.0.0）/ 256 条（1.0.5）/ 233 条（1.2.0），都在 `scripts/cjlint_exemptions.json` 里按工具链登记了精确数量（`G_VAR_02` 分别是 117 / 114 / 91）。
+- `bash scripts/quality_gate.sh`：在 Cangjie 1.0.0（Windows x86_64）、1.0.5 LTS 和 1.2.0 STS（Linux x86_64，WSL Ubuntu 22.04）上都输出 `RESULT: PASS (all gates green)`。
+
 # [0.1.0] - 2026-12-28
 
 第一个公开版本。上游 382 个包级函数搬过来了 367 个（96.1%），剩下的 15 个和每处命名/类型差异都写在 `docs/upstream-parity.md` 里，这里不再重复列一遍。

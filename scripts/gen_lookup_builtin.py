@@ -52,6 +52,40 @@ COMPLEX_GENERATORS = {
     "loglevel": "{f, _m, _i => f.logLevel(\"\")}",
     "uint64": "{f, _m, _i => f.uint64()}",
     "productisbn": "{f, _m, _i => f.productISBN()}",
+    "latituderange": "{f, m, i => lookupLatitudeRange(f, m, i)}",
+    "longituderange": "{f, m, i => lookupLongitudeRange(f, m, i)}",
+    "password": "{f, m, i => lookupPassword(f, m, i)}",
+    "csv": "{f, m, i => lookupCSV(f, m, i)}",
+    "json": "{f, m, i => lookupJSON(f, m, i)}",
+    "xml": "{f, m, i => lookupXML(f, m, i)}",
+    "sql": "{f, m, i => lookupSQL(f, m, i)}",
+    "fixed_width": "{f, m, i => lookupFixedWidth(f, m, i)}",
+    "dice": "{f, m, i => lookupDice(f, m, i)}",
+    "generate": "{f, m, i => lookupGenerate(f, m, i)}",
+    "svg": "{f, m, i => lookupSVG(f, m, i)}",
+    "urlslug": "{f, m, i => lookupURLSlug(f, m, i)}",
+    "number": "{f, m, i => lookupNumber(f, m, i)}",
+    "uintn": "{f, m, i => lookupUintN(f, m, i)}",
+    "uintrange": "{f, m, i => lookupUintRange(f, m, i)}",
+    "intn": "{f, m, i => lookupIntN(f, m, i)}",
+    "intrange": "{f, m, i => lookupIntRange(f, m, i)}",
+    "float32range": "{f, m, i => lookupFloat32Range(f, m, i)}",
+    "float64range": "{f, m, i => lookupFloat64Range(f, m, i)}",
+    "shuffleints": "{f, m, i => lookupShuffleInts(f, m, i)}",
+    "randomint": "{f, m, i => lookupRandomInt(f, m, i)}",
+    "randomuint": "{f, m, i => lookupRandomUint(f, m, i)}",
+    "hexuint": "{f, m, i => lookupHexUint(f, m, i)}",
+    "price": "{f, m, i => lookupPrice(f, m, i)}",
+    "teams": "{f, m, i => lookupTeams(f, m, i)}",
+    "lettern": "{f, m, i => lookupLetterN(f, m, i)}",
+    "digitn": "{f, m, i => lookupDigitN(f, m, i)}",
+    "numerify": "{f, m, i => lookupNumerify(f, m, i)}",
+    "lexify": "{f, m, i => lookupLexify(f, m, i)}",
+    "shufflestrings": "{f, m, i => lookupShuffleStrings(f, m, i)}",
+    "randomstring": "{f, m, i => lookupRandomString(f, m, i)}",
+    "loremipsumsentence": "{f, m, i => lookupLoremIpsumSentence(f, m, i)}",
+    "loremipsumparagraph": "{f, m, i => lookupLoremIpsumParagraph(f, m, i)}",
+    "weighted": "{f, m, i => lookupWeighted(f, m, i)}",
 }
 
 os_simple_ours = set()
@@ -100,6 +134,8 @@ def cj_str_expr(s):
 
 
 def cj_array(items):
+    if isinstance(items, str):
+        raise ValueError("expected list for cj_array, got string: " + items)
     return "[" + ", ".join(cj_str_expr(x) for x in items) + "]"
 
 
@@ -436,7 +472,14 @@ def param_expr(p):
     if "Default" in p and p["Default"]:
         args.append("defaultValue: " + cj_str_expr(p["Default"]))
     if p.get("Options"):
-        args.append("options: " + cj_array(p["Options"]))
+        options_value = p["Options"]
+        if isinstance(options_value, str):
+            m = re.fullmatch(r'data\.GetSubData\("([A-Za-z0-9_]+)",\s*"([A-Za-z0-9_]+)"\)', options_value)
+            if not m:
+                raise ValueError("unsupported Options expression: " + options_value)
+            args.append("options: D_%s_%s" % (m.group(1).upper(), m.group(2).upper()))
+        else:
+            args.append("options: " + cj_array(options_value))
     if p.get("Description"):
         args.append("description: " + cj_str_expr(p["Description"]))
     return "Param(" + ", ".join(args) + ")"

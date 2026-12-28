@@ -58,6 +58,10 @@ public class MapParams {
     public func size(): Int64 {
         return values.size
     }
+
+    func hasField(field: String): Bool {
+        return values.contains(field)
+    }
 }
 
 /// Generate callback of a lookup entry (mirrors upstream `Info.Generate`).

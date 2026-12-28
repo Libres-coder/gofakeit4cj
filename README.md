@@ -11,7 +11,7 @@ GitCode：<https://gitcode.com/Libres/gofakeit4cj> ｜ AtomGit：<https://atomgi
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![points](https://img.shields.io/badge/points-%3F%2F100-lightgrey)](https://gitcode.com/Cangjie-TPC/TPC-Resource)
 
-gofakeit4cj 把 Go 的假数据生成库 [gofakeit](https://github.com/brianvoe/gofakeit) 搬到了仓颉上。它现在能覆盖上游 382 个包级函数里的 **367 个（96.1%）**，每个函数对不对得上、哪里有改名，都记在 [docs/upstream-parity.md](docs/upstream-parity.md) 里，没有含糊带过的“基本兼容”。
+gofakeit4cj 把 Go 的假数据生成库 [gofakeit](https://github.com/brianvoe/gofakeit) 搬到了仓颉上。它现在能覆盖上游 382 个包级函数里的 **372 个（97.4%）**，每个函数对不对得上、哪里有改名，都记在 [docs/upstream-parity.md](docs/upstream-parity.md) 里，没有含糊带过的“基本兼容”。
 
 ## 介绍
 
@@ -23,11 +23,12 @@ gofakeit4cj 把 Go 的假数据生成库 [gofakeit](https://github.com/brianvoe/
 
 - 纯仓颉实现，零第三方依赖，只用到 `std.random`、`std.collection`、`std.convert.Parsable`、`std.sort`、`std.time` 和测试用的 `std.unittest`。
 - `Faker()` 用系统随机源，`Faker(seed)` 给定种子后同一串调用得到同一串结果；`examples/demo` 里 `Faker(42u64)` 的输出在 Windows 和 Linux 上逐行一样。
-- 目前有 400 个公开方法、418 个公开签名、19 个公开类型（`Faker`、`ISBNOptions`、`SVGOptions`、`Param`、`MapParams`、`Info`、`Field` 和 12 个 `*Info` 数据类）。
-- 搭好了 `lookup` 注册表：`newMapParams`、`addFuncLookup`、`getFuncLookup`、`removeFuncLookup`、`getRandomSimpleFunc`，以及 `Info`、`Param`、`MapParams`、`Field` 四个类型，后面做 CSV/JSON/XML/SQL 等生成器可以直接复用。
+- 目前有 416 个公开方法、434 个公开签名、24 个公开类型（`Faker`、`ISBNOptions`、`SVGOptions`、`CSVOptions`、`JSONOptions`、`XMLOptions`、`SQLOptions`、`FixedWidthOptions`、`Param`、`MapParams`、`Info`、`Field` 和 12 个 `*Info` 数据类）。
+- `lookup` 注册表不是空架子：`scripts/gen_lookup_builtin.py` 从上游 `AddFuncLookup` 定义生成并注册了 357 条内置函数元数据（显示名、分类、说明、示例、选项类型、参数表、别名、关键词、内容类型和生成回调），`Info` 上带 `getField`/`getString`/`getInt` 等参数读取器，`password`、`number`、`dice`、`svg`、`teams` 等 34 个带参数的复杂条目也接上了回调；还有 12 条（日期格式化、模板/图像/正则相关和带完整选项的 `creditcardnumber`）暂时没注册，原因在 [docs/design.md](docs/design.md) 第 8 节写明。
+- 数据格式生成器：`csv`、`json`、`xml`、`sql`、`fixedWidth` 五个都按 `Field` 列表逐行生成，支持 `autoincrement`、嵌套 JSON 字段、随机选项、缩进/分隔符/表头等配置；`Regex`、`Map` 等剩余 10 个函数还没搬。
 - 词表不是手抄的：`scripts/parse_gofakeit_data.py` 解析上游 `data/*.go`，`scripts/gen_cj_upstream.py` 生成 233 个数组、21563 条字符串，其中 156 个简单 `getRandValue` 方法直接由脚本生成，测试也一起生成。
 - 对齐了上游的 `Generate` 模板引擎，支持 92 个 `{token}`，包括 `{number:1,10}` 这种带参数的形式，以及 `#`、`?` 的替换规则。
-- 72 个 `@TestCase` 全过；`cjcov` 行覆盖率 100%（全部文件 3763/3763，逻辑代码 1976/1976）；`cjlint` 没有 mandatory 问题。
+- 114 个 `@TestCase` 全过；`cjcov` 行覆盖率 100%（全部文件 6665/6665，逻辑代码 3662/3662，1.2.0 上是 6644/6644）；`cjlint` 没有 mandatory 问题，259 条（1.0.x）/ 233 条（1.2.0）建议项都在豁免表里按工具链登记了精确数量。
 - 在三套工具链上跑过完整门禁：Windows x86_64 的 Cangjie 1.0.0，WSL Ubuntu 22.04 里的 Cangjie 1.0.5 LTS 和 1.2.0 STS；GitHub Actions 的 LTS/STS 双矩阵首次运行也通过了。
 - MIT 许可，上游 gofakeit 的版权与许可声明保留在 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和 [README.OpenSource.md](README.OpenSource.md) 中。
 
@@ -36,7 +37,9 @@ gofakeit4cj 把 Go 的假数据生成库 [gofakeit](https://github.com/brianvoe/
 - [x] **Phase 1（MVP）**：`Faker` 核心随机源和数值/字符串原语，人物、地址、互联网、日期时间、Lorem、颜色、电话、金融、商业这些基础域。
 - [x] **Phase 2（数据词表）**：从上游 `data/*.go` 解析并生成 `src/upstream_data.cj`、`src/upstream_pick.cj`，配套测试由脚本生成。
 - [x] **Phase 3（核心逻辑）**：模板引擎，错误、Emoji、文本、支付、金融、产品相关函数，12 个 `*Info` 数据类，以及泛型洗牌、随机 map 键、分类索引、队伍均分、ISBN 校验位、`PastDate`/`FutureDate`、`Svg` 和几个加密货币地址字符串。
-- [ ] **Phase 4（剩余 15 个函数）**：`lookup` 注册表已经搭起来了；剩下 `CSV`、`JSON`、`XML`、`SQL`、`FixedWidth`、`Regex`、`Map`，`Template`/`Markdown`/`EmailText` 文档模板，`Struct`/`Slice` 反射填充，以及 `Image`/`ImageJpeg`/`ImagePng` 图像编码。
+- [x] **Phase 4a（lookup）**：`lookup` 注册表、`Info`/`Param`/`MapParams`/`Field`、参数读取器，以及脚本生成的 357 条内置函数元数据和 34 个复杂生成回调。
+- [x] **Phase 4b（数据格式生成器）**：`CSV`、`JSON`、`XML`、`SQL`、`FixedWidth` 五个生成器及选项类，共用内部的 JSON 树解析/序列化和字段解析。
+- [ ] **Phase 4c（剩余 10 个函数）**：`Regex`、`Map`，`Template`/`Markdown`/`EmailText` 文档模板，`Struct`/`Slice` 反射填充，以及 `Image`/`ImageJpeg`/`ImagePng` 图像编码。
 - [x] **Phase 5（发布）**：v0.1.0 已推到 GitCode / AtomGit（`Libres/gofakeit4cj`）和 GitHub（`Libres-coder/gofakeit4cj`），仓库带 `v0.1.0` tag，GitHub Actions 双工具链 CI 已跑通。
 - [ ] **Phase 6（社区）**：等 Phase 4 收尾、项目再成熟一些，再去申请 Cangjie-TPC 和仓颉中心仓。现在先不急着提交申请。
 
@@ -64,6 +67,7 @@ gofakeit4cj/
 │   ├── cjlint_exemptions.json # 建议项豁免登记（精确计数）
 │   ├── gen_parity.py          # 生成上游对齐矩阵
 │   ├── gen_api_doc.py         # 生成 API 索引
+│   ├── gen_lookup_builtin.py  # 从上游 AddFuncLookup 生成 lookup 元数据
 │   ├── parse_gofakeit_data.py # 解析上游 data/*.go 为 JSON 快照
 │   ├── gen_cj_upstream.py     # 生成词表与 pick 方法
 │   ├── gen_pick_tests.py      # 生成 pick 方法覆盖测试
@@ -84,8 +88,15 @@ gofakeit4cj/
     ├── upstream_extra.cj      # 洗牌、随机 map 键、分类索引、队伍分配、ISBN、时间、Svg、支付字符串
     ├── isbn_options.cj        # ISBNOptions
     ├── svg_options.cj         # SVGOptions
+    ├── format_options.cj      # CSVOptions / JSONOptions / XMLOptions / SQLOptions / FixedWidthOptions
     ├── lookup.cj              # lookup 注册表与 Info/Param/MapParams/Field
-    └── *_test.cj              # 8 个测试文件，19 个测试类，72 个 @TestCase
+    ├── lookup_builtin.cj      # 脚本生成的 357 条内置 lookup 元数据
+    ├── lookup_getters.cj      # Info 的 Get* 参数读取器
+    ├── lookup_generators.cj   # 复杂内置 lookup 的 Generate 回调
+    ├── json_value.cj          # 内部 JSON 解析/序列化与任意值到 JSON 的转换
+    ├── format_common.cj       # 格式生成器共用的字段 JSON 解析与 lookup 调用
+    ├── csv.cj / json.cj / xml.cj / sql.cj / fixed_width.cj   # 五个数据格式生成器
+    └── *_test.cj              # 测试文件
 ```
 
 ### 接口说明
@@ -101,15 +112,17 @@ gofakeit4cj/
 | 文本 / 颜色 / 电话 | `sentence(wordCount:)`、`paragraph(...)`、`quoteText()`、`hexColor()`、`rgbColorString()`、`phoneFormatted()`、`e164Phone()` |
 | 金融 / 商业 | `creditCardNumber()`（Luhn 合法）、`creditCardCvv()`、`currencyShort()`、`company()`、`productName()`、`productPrice()` |
 | 模板与生成器 | `generate(template)`、`emoji()`、`errorObject()`、`hackerPhrase()`、`productDescription()`、`weighted<T>(options, weights)` |
+| 数据格式 | `csv(options:)`、`json(options:)`、`xml(options:)`、`sql(SQLOptions)`、`fixedWidth(options:)`；选项类是 `CSVOptions`、`JSONOptions`、`XMLOptions`、`SQLOptions`、`FixedWidthOptions` |
 | 集合 / 工具 | `shuffleAnySlice<T>(values)`、`randomMapKey(map)`、`categories()`、`teams(people, teamNames)`、`productISBN(options:)`、`svg(options:)` |
-| 函数查找 | 顶层函数 `newMapParams()`、`addFuncLookup(name, info)`、`getFuncLookup(name)`、`removeFuncLookup(name)`、`getRandomSimpleFunc(f)`；类型 `Info`、`Param`、`MapParams`、`Field` |
+| 函数查找 | 顶层函数 `newMapParams()`、`addFuncLookup(name, info)`、`getFuncLookup(name)`、`removeFuncLookup(name)`、`getRandomSimpleFunc(f)`；类型 `Info`、`Param`、`MapParams`、`Field`，`Info` 上有 `getField`/`getString`/`getStringArray`/`getBool`/`getInt`/`getUint`/`getFloat64`/`getFloat32`/`getIntArray`/`getUintArray`/`getFloat32Array` |
 | 结构体 | `addressInfo()`、`person()`、`book()`、`car()`、`movie()`、`creditCard()`、`product()` 等，类型是 `AddressInfo`、`PersonInfo` 等 12 个类 |
 
 和上游有几处不得不做的调整，都记在对齐矩阵里：
 
 - 上游 `Address` / `Job` 返回结构体，这边对应 `addressInfo()` / `jobInfo()`；另外保留了返回字符串的 `address()` / `job()`。
-- `CreditCardInfo.Type`、`CarInfo.Type`、`SVGOptions.Type` 里的 `type` 是仓颉关键字，分别改成了 `cardType`、`carType`、`svgType`。
+- `CreditCardInfo.Type`、`CarInfo.Type`、`SVGOptions.Type`、`JSONOptions.Type`、`XMLOptions.Type` 里的 `type` 是仓颉关键字，分别改成了 `cardType`、`carType`、`svgType`、`jsonType`、`xmlType`。
 - `Weighted` 上游返回 `(any, error)`，这里 `weighted<T>()` 遇到非法输入直接抛 `IllegalArgumentException`；`Generate` 这里返回 `String`。
+- `CSV`/`JSON`/`XML`/`SQL`/`FixedWidth` 上游返回 `([]byte|string, error)`，这里统一返回 `String`，参数不合法时抛 `IllegalArgumentException`；`FixedWidth` 方法名按小驼峰叫 `fixedWidth`，五个生成器都接受 `*Options` 对象，除 `SQL` 外传 `None` 时随机组合列和行数。
 - `PastDate` / `FutureDate` 上游返回 Go 的 `time.Time`，这里返回 `std.time.DateTime`，同样是当前本地时间往前或往后 1–12 小时。
 - `ShuffleAnySlice(v any)` 靠反射，这里写成泛型 `shuffleAnySlice<T>(values: Array<T>)`，原地打乱后把同一个数组返回。
 
@@ -158,6 +171,31 @@ cd examples/demo
 cjpm run
 ```
 
+### 生成 JSON / CSV / XML / SQL / FixedWidth
+
+几个格式生成器都按 `Field` 列表逐行生成：`function` 填已注册的函数名（比如 `"firstname"`、`"email"`、`"number"`）或 `"autoincrement"`，需要传参时用 `newMapParams()` 塞参数；不带参数时也可以直接传 `None` 让库随机挑列。
+
+```cangjie
+import gofakeit4cj.*
+
+main() {
+    let f = Faker(42u64)
+    let ageParams = newMapParams()
+    ageParams.add("min", "18")
+    ageParams.add("max", "65")
+    let fields = [
+        Field(name: "id", function: "autoincrement"),
+        Field(name: "name", function: "firstname"),
+        Field(name: "age", function: "number", params: ageParams)
+    ]
+    println(f.json(options: JSONOptions(jsonType: "array", rowCount: 2, indent: true, fields: fields)))
+    println(f.csv(options: CSVOptions(delimiter: ";", rowCount: 2, fields: fields)))
+    println(f.xml(options: XMLOptions(xmlType: "array", rowCount: 2, fields: fields)))
+    println(f.sql(SQLOptions(table: "people", count: 1, fields: fields)))
+    println(f.fixedWidth(options: FixedWidthOptions(rowCount: 2, fields: fields)))
+}
+```
+
 ### 实际输出样例（`Faker(42u64)`）
 
 ```text
@@ -199,6 +237,7 @@ cjpm test
 bash scripts/quality_gate.sh     # 构建 + 测试 + 覆盖率 + cjlint 对账
 python scripts/gen_parity.py <gofakeit-clone>   # 重新生成对齐矩阵
 python scripts/gen_api_doc.py                   # 重新生成 API 索引
+python scripts/gen_lookup_builtin.py <gofakeit-clone>  # 重新生成内置 lookup 元数据
 ```
 
 验证环境时可以直接用 `bash scripts/install_sdk.sh lts` 或 `bash scripts/install_sdk.sh sts` 下载 SDK（sha256 固定），或者参考 `docs/quality-gate.md` 里写的激活方式。
@@ -207,22 +246,23 @@ python scripts/gen_api_doc.py                   # 重新生成 API 索引
 
 | 项目 | 现状 |
 |---|---|
-| 上游函数对齐 | 367 / 382（96.1%），还剩 15 个，见 [docs/upstream-parity.md](docs/upstream-parity.md) |
-| 公开方法 / 签名 / 类型 | 400 / 418 / 19 |
-| 测试 | 72 个 `@TestCase` 全过（19 个测试类，8 个测试文件） |
-| 行覆盖率 | 逻辑代码 1976/1976 = 100.0%；全部文件 3763/3763 = 100.0%（1.2.0 是 3744/3744） |
-| 分支覆盖率 | `cjcov` 的实验性指标：Windows 1.0.0 上 LOGIC 71.2%、ALL 62.6%；Linux 上是 76.0% / 72.3% |
-| cjlint | mandatory 0；建议项 185 条（Cangjie 1.0.x），1.2.0 自带 cjlint 只报 160 条，按工具链精确对账 |
+| 上游函数对齐 | 372 / 382（97.4%），还剩 10 个，见 [docs/upstream-parity.md](docs/upstream-parity.md) |
+| 公开方法 / 签名 / 类型 | 416 / 434 / 24 |
+| 测试 | 114 个 `@TestCase` 全过（21 个测试类，10 个测试文件） |
+| 行覆盖率 | 逻辑代码 3662/3662 = 100.0%；全部文件 6665/6665 = 100.0%（1.2.0 是 6644/6644） |
+| 分支覆盖率 | `cjcov` 的实验性指标：Windows 1.0.0 上 LOGIC 65.4%、ALL 60.8%；Linux 上是 76.7% / 70.6% |
+| cjlint | mandatory 0；建议项 259 条（Cangjie 1.0.x），1.2.0 自带 cjlint 只报 233 条（其中 `G_VAR_02` 1.0.0/1.0.5/1.2.0 分别是 117/114/91），按工具链精确对账 |
 | 三工具链门禁 | Windows 1.0.0、Linux 1.0.5 LTS、Linux 1.2.0 STS 全部 PASS |
 | GitHub Actions | 双矩阵首次运行通过（run 52187487215） |
 
 分支覆盖率是实验性数字，不同平台统计口径不一样，所以门禁只看行覆盖率（阈值 90%），不拿分支数卡人。覆盖率细节和各文件数字在 [docs/coverage-report.md](docs/coverage-report.md)，门禁怎么跑的写在 [docs/quality-gate.md](docs/quality-gate.md)。
 
-还差 15 个函数没搬：`CSV`、`JSON`、`XML`、`SQL`、`FixedWidth`、`Regex`、`Map`，`Template`/`Markdown`/`EmailText`，`Struct`/`Slice`，还有 `Image`/`ImageJpeg`/`ImagePng`。`lookup` 注册表这层已经先搭好了，接下来做那些按字段生成文档的生成器会省事不少；在补齐之前，这个库不能算“全量移植”。
+还差 10 个函数没搬：`Regex`、`Map`，`Template`/`Markdown`/`EmailText`，`Struct`/`Slice`，还有 `Image`/`ImageJpeg`/`ImagePng`。lookup 注册表和数据格式生成器已经就位，剩下这些要么依赖 Go 模板/反射，要么要先接图像编码；在补齐之前，这个库不能算“全量移植”。
 
 ## 约束与限制
 
-- 当前只对齐了 367 / 382 个上游函数；要用到上面那 15 个函数的场景暂时还不行。
+- 当前只对齐了 372 / 382 个上游函数；要用到上面那 10 个函数的场景暂时还不行。
+- lookup 注册表里还有 12 条上游条目没有回调（`date`、`daterange`、`time`、`timerange`、`regex`、`map`、`imagejpeg`、`imagepng`、`creditcardnumber`、`template`、`markdown`、`email_text`），`getFuncLookup` 查不到它们；具体原因见 [docs/design.md](docs/design.md) 第 8 节。
 - 词表是上游快照（`a3469f4`，2026-12-27）生成的，上游以后新增词条需要重跑 `scripts/parse_gofakeit_data.py` 和 `scripts/gen_cj_upstream.py`。
 - 需要 Cangjie 1.0.0 及以上；1.1.x 没单独测过。
 - 没有 CLI 和 HTTP Server，也没有 `Struct`/`Slice` 那种靠反射按 tag 自动填字段的能力。
@@ -248,4 +288,4 @@ Issue 和 PR 都欢迎。提 PR 前先在本地跑一遍 `bash scripts/quality_g
 
 ## English Summary
 
-`gofakeit4cj` is a Cangjie port of the Go fake-data library [gofakeit](https://github.com/brianvoe/gofakeit), currently at v0.1.0. It aligns with 367 of the 382 upstream package-level functions (96.1%); the per-function matrix lives in `docs/upstream-parity.md`. Everything is exposed as methods on a `Faker` class with its own seedable `std.random.Random` (400 public methods, 418 signatures, 19 public types, including the new lookup registry types `Info`, `Param`, `MapParams` and `Field`). The library has no third-party dependencies and ships with 72 passing `@TestCase` tests, 100% line coverage (3763/3763 total, 1976/1976 logic lines on Cangjie 1.0.x; 3744/3744 on 1.2.0), and a quality gate (`bash scripts/quality_gate.sh`) that checks build, tests, coverage ≥ 90% and cjlint with reconciled suggestion exemptions. It has been verified on Cangjie 1.0.0 (Windows x86_64), 1.0.5 LTS and 1.2.0 STS (Linux x86_64 via WSL Ubuntu 22.04), and the GitHub Actions matrix passed its first run. Repositories: GitCode/AtomGit `Libres/gofakeit4cj`, GitHub `Libres-coder/gofakeit4cj`. Licensed under MIT with upstream attribution in `NOTICE` and `README.OpenSource.md`.
+`gofakeit4cj` is a Cangjie port of the Go fake-data library [gofakeit](https://github.com/brianvoe/gofakeit), currently at v0.1.0 with Phase 4 work on main. It aligns with 372 of the 382 upstream package-level functions (97.4%); the per-function matrix lives in `docs/upstream-parity.md`. Everything is exposed as methods on a `Faker` class with its own seedable `std.random.Random` (416 public methods, 434 signatures, 24 public types), including the lookup registry (`Info`, `Param`, `MapParams`, `Field`, 357 generated built-in metadata entries and `Info` parameter getters), the `CSV`/`JSON`/`XML`/`SQL`/`FixedWidth` generators with their option classes, and 12 `*Info` data classes. The library has no third-party dependencies and ships with 114 passing `@TestCase` tests, 100% line coverage (6665/6665 total, 3662/3662 logic lines on Cangjie 1.0.x; 6644/6644 on 1.2.0), and a quality gate (`bash scripts/quality_gate.sh`) that checks build, tests, coverage ≥ 90% and cjlint with reconciled suggestion exemptions. It has been verified on Cangjie 1.0.0 (Windows x86_64), 1.0.5 LTS and 1.2.0 STS (Linux x86_64 via WSL Ubuntu 22.04), and the GitHub Actions matrix has passed. Repositories: GitCode/AtomGit `Libres/gofakeit4cj`, GitHub `Libres-coder/gofakeit4cj`. Licensed under MIT with upstream attribution in `NOTICE` and `README.OpenSource.md`.

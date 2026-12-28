@@ -3,9 +3,9 @@
 > 本文件由 `scripts/gen_parity.py` 生成，用来如实记录 gofakeit4cj 相对上游 [brianvoe/gofakeit](https://github.com/brianvoe/gofakeit) 的覆盖情况。
 
 - 上游包级导出函数（不含测试文件）：**382** 个（另有同名 `*Faker` 方法镜像同一组能力）
-- gofakeit4cj 公开方法总数：**400** 个（含仓颉侧新增的便利方法）
+- gofakeit4cj 公开方法总数：**416** 个（含仓颉侧新增的便利方法）
 
-- **已对齐上游函数：367 / 382（96.1%）**；未转写 15 个
+- **已对齐上游函数：372 / 382（97.4%）**；未转写 10 个
 
 ## 总览（按上游源文件）
 
@@ -22,7 +22,7 @@
 | `celebrity.go` | 3 | 3 | 0 |
 | `color.go` | 6 | 6 | 0 |
 | `company.go` | 10 | 10 | 0 |
-| `csv.go` | 1 | 0 | 1 |
+| `csv.go` | 1 | 1 | 0 |
 | `datetime.go` | 18 | 18 | 0 |
 | `emoji.go` | 24 | 24 | 0 |
 | `error.go` | 9 | 9 | 0 |
@@ -31,14 +31,14 @@
 | `finance.go` | 2 | 2 | 0 |
 | `food.go` | 8 | 8 | 0 |
 | `game.go` | 2 | 2 | 0 |
-| `generate.go` | 4 | 1 | 3 |
+| `generate.go` | 4 | 2 | 2 |
 | `hacker.go` | 6 | 6 | 0 |
 | `hipster.go` | 3 | 3 | 0 |
 | `html.go` | 2 | 2 | 0 |
 | `id.go` | 2 | 2 | 0 |
 | `image.go` | 3 | 0 | 3 |
 | `internet.go` | 18 | 18 | 0 |
-| `json.go` | 1 | 0 | 1 |
+| `json.go` | 1 | 1 | 0 |
 | `languages.go` | 4 | 4 | 0 |
 | `lookup.go` | 5 | 5 | 0 |
 | `minecraft.go` | 18 | 18 | 0 |
@@ -51,7 +51,7 @@
 | `school.go` | 1 | 1 | 0 |
 | `slice.go` | 1 | 0 | 1 |
 | `song.go` | 8 | 8 | 0 |
-| `sql.go` | 1 | 0 | 1 |
+| `sql.go` | 1 | 1 | 0 |
 | `string.go` | 9 | 9 | 0 |
 | `struct.go` | 1 | 0 | 1 |
 | `template.go` | 3 | 0 | 3 |
@@ -66,7 +66,7 @@
 | `word_preposition.go` | 4 | 4 | 0 |
 | `word_pronoun.go` | 9 | 9 | 0 |
 | `word_verb.go` | 6 | 6 | 0 |
-| `xml.go` | 1 | 0 | 1 |
+| `xml.go` | 1 | 1 | 0 |
 
 ## 逐文件明细
 
@@ -114,8 +114,9 @@
 - 已对齐：`Company`→`company`、`CompanySuffix`→`companySuffix`、`Blurb`→`blurb`、`BuzzWord`→`buzzWord`、`BS`→`bS`、`Job`→`jobInfo`、`JobTitle`→`jobTitle`、`JobDescriptor`→`jobDescriptor`、`JobLevel`→`jobLevel`、`Slogan`→`slogan`
 - 未转写：无 ✅
 
-### `csv.go` — 0/1
-- 未转写：`CSV`
+### `csv.go` — 1/1
+- 已对齐：`CSV`→`csv`
+- 未转写：无 ✅
 
 ### `datetime.go` — 18/18
 - 已对齐：`Date`→`date`、`PastDate`→`pastDate`、`FutureDate`→`futureDate`、`DateRange`→`dateRange`、`NanoSecond`→`nanosecond`、`Second`→`second`、`Minute`→`minute`、`Hour`→`hour`、`Day`→`day`、`WeekDay`→`weekday`、`Month`→`month`、`MonthString`→`monthString`、`Year`→`year`、`TimeZone`→`timezone`、`TimeZoneFull`→`timeZoneFull`、`TimeZoneRegion`→`timeZoneRegion`、`TimeZoneAbv`→`timeZoneAbv`、`TimeZoneOffset`→`timeZoneOffset`
@@ -149,9 +150,9 @@
 - 已对齐：`Gamertag`→`gamertag`、`Dice`→`dice`
 - 未转写：无 ✅
 
-### `generate.go` — 1/4
-- 已对齐：`Generate`→`generate`
-- 未转写：`FixedWidth`、`Regex`、`Map`
+### `generate.go` — 2/4
+- 已对齐：`Generate`→`generate`、`FixedWidth`→`fixedWidth`
+- 未转写：`Regex`、`Map`
 
 ### `hacker.go` — 6/6
 - 已对齐：`HackerPhrase`→`hackerPhrase`、`HackerAbbreviation`→`hackerAbbreviation`、`HackerAdjective`→`hackerAdjective`、`HackerNoun`→`hackerNoun`、`HackerVerb`→`hackerVerb`、`HackeringVerb`→`hackeringVerb`
@@ -176,8 +177,9 @@
 - 已对齐：`DomainName`→`domainName`、`DomainSuffix`→`domainSuffix`、`URL`→`url`、`UrlSlug`→`urlSlug`、`HTTPMethod`→`httpMethod`、`IPv4Address`→`ipv4Address`、`IPv6Address`→`ipv6Address`、`MacAddress`→`macAddress`、`HTTPStatusCode`→`httpStatusCode`、`HTTPStatusCodeSimple`→`httpStatusCodeSimple`、`LogLevel`→`logLevel`、`UserAgent`→`userAgent`、`ChromeUserAgent`→`chromeUserAgent`、`FirefoxUserAgent`→`firefoxUserAgent`、`SafariUserAgent`→`safariUserAgent`、`OperaUserAgent`→`operaUserAgent`、`APIUserAgent`→`apiUserAgent`、`HTTPVersion`→`httpVersion`
 - 未转写：无 ✅
 
-### `json.go` — 0/1
-- 未转写：`JSON`
+### `json.go` — 1/1
+- 已对齐：`JSON`→`json`
+- 未转写：无 ✅
 
 ### `languages.go` — 4/4
 - 已对齐：`Language`→`language`、`LanguageAbbreviation`→`languageAbbreviation`、`LanguageBCP`→`languageBCP`、`ProgrammingLanguage`→`programmingLanguage`
@@ -226,8 +228,9 @@
 - 已对齐：`SongName`→`songName`、`SongArtist`→`songArtist`、`SongGenre`→`songGenre`、`Song`→`song`、`AlbumName`→`albumName`、`AlbumGenre`→`albumGenre`、`AlbumLabel`→`albumLabel`、`Album`→`album`
 - 未转写：无 ✅
 
-### `sql.go` — 0/1
-- 未转写：`SQL`
+### `sql.go` — 1/1
+- 已对齐：`SQL`→`sql`
+- 未转写：无 ✅
 
 ### `string.go` — 9/9
 - 已对齐：`Letter`→`letter`、`LetterN`→`letterN`、`Vowel`→`vowel`、`Digit`→`digit`、`DigitN`→`digitN`、`Numerify`→`numerify`、`Lexify`→`lexify`、`ShuffleStrings`→`shuffleStrings`、`RandomString`→`randomString`
@@ -283,8 +286,9 @@
 - 已对齐：`Verb`→`verb`、`VerbAction`→`verbAction`、`VerbTransitive`→`verbTransitive`、`VerbIntransitive`→`verbIntransitive`、`VerbLinking`→`verbLinking`、`VerbHelping`→`verbHelping`
 - 未转写：无 ✅
 
-### `xml.go` — 0/1
-- 未转写：`XML`
+### `xml.go` — 1/1
+- 已对齐：`XML`→`xml`
+- 未转写：无 ✅
 
 ## 仓颉侧新增（上游没有的便利方法）
 
@@ -320,11 +324,12 @@
 - 上游 `PastDate` / `FutureDate` 返回 Go `time.Time`（当前时间 ±1–12 小时，本地时区）；本库返回仓颉标准库 `std.time.DateTime`（`DateTime.now().addHours(∓number(1, 12))`），语义与取值范围一致。
 - 上游 `Svg` 的 `SVGOptions.Type` 因 `type` 是关键字改名为 `svgType`；宽度/高度/类型/颜色为 0 或空时按上游规则随机（宽度和高度 100–500，类型取上游 `html.svg` 词表，颜色取 niceColors）；传入未知类型时和上游一样不画形状，只保留背景矩形。
 - `BitcoinAddress`、`BitcoinPrivateKey`、`NanoAddress` 在上游只是按字符集随机拼字符串（Base58 与 Nano Base32），不涉及哈希或椭圆曲线；本库沿用相同的字符集、长度与前后缀规则。
-- `lookup` 注册表：`Info` / `Param` / `MapParams` / `Field` 用普通类承载，`Info.Generate` 对应 `generate: ?(Faker, ?MapParams, Info) -> Any`，上游通过 `error` 返回的失败在仓颉侧改为抛异常；`Param.Type` / `Param.Default` 改名为 `paramType` / `defaultValue`；`GetFuncLookup` 返回 `?Info`（内部 `fields` 条目仍优先返回，且不能被 `RemoveFuncLookup` 删除）；`GetRandomSimpleFunc` 过滤 `params` 为空的条目、先按键排序再抽取，注册表为空时抛 `IllegalStateException`；`AddFuncLookup` 与上游一样在 `contentType` 为空时补 `text/plain`。函数元数据条目会由后续的生成脚本按上游 `AddFuncLookup` 定义批量注册，当前 `src/lookup.cj` 先提供注册表机制、类型与内部 `fields` 条目。
+- `lookup` 注册表：`Info` / `Param` / `MapParams` / `Field` 用普通类承载，`Info.Generate` 对应 `generate: ?(Faker, ?MapParams, Info) -> Any`，上游通过 `error` 返回的失败在仓颉侧改为抛异常；`Param.Type` / `Param.Default` 改名为 `paramType` / `defaultValue`；`GetFuncLookup` 返回 `?Info`（内部 `fields` 条目仍优先返回，且不能被 `RemoveFuncLookup` 删除）；`GetRandomSimpleFunc` 过滤 `params` 为空的条目、先按键排序再抽取，注册表为空时抛 `IllegalStateException`；`AddFuncLookup` 与上游一样在 `contentType` 为空时补 `text/plain`。内置函数元数据由 `scripts/gen_lookup_builtin.py` 从上游 `AddFuncLookup` 定义解析生成到 `src/lookup_builtin.cj`，当前注册 357 条；`Info` 上的 `getField` / `getString` / `getStringArray` / `getBool` / `getInt` / `getUint` / `getFloat64` / `getFloat32` / `getIntArray` / `getUintArray` / `getFloat32Array` 对应上游 `Get*` 读取器，默认值解析、类型解析与错误文案与上游一致。`date`、`daterange`、`time`、`timerange`（仓颉侧日期格式化接口不同）、`regex`、`map`、`imagejpeg`、`imagepng`（函数未转写）、`template`、`markdown`、`email_text`（Go 模板未转写）和 `creditcardnumber`（缺少带 Types/Bins/Gaps 的选项对象）这 12 条 lookup 条目暂未注册生成回调。
+- `CSV` / `JSON` / `XML` / `SQL` / `FixedWidth`：上游通过 `error` 返回参数错误，本库改为抛 `IllegalArgumentException`；返回类型统一为 `String`（上游 `[]byte` 的输出在仓颉侧用 `String` 承载）；选项类为 `CSVOptions` / `JSONOptions` / `XMLOptions` / `SQLOptions` / `FixedWidthOptions`，传入 `None`（`SQL` 除外，须显式传 `SQLOptions`）时按上游规则生成随机选项；上游 `JSONOptions.Type` / `XMLOptions.Type` 因关键字改名为 `jsonType` / `xmlType`，`FixedWidth` 方法名为 `fixedWidth`。CSV 转义、JSON 四空格缩进与有序键、XML 元素转义与默认 `xml`/`record` 根名、SQL 单引号翻倍与时间加引号、FixedWidth 的 `max(字符数+5)` 列宽和行尾去空格都按上游实现；嵌套字段中 `[]byte` 输出（如 JSON 里放 JSON）按原始 JSON 嵌入并保留数字字面量，若内容不是合法 JSON 则按普通文本处理。
 
-## 尚未转写的 15 个函数（按类别）
+## 尚未转写的 10 个函数（按类别）
 
-- 文档/数据格式生成器：`CSV`、`JSON`、`XML`、`SQL`、`FixedWidth`、`Regex`、`Map`（需先移植 Go 风格模板/序列化子系统）
+- 文档/数据格式生成器：`Regex`、`Map`（需要 Go 风格模板/反射子系统）
 - Go `text/template` 文档：`Template`、`Markdown`、`EmailText`
 - 反射/宏：`Struct`、`Slice`（依赖字段反射/宏自动填充）
 - 图像编码：`Image`、`ImageJpeg`、`ImagePng`（需要先接入 PNG/JPEG 编码子系统）
@@ -332,4 +337,5 @@
 ## 说明
 
 - 词表数据由 `scripts/parse_gofakeit_data.py` + `scripts/gen_cj_upstream.py` 从上游 `data/*.go` 自动生成至 `src/upstream_data.cj`、`src/upstream_pick.cj`；pick 测试由 `scripts/gen_pick_tests.py` 生成。
-- 覆盖矩阵更新后方可宣称“全量转写”；当前状态：**367 / 382（96.1%）**，剩余 15 个集中在文档/格式生成器、图像编码、反射填充和 lookup 注册表，都是要额外搭子系统的活。
+- lookup 内置元数据由 `scripts/gen_lookup_builtin.py` 从上游 `AddFuncLookup` 定义生成至 `src/lookup_builtin.cj`；`scripts/gen_api_doc.py` 生成 `docs/api.md`。
+- 覆盖矩阵更新后方可宣称“全量转写”；当前状态：**372 / 382（97.4%）**，剩余 10 个集中在 Regex/Map、Go 模板引擎、反射填充和图像编码，都是要额外搭子系统的活。
