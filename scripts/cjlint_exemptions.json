@@ -3,11 +3,11 @@
   "exemptions": [
     {
       "rule": "G_VAR_02_min_scope",
-      "expected": 103,
+      "expected": 104,
       "expectedByToolchain": {
-        "1.2": 78
+        "1.2": 79
       },
-      "reason": "Three benign classes: (a) top-level immutable data tables (name/word/color/currency lists) intentionally package-wide; (b) local temporaries flagged by the heuristic where the variable is already declared at its first use; (c) the lookup registry map behind AddFuncLookup/GetFuncLookup/RemoveFuncLookup, which is global by design (mirrors upstream FuncLookups). cjlint shipped with Cangjie 1.0.x reports 103 findings for this rule; cjlint shipped with Cangjie 1.2.0 reports 78 (heuristic refinement), pinned via expectedByToolchain."
+      "reason": "Three benign classes: (a) top-level immutable data tables (name/word/color/currency lists) intentionally package-wide; (b) local temporaries flagged by the heuristic where the variable is already declared at its first use; (c) the global lookup registry map and its lazy-initialization flag (mirrors upstream FuncLookups and init()). cjlint shipped with Cangjie 1.0.x reports 104 findings for this rule; cjlint shipped with Cangjie 1.2.0 reports 79 (heuristic refinement), pinned via expectedByToolchain."
     },
     {
       "rule": "G_ERR_01_exceptions_process_02",
@@ -46,8 +46,8 @@
     },
     {
       "rule": "G_ITF_04_avoid_directly_using_interfaces_as_types_01",
-      "expected": 2,
-      "reason": "Two test helpers in lookup_test.cj accept Any to inspect callback return values (Cangjie's equivalent of Go's any). Production code only uses Any in the GenerateFunc type alias, not as a parameter type."
+      "expected": 3,
+      "reason": "Three test helpers in lookup_test.cj accept Any to inspect callback return values (Cangjie's equivalent of Go's any). Production code only uses Any in the GenerateFunc type alias, not as a parameter type."
     }
   ]
 }

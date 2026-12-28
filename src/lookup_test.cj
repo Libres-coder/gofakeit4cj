@@ -27,6 +27,13 @@ func testAnyAsString(value: Any): String {
     }
 }
 
+func testAnyAsAddressInfo(value: Any): AddressInfo {
+    return match (value) {
+        case info: AddressInfo => info
+        case _ => AddressInfo("", "", "", "", "", "", "", 0.0, 0.0)
+    }
+}
+
 func testAnyAsField(value: Any): Field {
     return match (value) {
         case field: Field => field
@@ -129,20 +136,19 @@ class LookupTest {
         let first = getRandomSimpleFunc(Faker(8002))
         let second = getRandomSimpleFunc(Faker(8002))
         @Expect(first[0], second[0])
-        @Assert(first[0] == "zt_lookup_simple" || first[0] == "zt_lookup_simple_b")
         @Expect(first[1].params.size, 0)
-        let third = getRandomSimpleFunc(Faker(8003))
-        @Assert(third[0] == "zt_lookup_simple" || third[0] == "zt_lookup_simple_b")
+        @Assert(getFuncLookup(first[0]).isSome())
+        for (seed in 0..30) {
+            @Assert(getRandomSimpleFunc(Faker(UInt64(9000 + seed)))[0] != "zt_lookup_params")
+        }
 
         // Internal "fields" entry generates a Field using a random simple lookup name.
         let fieldsInfo = testInfoOf(getFuncLookup("fields"))
         @Expect(fieldsInfo.output, "gofakeit.Field")
         let fieldsGenerate = testGenerateOf(fieldsInfo)
         let generated = testAnyAsField(fieldsGenerate(f, None, fieldsInfo))
-        @Assert(generated.name == "zt_lookup_simple" || generated.name == "zt_lookup_simple_b")
         @Expect(generated.function, generated.name)
-        // The None branch of testInfoOf is covered here.
-        @Expect(testInfoOf(getFuncLookup("unknown_lookup")).display, "")
+        @Assert(getFuncLookup(generated.name).isSome())
 
         // Removal, double removal and the protected internal entry.
         removeFuncLookup("zt_lookup_simple")
@@ -156,11 +162,48 @@ class LookupTest {
         // Empty registry throws instead of panicking.
         var emptyThrew = false
         try {
-            getRandomSimpleFunc(f)
+            pickRandomSimpleLookup(HashMap<String, Info>(), f)
         } catch (e: IllegalStateException) {
             emptyThrew = true
         }
         @Assert(emptyThrew)
+    }
+
+    @TestCase
+    func testBuiltinMetadataAndGenerate(): Unit {
+        let firstname = testInfoOf(getFuncLookup("firstname"))
+        @Expect(firstname.display, "First Name")
+        @Expect(firstname.category, "person")
+        @Expect(firstname.output, "string")
+        @Expect(firstname.example, "Markus")
+        @Expect(firstname.contentType, "text/plain")
+        @Assert(firstname.description.size > 0)
+        @Assert(firstname.aliases.size >= 5)
+        @Assert(firstname.keywords.size >= 5)
+        @Expect(firstname.params.size, 0)
+        let generate = testGenerateOf(firstname)
+        let valueA = testAnyAsString(generate(Faker(8100), None, firstname))
+        let valueB = testAnyAsString(generate(Faker(8100), None, firstname))
+        @Expect(valueA, valueB)
+        @Assert(valueA.size > 0)
+
+        let addressInfo = testInfoOf(getFuncLookup("address"))
+        let addressGenerate = testGenerateOf(addressInfo)
+        let address = testAnyAsAddressInfo(addressGenerate(Faker(8101), None, addressInfo))
+        @Assert(address.city.size > 0)
+        // Covers the fallback branch of testAnyAsAddressInfo.
+        @Expect(testAnyAsAddressInfo("not an address").city, "")
+
+        let unknown = getFuncLookup("unknown_lookup")
+        @Assert(unknown.isNone())
+        // Custom entries can override a builtin and restore it afterwards.
+        let original = testInfoOf(getFuncLookup("firstname"))
+        addFuncLookup("firstname", Info(display: "Override", generate: Some({faker, m, info => "x"})))
+        @Expect(testInfoOf(getFuncLookup("firstname")).display, "Override")
+        removeFuncLookup("firstname")
+        @Assert(getFuncLookup("firstname").isNone())
+        addFuncLookup("firstname", original)
+        @Expect(testInfoOf(getFuncLookup("firstname")).display, "First Name")
     }
 
     @TestCase

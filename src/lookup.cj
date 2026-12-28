@@ -109,6 +109,15 @@ public class Field {
 
 // Global registry behind AddFuncLookup/GetFuncLookup/RemoveFuncLookup/GetRandomSimpleFunc.
 var funcLookups = HashMap<String, Info>()
+var builtinLookupsReady = false
+
+// Built-in metadata is registered lazily on first use, mirroring upstream's init().
+func ensureLookupReady(): Unit {
+    if (!builtinLookupsReady) {
+        builtinLookupsReady = true
+        registerBuiltinLookups()
+    }
+}
 
 func internalFieldsInfo(): Info {
     return Info(
@@ -137,6 +146,7 @@ public func newMapParams(): MapParams {
 
 /// Upstream `AddFuncLookup`: registers [info] under [functionName], defaulting contentType to "text/plain".
 public func addFuncLookup(functionName: String, info: Info): Unit {
+    ensureLookupReady()
     if (info.contentType == "") {
         info.contentType = "text/plain"
     }
@@ -146,6 +156,7 @@ public func addFuncLookup(functionName: String, info: Info): Unit {
 /// Upstream `GetFuncLookup`: returns the registered entry, or None when unknown.
 /// The internal "fields" entry takes precedence, like upstream.
 public func getFuncLookup(functionName: String): ?Info {
+    ensureLookupReady()
     if (functionName == "fields") {
         return Some(internalFieldsInfo())
     }
@@ -154,20 +165,20 @@ public func getFuncLookup(functionName: String): ?Info {
 
 /// Upstream `RemoveFuncLookup`: removes [functionName] from the registry when present.
 public func removeFuncLookup(functionName: String): Unit {
+    ensureLookupReady()
     funcLookups.remove(functionName)
 }
 
-/// Upstream `GetRandomSimpleFunc`: picks a random registered entry without parameters.
-/// Keys are sorted first so the same seed selects the same entry.
+/// Picks a random parameterless entry from [infos], sorting keys first so the same seed is stable.
 ///
-/// @throws IllegalStateException when no simple entry is registered
-public func getRandomSimpleFunc(f: Faker): (String, Info) {
+/// @throws IllegalStateException when [infos] contains no parameterless entry
+func pickRandomSimpleLookup(infos: HashMap<String, Info>, f: Faker): (String, Info) {
     let keys = ArrayList<String>()
-    let infos = HashMap<String, Info>()
-    for (pair in funcLookups) {
+    let simple = HashMap<String, Info>()
+    for (pair in infos) {
         if (pair[1].params.size == 0) {
             keys.add(pair[0])
-            infos.add(pair[0], pair[1])
+            simple.add(pair[0], pair[1])
         }
     }
     if (keys.size == 0) {
@@ -175,5 +186,14 @@ public func getRandomSimpleFunc(f: Faker): (String, Info) {
     }
     sort(keys)
     let pickedKey = keys[f.nextIndex(keys.size)]
-    return (pickedKey, requireRegisteredInfo(infos, pickedKey))
+    return (pickedKey, requireRegisteredInfo(simple, pickedKey))
+}
+
+/// Upstream `GetRandomSimpleFunc`: picks a random registered entry without parameters.
+/// Keys are sorted first so the same seed selects the same entry.
+///
+/// @throws IllegalStateException when no simple entry is registered
+public func getRandomSimpleFunc(f: Faker): (String, Info) {
+    ensureLookupReady()
+    return pickRandomSimpleLookup(funcLookups, f)
 }
