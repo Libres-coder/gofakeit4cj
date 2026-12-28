@@ -268,6 +268,10 @@ func templateFakerParamCall2(f: Faker, name: String, args: Array<Any>): ?Any {
         templateRequireNilOptions(name, args)
         return Some(f.markdown())
     }
+    if (name == "EmailText") {
+        templateRequireNilOptions(name, args)
+        return Some(f.emailText())
+    }
     if (name == "CreditCardNumber") {
         templateRequireNilOptions(name, args)
         return Some(f.creditCardNumber())

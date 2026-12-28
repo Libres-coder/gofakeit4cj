@@ -4,7 +4,7 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 
 # [未发布]
 
-接着 0.1.0 往下做 Phase 4：lookup 注册表、数据格式生成器、Regex/Map 之后，又把 Template 和 Markdown 文档生成补齐了。当前上游对齐 376 / 382（98.4%），还剩 6 个函数。
+接着 0.1.0 往下做 Phase 4：lookup 注册表、数据格式生成器、Regex/Map、Template/Markdown 之后，又把 EmailText 补齐了。当前上游对齐 377 / 382（98.7%），还剩 5 个函数。
 
 ## Feature
 
@@ -14,10 +14,11 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 - 文档模板引擎：`Faker.template(template, options:)` 实现 Go `text/template` 的子集，支持动作、注释、`{{-`/`-}}` 空白裁剪、`$var :=`/`=` 变量、`if`/`else if`/`else`/`end`、`range`/`with`、管道、括号子管道、字符串/数字/布尔/nil 字面量、`.`/`.Data`/`$var.Field` 字段链，以及 `eq`/`ne`/`lt`/`le`/`gt`/`ge`/`not`/`and`/`or`/`len`/`index`/`print`/`printf`/`println` 内建函数和上游 `templateFuncMap` 的 `ToUpper`/`ToLower`/`IntRange`/`ToInt`/`ToFloat`/`ToString`/`ToDate`/`SliceAny`/`SliceString`/`SliceUInt`/`SliceInt`/`SliceF32`；`TemplateOptions` 用 `funcs: HashMap<String, TemplateFunc>` 传自定义函数、`data` 传 `.Data`。
 - Faker 模板函数分派：`scripts/gen_template_funcs.py` 生成 366 个零参 Faker 方法的模板入口（`src/template_faker_funcs.cj`）和覆盖全部入口的冒烟测试（`src/template_faker_funcs_test.cj`）；带参数方法在 `template_faker_params.cj` 手写，覆盖 `Dice`/`Weighted`/`Password`/`Paragraph`/`Regex`/`DateRange` 以及 `CSV`/`JSON`/`XML`/`FixedWidth`/`Svg`/`Markdown` 等带 `nil` 选项的入口。
 - Markdown 生成器：`Faker.markdown(options:)` 用同一套模板求值器渲染内嵌的上游 `templateMarkdown`，`MarkdownOptions` 与上游一样是空类。
-- lookup 补上 `template` 和 `markdown` 两条生成回调（361 条注册、8 条未注册），并新增 `Info.getAny` 与 `json_value.cj` 的 `jsonNodeToAny`，`template` 的参数 `data` 会按整数/浮点/布尔/JSON/字符串规则解析。
+- EmailText 生成器：`Faker.emailText(options:)` 用同一套模板求值器渲染内嵌的上游 `templateEmail`（三次 `Paragraph`、随机问候/正文/落款和 `FirstName`/`LastName`/`Email`/`PhoneFormatted` 签名），`EmailOptions` 与上游一样是空类，模板入口 `{{EmailText}}`/`{{EmailText nil}}` 可用。
+- lookup 补上 `template`、`markdown` 和 `email_text` 三条生成回调（362 条注册、7 条未注册），并新增 `Info.getAny` 与 `json_value.cj` 的 `jsonNodeToAny`，`template` 的参数 `data` 会按整数/浮点/布尔/JSON/字符串规则解析。
 - `json_value.cj` 的值转换补上 `HashMap<String, Any>` 分支，`map` 的结果可以直接嵌进 JSON/XML/SQL/CSV 字段和模板占位符。
-- lookup 内置元数据：`scripts/gen_lookup_builtin.py` 解析上游每个 `AddFuncLookup` 的显示名、分类、说明、示例、输出类型、别名、关键词、内容类型、参数表和 `Generate`，生成 `src/lookup_builtin.cj` 并注册 361 条条目（`regex`、`map`、`template`、`markdown` 也接上了生成回调）；注册表第一次查询时才惰性加载，生成的注册函数按每 40 条拆分，长字符串拆段拼接以避开 cjlint 的敏感字面量误报。
-- 复杂 lookup 回调：`lookup_generators.cj` 接入 36 个带参数或带校验的生成器（`password`、`csv`、`json`、`xml`、`sql`、`fixed_width`、`number`/`intn`/`intrange`/`uintn`/`uintrange`/`float32range`/`float64range`、`latituderange`/`longituderange`、`price`、`dice`、`generate`、`regex`、`template`、`svg`、`urlslug`、`teams`、`lettern`/`digitn`、`numerify`/`lexify`、`randomstring`、`shufflestrings`、`shuffleints`、`randomint`/`randomuint`、`hexuint`、`loremipsumsentence`/`loremipsumparagraph`、`weighted`），`template` 走 `lookupTemplate`，`map`、`markdown` 由生成脚本写成内联 lambda，复杂条目合计 38 个；参数解析和错误文案沿用上游，`password` 按上游 `auth.go` 的分组权重、保证槽位、洗牌和首尾去空格重写。
+- lookup 内置元数据：`scripts/gen_lookup_builtin.py` 解析上游每个 `AddFuncLookup` 的显示名、分类、说明、示例、输出类型、别名、关键词、内容类型、参数表和 `Generate`，生成 `src/lookup_builtin.cj` 并注册 362 条条目（`regex`、`map`、`template`、`markdown`、`email_text` 也接上了生成回调）；注册表第一次查询时才惰性加载，生成的注册函数按每 40 条拆分，长字符串拆段拼接以避开 cjlint 的敏感字面量误报。
+- 复杂 lookup 回调：`lookup_generators.cj` 接入 36 个带参数或带校验的生成器（`password`、`csv`、`json`、`xml`、`sql`、`fixed_width`、`number`/`intn`/`intrange`/`uintn`/`uintrange`/`float32range`/`float64range`、`latituderange`/`longituderange`、`price`、`dice`、`generate`、`regex`、`template`、`svg`、`urlslug`、`teams`、`lettern`/`digitn`、`numerify`/`lexify`、`randomstring`、`shufflestrings`、`shuffleints`、`randomint`/`randomuint`、`hexuint`、`loremipsumsentence`/`loremipsumparagraph`、`weighted`），`template` 走 `lookupTemplate`，`map`、`markdown`、`email_text` 由生成脚本写成内联 lambda，复杂条目合计 39 个；参数解析和错误文案沿用上游，`password` 按上游 `auth.go` 的分组权重、保证槽位、洗牌和首尾去空格重写。
 - `Info` 参数读取器：`getField`、`getString`、`getStringArray`、`getAny`、`getBool`、`getInt`、`getUint`、`getFloat64`、`getFloat32`、`getIntArray`、`getUintArray`、`getFloat32Array`，支持 `MapParams` 覆盖、`[a,b]` 列表默认值、`[]` 空列表和类型解析。
 - 数据格式生成器：`csv(options:)`、`json(options:)`、`xml(options:)`、`sql(options)`、`fixedWidth(options:)`，配套 `CSVOptions`、`JSONOptions`、`XMLOptions`、`SQLOptions`、`FixedWidthOptions` 五个选项类。CSV 按 Go `encoding/csv` 规则转义并翻倍引号；JSON 保留字段顺序、支持四空格缩进和嵌套 `[]byte` 原始 JSON；XML 支持 `single`/`array`、自定义根元素/记录元素与转义；SQL 生成多行 `INSERT` 并翻倍单引号、`DateTime` 加引号；FixedWidth 按 Unicode 字符数计算列宽并去掉行尾空格，`None`/零行数时使用上游默认三列。
 - 内部 `json_value.cj`：`JsonNode` 树、保留数字原文的递归下降 JSON 解析器（支持转义和代理对）、紧凑/缩进序列化器，以及 `Any` 到 JSON 节点的转换（覆盖 12 个 `*Info` 数据类、数组、`HashMap`、`ToString` 对象）；`format_common.cj` 统一处理 `Field` 的 JSON 字符串解析和 lookup 调用。
@@ -28,7 +29,7 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 - `generate` 模板之前遇到嵌套花括号会截错占位符边界，`{regex:...}` 里的 `#`/`?` 也会先被数字/字母替换掉；现在按上游 `generate.go` 的顺序先恢复正则区段，再按嵌套深度找结束花括号，并支持动态 lookup 名称。
 - `svg` lookup 的 `type` 参数选项之前被生成脚本误解析成字符串拆字数组，现在正确指向 `D_HTML_SVG` 的 6 个元素名。
 - `[]byte` 类型输出（例如把 `fixed_width` 表格塞进 CSV/XML）如果不是合法 JSON，不再直接抛解析错，而是按普通文本处理；JSON 值转换里的 `\/` 转义和十六进制转义分支补上了测试。
-- `lint_summary.py` 的 `expectedByToolchain` 支持 `major.minor.patch` 键：1.0.0、1.0.5、1.2.0 三个 cjlint 对 `G_VAR_02` 分别报 167、156、133 条，三套工具链各记各的精确账。
+- `lint_summary.py` 的 `expectedByToolchain` 支持 `major.minor.patch` 键：1.0.0、1.0.5、1.2.0 三个 cjlint 对 `G_VAR_02` 分别报 169、158、135 条，三套工具链各记各的精确账。
 
 ## Remove
 
@@ -36,10 +37,10 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 
 ## 质量数字
 
-- `cjpm test`：150 / 150 通过（24 个测试类，13 个测试文件）。
-- 行覆盖率：全部文件 10691/10691 = 100.0%（1.2.0 上是 10667/10667），逻辑代码 6539/6539 = 100.0%。
-- 分支覆盖率（实验性指标）：Windows 1.0.0 上 ALL 66.2% / LOGIC 71.4%，Linux 1.0.5 与 1.2.0 上 75.2% / 80.4%。
-- `cjlint`：mandatory 0；建议项 406 条（1.0.0）/ 395 条（1.0.5）/ 372 条（1.2.0），都在 `scripts/cjlint_exemptions.json` 里按工具链登记了精确数量（`G_VAR_02` 分别是 167 / 156 / 133）。
+- `cjpm test`：151 / 151 通过（24 个测试类，13 个测试文件）。
+- 行覆盖率：全部文件 10739/10739 = 100.0%（1.2.0 上是 10715/10715），逻辑代码 6550/6550 = 100.0%。
+- 分支覆盖率（实验性指标）：Windows 1.0.0 上 ALL 66.2% / LOGIC 71.4%，Linux 1.0.5 上 75.3% / 80.4%、1.2.0 上 75.2% / 80.4%。
+- `cjlint`：mandatory 0；建议项 408 条（1.0.0）/ 397 条（1.0.5）/ 374 条（1.2.0），都在 `scripts/cjlint_exemptions.json` 里按工具链登记了精确数量（`G_VAR_02` 分别是 169 / 158 / 135）。
 - `bash scripts/quality_gate.sh`：在 Cangjie 1.0.0（Windows x86_64）、1.0.5 LTS 和 1.2.0 STS（Linux x86_64，WSL Ubuntu 22.04）上都输出 `RESULT: PASS (all gates green)`。
 
 # [0.1.0] - 2026-12-28

@@ -692,4 +692,49 @@ class DocumentTemplateTest {
         @Expect(templateToInt(templateIndexValue(callValue, Int64(1))), 2)
     }
 
+
+    @TestCase
+    func testEmailTextAndLookup(): Unit {
+        let f = Faker(9314)
+        let body = f.emailText()
+        @Assert(body.startsWith("\nSubject: "))
+        @Assert(body.contains(" from "))
+        @Assert(body.contains("\n\nDear "))
+        @Assert(body.contains("@"))
+        @Assert(body.endsWith("\n"))
+        let lines = body.split("\n")
+        @Assert(lines.size >= 20)
+        let again = Faker(9314).emailText(options: EmailOptions())
+        @Expect(body, again)
+        var greetings = false
+        var hello = false
+        var hi = false
+        for (seed in 1u64..=120u64) {
+            let sample = Faker(seed).emailText()
+            if (sample.contains("Subject: Greetings from")) {
+                greetings = true
+            }
+            if (sample.contains("Subject: Hello from")) {
+                hello = true
+            }
+            if (sample.contains("Subject: Hi from")) {
+                hi = true
+            }
+        }
+        @Assert(greetings && hello && hi)
+        let viaTemplate = f.template("{{EmailText nil}}")
+        @Assert(viaTemplate.startsWith("\nSubject: "))
+        let viaTemplateNoArg = f.template("{{EmailText}}")
+        @Assert(viaTemplateNoArg.contains("\n\nDear "))
+        @Expect(testTemplateCatch(f, "{{EmailText 1}}").contains("want nil or no args"), true)
+        let info = testInfoOf(getFuncLookup("email_text"))
+        @Expect(info.category, "template")
+        @Expect(info.display, "Random text email Document")
+        @Expect(info.output, "string")
+        @Expect(info.params.size, 0)
+        let lookupBody = testAnyAsString(callLookupGenerate(f, info, newMapParams()))
+        @Assert(lookupBody.startsWith("\nSubject: "))
+        @Assert(lookupBody.contains("\n\nDear "))
+    }
+
 }

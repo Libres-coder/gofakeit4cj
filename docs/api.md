@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_api_doc.py` 自动生成，列出 `src/` 中全部 `public` 类型与函数签名。
 > 语义与上游 gofakeit 的逐函数对应关系见 [upstream-parity.md](upstream-parity.md)。
 
-- 公开类型：**26** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**449** 个
+- 公开类型：**27** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**451** 个
 
 
 ## address.cj — 地址
@@ -85,6 +85,15 @@
 - `second(): Int64`
 - `unixTime(): Int64`
 - `nanosecond(): Int64`
+
+</details>
+
+## email_text.cj — 邮件文本生成器（Faker.emailText）
+
+<details open>
+<summary>email_text.cj 公开函数（1）</summary>
+
+- `emailText(options!: ?EmailOptions = None): String`
 
 </details>
 
@@ -363,12 +372,13 @@
 
 ## template_options.cj — Go 模板选项（TemplateOptions / MarkdownOptions / TemplateFunc）
 
-类型：`class TemplateOptions`、`class MarkdownOptions`
+类型：`class TemplateOptions`、`class MarkdownOptions`、`class EmailOptions`
 
 <details open>
-<summary>template_options.cj 公开函数（2）</summary>
+<summary>template_options.cj 公开函数（3）</summary>
 
 - `init(funcs!: HashMap<String, TemplateFunc> = HashMap<String, TemplateFunc>(), data!: Any = ())`
+- `init()`
 - `init()`
 
 </details>

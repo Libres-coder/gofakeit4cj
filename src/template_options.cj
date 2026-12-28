@@ -22,3 +22,8 @@ public class TemplateOptions {
 public class MarkdownOptions {
     public init() {}
 }
+
+/// Options for [Faker.emailText] (mirrors upstream `EmailOptions`, which has no fields).
+public class EmailOptions {
+    public init() {}
+}

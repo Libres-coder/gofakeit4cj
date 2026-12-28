@@ -90,6 +90,7 @@ COMPLEX_GENERATORS = {
     "map": "{f, _m, _i => f.map()}",
     "template": "{f, m, i => lookupTemplate(f, m, i)}",
     "markdown": "{f, _m, _i => f.markdown()}",
+    "email_text": "{f, _m, _i => f.emailText()}",
 }
 
 os_simple_ours = set()

@@ -41,6 +41,7 @@ DOMAIN = {
     "template_options.cj": "Go 模板选项（TemplateOptions / MarkdownOptions / TemplateFunc）",
     "template_engine.cj": "Go text/template 子集解析与求值（Faker.template）",
     "markdown.cj": "Markdown 文档生成器",
+    "email_text.cj": "邮件文本生成器（Faker.emailText）",
     "lookup.cj": "lookup 注册表与 Info/Param/MapParams/Field",
     "lookup_builtin.cj": "内置 lookup 元数据（生成脚本生成）",
     "lookup_getters.cj": "Info 参数读取器（Get* 对应）",

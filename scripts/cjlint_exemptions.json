@@ -3,12 +3,12 @@
   "exemptions": [
     {
       "rule": "G_VAR_02_min_scope",
-      "expected": 167,
+      "expected": 169,
       "expectedByToolchain": {
-        "1.0.5": 156,
-        "1.2": 133
+        "1.0.5": 158,
+        "1.2": 135
       },
-      "reason": "Mostly benign classes: (a) top-level immutable data tables (name/word/color/currency lists) intentionally package-wide; (b) local temporaries flagged by the heuristic where the variable is already declared at its first use (including test fixtures, format/lookup helpers and Go template parser/evaluator locals); (c) the global lookup registry map and its lazy-initialization flag (mirrors upstream FuncLookups and init()). cjlint's heuristic count for this rule varies by toolchain: Cangjie 1.0.0 reports 167 findings, 1.0.5 reports 156 and 1.2.0 reports 133; each is pinned via expectedByToolchain."
+      "reason": "Mostly benign classes: (a) top-level immutable data tables (name/word/color/currency lists) intentionally package-wide; (b) local temporaries flagged by the heuristic where the variable is already declared at its first use (including test fixtures, format/lookup helpers and Go template parser/evaluator locals); (c) the global lookup registry map and its lazy-initialization flag (mirrors upstream FuncLookups and init()). cjlint's heuristic count for this rule varies by toolchain: Cangjie 1.0.0 reports 169 findings, 1.0.5 reports 158 and 1.2.0 reports 135; each is pinned via expectedByToolchain."
     },
     {
       "rule": "G_ERR_01_exceptions_process_02",
