@@ -21,6 +21,9 @@ public class Faker {
     let rng: Random
     private let initialSeed: UInt64
 
+    /// Maximum nesting depth used by [structFill] and [sliceFill] (mirrors upstream `RecursiveDepth`, default 10).
+    public var recursiveDepth: Int64 = 10
+
     /// Creates a Faker with a non-deterministic (system seeded) random source.
     public init() {
         rng = Random()

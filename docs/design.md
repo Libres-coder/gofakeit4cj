@@ -4,7 +4,7 @@
 
 gofakeit4cj 是 Go 库 [brianvoe/gofakeit](https://github.com/brianvoe/gofakeit) 的仓颉移植。目标很直接：在仓颉里也能像 gofakeit 一样，按名字、地址、日期、支付信息这些常见类别生成假数据，拿来做单测夹具、接口 Mock、演示数据或者数据库播种。
 
-整个移植只依赖仓颉标准库。上游的 `data/*.go` 词表不手抄，用脚本解析后生成仓颉数组；API 以 `Faker` 实例方法的形式提供，每个实例自带随机源。能做到的函数逐个记在 [upstream-parity.md](upstream-parity.md)，目前是 377 / 382。
+整个移植只依赖仓颉标准库。上游的 `data/*.go` 词表不手抄，用脚本解析后生成仓颉数组；API 以 `Faker` 实例方法的形式提供，每个实例自带随机源。能做到的函数逐个记在 [upstream-parity.md](upstream-parity.md)，目前是 382 / 382（100%）。
 
 ## 2. 整体结构
 
@@ -25,7 +25,7 @@ Faker (faker.cj)
 ├── svg_options.cj         SVGOptions
 ├── format_options.cj      CSV/JSON/XML/SQL/FixedWidth 的选项类
 ├── lookup.cj              lookup 注册表与 Info/Param/MapParams/Field
-├── lookup_builtin.cj      脚本生成的 362 条内置 lookup 元数据
+├── lookup_builtin.cj      脚本生成的 364 条内置 lookup 元数据
 ├── lookup_getters.cj      Info 的 Get* 参数读取器
 ├── lookup_generators.cj   复杂内置 lookup 的 Generate 回调
 ├── json_value.cj          内部 JSON 解析/序列化与任意值到 JSON 的转换
@@ -43,6 +43,11 @@ Faker (faker.cj)
 ├── template_faker_funcs.cj  脚本生成的 366 个零参 Faker 模板入口
 ├── markdown.cj            内嵌上游 templateMarkdown 与 Faker.markdown
 ├── email_text.cj          内嵌上游 templateEmail 与 Faker.emailText
+├── rgba_image.cj          RGBAImage 与 Faker.image / imageJpeg / imagePng
+├── jpeg_encoder.cj        Go image/jpeg 对齐的 JPEG 编码器（质量 75、4:2:0、整数 DCT）
+├── png_encoder.cj         8 位真彩色 PNG 编码器（stored deflate）
+├── struct_fake.cj         Fakeable/FakeFillable、FakeField/FakeSize 与 structFill/sliceFill 运行时
+├── macros/struct_fake.cj  @FakeFill 派生宏（macro package gofakeit4cj.macros）
 ```
 
 这样拆的原因是每块职责比较清楚：改词表只动生成脚本和数据表，改某个领域只碰对应的 `.cj`，出问题时也能直接按文件定位。跨文件 `extend Faker` 在仓颉里可以正常访问 `internal` 的 `rng`、`nextIndex`、`number` 等成员。
@@ -80,7 +85,7 @@ gofakeit_data.json
 
 ## 5. 模板引擎
 
-这一节说的是 `generate()` 用的 `{token}` 模板；Go `text/template` 风格的 `{{...}}` 模板（`template()`/`markdown()`）在第 11 节。
+这一节说的是 `generate()` 用的 `{token}` 模板；Go `text/template` 风格的 `{{...}}` 模板（`template()`/`markdown()`/`emailText()`）在第 11 节。
 
 `generate(dataVal)` 对应上游的 `Generate`。处理顺序是先把 `#` 换成随机数字、`?` 换成随机字母，再扫描 `{...}`：
 
@@ -126,10 +131,10 @@ gofakeit_data.json
 - 注册表本身是一个包级的 `HashMap<String, Info>`，第一次查询时才惰性加载内置元数据（`ensureLookupReady`）。`addFuncLookup` 在 `contentType` 为空时补 `text/plain`；`getFuncLookup` 先看内部固定的 `fields` 条目，再查注册表，查不到返回 `None`；`removeFuncLookup` 只删注册表里的条目，动不了 `fields`。
 - `getRandomSimpleFunc` 只挑 `params` 为空的条目：先把名字排序，再用传入 `Faker` 的 `nextIndex` 选一个，保证同种子结果一致；注册表为空时抛 `IllegalStateException`，和上游空切片越界相比行为更明确。
 - 内部 `fields` 条目对应上游 `internalFuncLookups`：随机选一个简单函数名，返回 `Field(name, function)`，生成器构造随机列时会用到。
-- `scripts/gen_lookup_builtin.py` 解析上游每个 `AddFuncLookup` 的 Info 字段、参数表和 `Generate` 函数体，生成 `src/lookup_builtin.cj`：362 条条目按每 40 条拆成一个注册函数，避免单个函数过长；`Generate` 是 `return fn(f), nil` 的简单条目直接映射到本库的 `Faker` 方法，带参数或带校验的 39 个复杂条目中 36 个走 `lookup_generators.cj` 里的回调，`map`、`markdown`、`email_text` 由生成脚本写成内联 lambda，分别调用 `f.map()`、`f.markdown()` 和 `f.emailText()`；长字符串或像 URL/邮箱的内容拆成两段拼接，绕开 cjlint 对敏感字面量的误报，生成的代码本身不靠 lint 豁免。
+- `scripts/gen_lookup_builtin.py` 解析上游每个 `AddFuncLookup` 的 Info 字段、参数表和 `Generate` 函数体，生成 `src/lookup_builtin.cj`：364 条条目按每 40 条拆成一个注册函数，避免单个函数过长；`Generate` 是 `return fn(f), nil` 的简单条目直接映射到本库的 `Faker` 方法，带参数或带校验的 41 个复杂条目中 38 个走 `lookup_generators.cj` 里的回调（含 `imagejpeg`/`imagepng`），`map`、`markdown`、`email_text` 由生成脚本写成内联 lambda，分别调用 `f.map()`、`f.markdown()` 和 `f.emailText()`；长字符串或像 URL/邮箱的内容拆成两段拼接，绕开 cjlint 对敏感字面量的误报，生成的代码本身不靠 lint 豁免。
 - `lookup_getters.cj` 在 `Info` 上补了 `getField`、`getString`、`getStringArray`、`getAny`、`getBool`、`getInt`、`getUint`、`getFloat64`、`getFloat32`、`getIntArray`、`getUintArray`、`getFloat32Array`，对应上游 `Get*` 系列：支持 `MapParams` 覆盖、默认值（含 `[a,b]` 列表和 `[]` 空列表）、类型解析和原始错误文案。上游 `Get*` 在拿不到 `value[0]` 时会越界 panic，这边统一抛 `IllegalArgumentException`。
 - 像 `password`、`number`、`intrange`、`uintrange`、`float32range`、`float64range`、`dice`、`urlslug`、`generate`、`regex`、`template`、`svg`、`teams`、`loremipsumsentence`、`loremipsumparagraph`、`weighted` 这些带参数的条目，`Generate` 在 `lookup_generators.cj` 里按上游逻辑读数、校验、拼错误文案，再调用公开的 `Faker` 方法；`password` 的字符分组权重、保证槽位、洗牌和首尾去空格都照上游 `auth.go` 重写了一遍。
-- 还有 7 条上游 lookup 条目暂时没有生成回调：`date`、`daterange`、`time`、`timerange` 是仓颉侧日期格式化接口和 Go 的 layout 字符串对不上，`imagejpeg`、`imagepng` 对应的函数还没转写，`creditcardnumber` 则是因为本库的 `creditCardNumber()` 还没有上游那种带 `Types`/`Bins`/`Gaps` 的选项对象。这些条目不会出现在注册表里，避免出现“查得到但调不了”的半成品。
+- 还有 5 条上游 lookup 条目暂时没有生成回调：`date`、`daterange`、`time`、`timerange` 是仓颉侧日期格式化接口和 Go 的 layout 字符串对不上，`creditcardnumber` 则是因为本库的 `creditCardNumber()` 还没有上游那种带 `Types`/`Bins`/`Gaps` 的选项对象。这些条目不会出现在注册表里，避免出现“查得到但调不了”的半成品。
 
 ## 9. 数据格式生成器
 
@@ -161,23 +166,41 @@ Template 和 Markdown 共用一套按 Go `text/template` 子集写的解析器/�
 
 - `template_parser.cj`：`templateScanChunks` 把输入拆成文本和动作块，支持 `{{/* 注释 */}}`、`{{-`/`-}}` 空白裁剪，扫描动作时跳过引号、反引号字符串和注释里的 `}}`；`templateTokenize` 识别标识符、`$var`、`.`、`:=`/`=`、数字（十进制、科学计数法、`0x` 十六进制）、Go 风格引号字符串转义（`\n`、`\xHH`、`\uHHHH`、`\UHHHHHHHH`、八进制等）和反引号原始字符串；`TemplateParser` 递归解析 `if`/`else if`/`else`/`end`、`range`（支持 `$v :=` 和 `$i, $v :=`，以及 `=` 赋值已有变量）、`with`、变量声明/赋值和管道，`else if` 编成嵌套的 `TemplateIfStmt`。
 - `template_engine.cj`：`TemplateScope` 用父链实现块级作用域（`:=` 声明、`=` 向已有变量赋值，`$` 是根数据）；`templateEvalStatements`/`templateEvalPipeline`/`templateEvalCommand` 按 Go 模板顺序从左到右求值，管道把上一步结果作为最后一个参数追加；`range` 对数组按值/下标迭代，对 `HashMap<String, Any>` 按键排序后迭代（下标变量给键、值变量给值），空集合执行 `else` 分支。渲染完成后和上游一样把输出里的字面量 `\n` 替换成换行。
-- `template_helpers.cj`：动态值格式化（字符串数组按 Go `fmt` 风格 `[a b c]`，map 按排序后的键 `map[k:v]`，`Unit` 显示 `<no value>`）、`ToString`/`ToInt`/`ToFloat` 的类型转换、`ToDate`（返回规范化的 `YYYY-MM-DD` 字符串，非法输入取本地当天日期）、`%q` 引号转义和 `printf` 的简化实现，以及 `templateRequire*` 参数读取器。
+- `template_helpers.cj`：动态值格式化（字符串数组按 Go `fmt` 风格 `[a b c]`，字节数组按 `[255 216 ...]` 打印，`RGBAImage` 输出与 Go 一致的结构串，map 按排序后的键 `map[k:v]`，`Unit` 显示 `<no value>`）、`ToString`/`ToInt`/`ToFloat` 的类型转换、`ToDate`（返回规范化的 `YYYY-MM-DD` 字符串，非法输入取本地当天日期）、`%q` 引号转义和 `printf` 的简化实现，以及 `templateRequire*` 参数读取器。
 - `template_builtins.cj`：Go 模板内建函数 `eq`/`ne`/`lt`/`le`/`gt`/`ge`/`not`/`and`/`or`/`len`/`index`/`print`/`println`/`printf` 和最终函数分派（顺序：`TemplateOptions.funcs` 自定义函数 → 上游 `templateFuncMap` 的辅助函数 → Faker 方法 → 内建函数）。比较运算区分整数类和浮点类，跨类比较按 Go 的规则报 `incompatible types for comparison`。
-- Faker 方法分派：仓颉没有反射，零参方法由 `scripts/gen_template_funcs.py` 从上游 `*Faker` 方法表和本库方法表生成 `src/template_faker_funcs.cj`（按 40 个一组拆分查找函数，同时生成 `src/template_faker_funcs_test.cj` 逐项调用全部 366 个入口）；带参数方法在 `template_faker_params.cj` 手写，覆盖 `TestTemplate_misc` 涉及的入口、数组参数（`Dice`、`RandomInt`、`RandomUint`、`Teams`、`Weighted`）、`Password` 的 6 个布尔/长度参数、`Paragraph`/`Sentence` 的可选参数、`CSV`/`JSON`/`XML`/`FixedWidth`/`Svg`/`ProductISBN`/`Markdown`/`EmailText`/`CreditCardNumber` 的 `nil` 选项以及 `ImageUrl`/`CreditCardNumber` 的本库便利入口；`RandomMapKey`、`SQL`、`Template` 和返回 `Unit` 的打乱方法不暴露。
+- Faker 方法分派：仓颉没有反射，零参方法由 `scripts/gen_template_funcs.py` 从上游 `*Faker` 方法表和本库方法表生成 `src/template_faker_funcs.cj`（按 40 个一组拆分查找函数，同时生成 `src/template_faker_funcs_test.cj` 逐项调用全部 366 个入口）；带参数方法在 `template_faker_params.cj` 手写，覆盖 `TestTemplate_misc` 涉及的入口、数组参数（`Dice`、`RandomInt`、`RandomUint`、`Teams`、`Weighted`）、`Password` 的 6 个布尔/长度参数、`Paragraph`/`Sentence` 的可选参数、`CSV`/`JSON`/`XML`/`FixedWidth`/`Svg`/`ProductISBN`/`Markdown`/`EmailText`/`CreditCardNumber` 的 `nil` 选项、`Image`/`ImageJpeg`/`ImagePng` 的宽高参数以及 `ImageUrl`/`CreditCardNumber` 的本库便利入口；`RandomMapKey`、`SQL`、`Template` 和返回 `Unit` 的打乱方法不暴露。
 - 和上游的差异：`TemplateOptions` 的 `funcs` 是 `HashMap<String, (Array<Any>) -> Any>`（`TemplateFunc`），`data` 是 `Any`；空模板抛 `IllegalArgumentException("template parameter is empty")`；`define`/`template`/`block` 动作、`slice` 和 `html`/`js`/`urlquery` 内建函数暂不支持；`ToUpper`/`ToLower` 只转换 ASCII 字母（用标准库 `toAsciiUpper`/`toAsciiLower`）。
 - `markdown.cj`：`TEMPLATE_MARKDOWN` 是上游 `templateMarkdown` 的原文（多行字符串前补一个 `\n`，保持开头的空行数量一致），`markdown(options:)` 用同一套求值器渲染；`MarkdownOptions` 和上游一样是空类。
 - `email_text.cj`：`TEMPLATE_EMAIL` 是上游 `templateEmail` 的原文（同样前补一个 `\n`），`emailText(options:)` 用同一套求值器渲染，随机问候/正文/落款和三次 `Paragraph` 以及 `FirstName`/`LastName`/`Email`/`PhoneFormatted` 签名都来自模板本身；`EmailOptions` 与上游一样是空类，模板入口 `{{EmailText}}`/`{{EmailText nil}}` 也接上了。
 
-## 12. 加新函数时的流程
+## 12. 图像生成（Image / ImageJpeg / ImagePng）
+
+`rgba_image.cj`、`jpeg_encoder.cj`、`png_encoder.cj` 对应上游 `image.go`。上游 `Image` 返回 Go 的 `*image.RGBA`，`ImageJpeg`/`ImagePng` 返回 `[]byte`，这边分别落在 `RGBAImage` 类和 `Array<Byte>` 上。
+
+- `RGBAImage` 是普通类，字段 `width`、`height`、`stride`、`pixels` 对应 Go `image.RGBA` 的可见部分，提供 `rgbaAt(x, y)`、`setRGBA(x, y, r, g, b, a)`（越界坐标按 Go 的规则返回零值/忽略）和模仿 Go `fmt.Sprint(*image.RGBA)` 的 `toString()`。`image(width, height)` 先校验尺寸（负数或乘法溢出按 Go 的 `NewRGBA` 一样抛 `IllegalArgumentException`），再按上游 x 外层、y 内层的顺序逐像素抽 `number(0, 255)` 填 RGB，alpha 固定 255。
+- JPEG 编码器是 Go 标准库 `image/jpeg` 默认参数（质量 75、4:2:0、固定 Huffman/量化表）的逐函数移植：`jpegQuantTable` 按质量 75 缩放表，`jpegRgbToYCbCr` 用 Go `color.RGBToYCbCr` 的整数公式（含 255 饱和钳制），`jpegFdctRows`/`jpegFdctColumns` 对应 IJG `jfdctint.c` 派生的整数 DCT，`JpegEncoder` 负责标记段、位流与 0xFF 字节填充。固定像素的 1×1 到 32×24 样例与 Go `jpeg.Encode(..., nil)` 输出逐字节一致，测试里用长度和校验和锁住这些向量；`imageJpeg` 遇到 65536 及以上的边长按 Go 的错误路径返回空数组（上游忽略了编码错误）。
+- PNG 编码器输出标准 8 位真彩色 PNG（因为上游生成的图像 alpha 恒为 255，Go `image/png` 同样选择 RGB），IHDR/IDAT/IEND 带 CRC32，扫描线过滤类型 0，zlib 流用 stored deflate 块和 Adler-32。随机噪声本来也几乎压不动，这套实现保证解码后的像素与 `RGBAImage` 完全一致、跨平台字节确定，但压缩字节流与 Go 的 flate 实现不同；零尺寸时和上游一样返回空数组。测试里自己解析 chunk、校验 CRC、解 stored 块并逐像素回读，不依赖外部解码器。
+- `imagejpeg`/`imagepng` 两条 lookup 按上游读取 `width`/`height`（默认 500），校验 10–999 并抛出与上游一致的错误文案，返回 `Array<Byte>`；模板入口 `{{Image}}`/`{{ImageJpeg}}`/`{{ImagePng}}` 分别打印 RGBA 结构串和字节数组列表。
+
+## 13. 结构填充（Struct / Slice / @FakeFill）
+
+上游 `Struct`/`Slice` 靠 Go 的字段反射和 `fake`/`fakesize` 结构标签工作，仓颉没有这套运行时机制：标准库 `std.reflect` 在 1.0.0 上对 String、Array 这类值类型字段只读，跨 1.0.x 行为也不一致。因此这边把“按标签填字段”做成编译期派生宏加运行时辅助函数的组合，覆盖 1.0.0、1.0.5、1.2.0 三套工具链，库本身仍然零第三方依赖。
+
+- 宏包在 `src/macros/struct_fake.cj`（`macro package gofakeit4cj.macros`），导出 `@FakeFill` 注解宏。用户给类加上 `@FakeFill`，在 `public var` 字段前挂 `@FakeField["{firstname}"]`、`@FakeField["skip"]`/`["-"]` 或 `@FakeSize["3"]`/`["2,6"]`（注解类 `FakeField`/`FakeSize` 在主包里）。宏解析类声明里的字段名、类型和注解，生成一个 `extend 类名 <: FakeFillable { public func fakeFill(faker, depth) }`，里面直接写出每个字段的赋值表达式；嵌套类、数组、`ArrayList`、`HashMap`、可空字段都会递归生成对应调用。宏源码是编译期执行的，`cjcov` 不统计它，质量门禁里用 `-e "src/macros"` 排除，生成代码的正确性由 `struct_fake_test.cj` 的端到端测试覆盖。
+- 运行时在 `src/struct_fake.cj`：`Fakeable`（对应上游同名接口，`fake(faker): Any`）表示自定义取值类型，`FakeFillable`（`fakeFill(faker, depth)`）表示能原地填充的类；`structFill(target)` 优先走 `Fakeable` 换新值，其次调用 `FakeFillable` 原地填充；`sliceFill` 给 String/Int8/16/32/64/UInt8/16/32/64/Float32/64/Bool 十二种数组提供重载，类或自定义元素通过 `sliceFill(values, factory)` 创建后填充。数组/字典长度遵循上游规则：空数组随机 1–10，非空保留原长度或 `@FakeSize` 较小值，范围写法随机取值，`HashMap` 固定按 `@FakeSize`/随机 1–10。
+- 字段取值规则对应上游 `rString`/`rInt`/`rUint`/`rFloat`/`rBool`/`rSlice`/`rMap`/`rCustom`/`rPointer`：字符串走 `generate(tag)`（空标签生成 4–10 个随机字母），整数/浮点按 `generate` 结果解析并检查范围（越界抛 `IllegalArgumentException`），布尔认 Go `strconv.ParseBool` 的取值，带标签的类/Map 字段走 lookup 注册表（参数分割支持 `[a,b]` 列表，错误文案沿用上游），没有标签的类字段要求实现 `FakeFillable` 或 `Fakeable`。递归深度由 `Faker.recursiveDepth`（默认 10，对应上游全局 `RecursiveDepth`）控制，超过深度时保留原值/保持 `None`。
+- 与 Go 版本的差异：目标必须是类且字段是 `public var`（跳过 `let` 和私有字段）；嵌套类需要公开无参构造函数；泛型类不支持；不支持 Go 的 `encoding/json.RawMessage`/`json.Number` 和时间字段的 `format` 标签。`structFill` 返回填好的对象，`sliceFill` 返回新数组，出错抛 `IllegalArgumentException`。宏包和主库在同一个 cjpm 模块下，使用方加 `import gofakeit4cj.macros.*` 即可用 `@FakeFill`。
+
+## 14. 加新函数时的流程
 
 1. 先看上游实现是不是简单的 `getRandValue`：是的话把数据补进解析结果，重跑 `gen_cj_upstream.py` 和 `gen_pick_tests.py` 就行。
 2. 需要写逻辑的，按类别放到 `upstream_more.cj`、`upstream_template.cj` 或 `upstream_extra.cj`；选项类单独建文件，避免触发 `G.NAM.02`。改动了上游 `AddFuncLookup` 元数据或补上某个未注册条目的回调时，重跑 `python scripts/gen_lookup_builtin.py <gofakeit-clone>` 更新 `src/lookup_builtin.cj`。
 3. 在 `src/*_test.cj` 里补测试，开新测试类的话记得同步 `scripts/cjlint_exemptions.json` 里 `G_ERR_01`、`G_NAM_03`、`G_ITF_02`、`G_PKG_01` 的计数。
 4. 跑 `bash scripts/quality_gate.sh`，再跑 `python scripts/gen_parity.py <gofakeit>`、`python scripts/gen_api_doc.py` 更新文档；新增零参 Faker 方法时还要重跑 `python scripts/gen_template_funcs.py <gofakeit>` 更新模板分派和它的测试。
 
-## 13. 还没做的
+## 15. 还没做的
 
-- 剩余 5 个上游函数：`Struct`/`Slice`（字段反射/宏自动填充）和 `Image`/`ImageJpeg`/`ImagePng`（图像编码）。
-- lookup 注册表里还有 7 条上游条目没有生成回调，清单和原因在第 8 节；等日期格式化、`creditCardNumber` 选项对象和图像函数补齐后再接上。
+- 上游 382 个包级函数已全部对齐；`Struct`/`Slice` 在仓颉侧用 `@FakeFill` 宏方案实现，和 Go 反射版有第 13 节列出的限制。
+- lookup 注册表里还有 5 条上游条目没有生成回调（`date`、`daterange`、`time`、`timerange`、`creditcardnumber`），清单和原因在第 8 节；等日期格式化和 `creditCardNumber` 选项对象补齐后再接上。
 - 词表跟着上游快照 `a3469f4`（2026-12-27）走，上游更新后要重跑生成脚本。
 - 没有 CLI、HTTP Server，也还没发布到仓颉中心仓。

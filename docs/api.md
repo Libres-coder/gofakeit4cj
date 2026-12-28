@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_api_doc.py` 自动生成，列出 `src/` 中全部 `public` 类型与函数签名。
 > 语义与上游 gofakeit 的逐函数对应关系见 [upstream-parity.md](upstream-parity.md)。
 
-- 公开类型：**27** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**451** 个
+- 公开类型：**32** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**495** 个
 
 
 ## address.cj — 地址
@@ -320,6 +320,22 @@
 
 </details>
 
+## rgba_image.cj — 随机 RGBA 图像（Faker.image / imageJpeg / imagePng）
+
+类型：`class RGBAImage`
+
+<details open>
+<summary>rgba_image.cj 公开函数（6）</summary>
+
+- `rgbaAt(x: Int64, y: Int64): (Byte, Byte, Byte, Byte)`
+- `setRGBA(x: Int64, y: Int64, r: Byte, g: Byte, b: Byte, a: Byte): Unit`
+- `toString(): String`
+- `image(width: Int64, height: Int64): RGBAImage`
+- `imageJpeg(width: Int64, height: Int64): Array<Byte>`
+- `imagePng(width: Int64, height: Int64): Array<Byte>`
+
+</details>
+
 ## sql.cj — SQL 生成器
 
 <details open>
@@ -347,6 +363,54 @@
 - `hexDigit(): String`
 - `uuid(): String`
 - `capitalize(value: String): String`
+
+</details>
+
+## struct_fake.cj — 结构化填充与 @FakeFill 运行时（Fakeable / FakeFillable / 注解 / 辅助函数）
+
+类型：`class FakeField`、`class FakeSize`、`interface Fakeable`、`interface FakeFillable`
+
+<details open>
+<summary>struct_fake.cj 公开函数（38）</summary>
+
+- `fakeAnyAs<T>(value: Any): T`
+- `fakeLookupValueAs<T>(faker: Faker, tag: String): T`
+- `fakeTagString(faker: Faker, tag: String): String`
+- `fakeTagInt8(faker: Faker, tag: String): Int8`
+- `fakeTagInt16(faker: Faker, tag: String): Int16`
+- `fakeTagInt32(faker: Faker, tag: String): Int32`
+- `fakeTagInt64(faker: Faker, tag: String): Int64`
+- `fakeTagUInt8(faker: Faker, tag: String): UInt8`
+- `fakeTagUInt16(faker: Faker, tag: String): UInt16`
+- `fakeTagUInt32(faker: Faker, tag: String): UInt32`
+- `fakeTagUInt64(faker: Faker, tag: String): UInt64`
+- `fakeTagFloat32(faker: Faker, tag: String): Float32`
+- `fakeTagFloat64(faker: Faker, tag: String): Float64`
+- `fakeTagBool(faker: Faker, tag: String): Bool`
+- `fakeParseSize(faker: Faker, tag: String): Int64`
+- `fakeSizeFromTag(faker: Faker, tag: String, currentSize: Int64): Int64`
+- `fakeMapSizeFromTag(faker: Faker, tag: String): Int64`
+- `fakeBuildArray<T>(count: Int64, factory: () -> T): Array<T>`
+- `fakeBuildList<T>(count: Int64, factory: () -> T): ArrayList<T>`
+- `fakeBuildMap<K, V>(count: Int64, keyFactory: () -> K, valueFactory: () -> V): HashMap<K, V> where K <: Hashable & Equatable<K>`
+- `fakeFillValue<T>(faker: Faker, value: T, depth: Int64): T`
+- `fakeFillOptionalValue<T>(faker: Faker, current: ?T, factory: () -> T, depth: Int64): ?T`
+- `fakeTaggedValue<T>(faker: Faker, current: T, tag: String, depth: Int64): T`
+- `fakeFillOptionalTaggedValue<T>(faker: Faker, current: ?T, tag: String, depth: Int64): ?T`
+- `structFill<T>(target: T): T`
+- `sliceFill(values: Array<String>): Array<String>`
+- `sliceFill(values: Array<Int8>): Array<Int8>`
+- `sliceFill(values: Array<Int16>): Array<Int16>`
+- `sliceFill(values: Array<Int32>): Array<Int32>`
+- `sliceFill(values: Array<Int64>): Array<Int64>`
+- `sliceFill(values: Array<UInt8>): Array<UInt8>`
+- `sliceFill(values: Array<UInt16>): Array<UInt16>`
+- `sliceFill(values: Array<UInt32>): Array<UInt32>`
+- `sliceFill(values: Array<UInt64>): Array<UInt64>`
+- `sliceFill(values: Array<Float32>): Array<Float32>`
+- `sliceFill(values: Array<Float64>): Array<Float64>`
+- `sliceFill(values: Array<Bool>): Array<Bool>`
+- `sliceFill<T>(values: Array<T>, factory: (Faker) -> T): Array<T>`
 
 </details>
 

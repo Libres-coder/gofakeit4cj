@@ -473,3 +473,29 @@ func lookupWeighted(f: Faker, m: ?MapParams, info: Info): Any {
     }
     return f.weighted<String>(options, weights)
 }
+
+/// @throws IllegalArgumentException when width is outside 10..999
+func lookupImageJpeg(f: Faker, m: ?MapParams, info: Info): Any {
+    let width = info.getInt(m, "width")
+    if (width < 10 || width >= 1000) {
+        throw IllegalArgumentException("invalid image width, must be greater than 10, less than 1000")
+    }
+    let height = info.getInt(m, "height")
+    if (height < 10 || height >= 1000) {
+        throw IllegalArgumentException("invalid image height, must be greater than 10, less than 1000")
+    }
+    return f.imageJpeg(width, height)
+}
+
+/// @throws IllegalArgumentException when width is outside 10..999
+func lookupImagePng(f: Faker, m: ?MapParams, info: Info): Any {
+    let width = info.getInt(m, "width")
+    if (width < 10 || width >= 1000) {
+        throw IllegalArgumentException("invalid image width, must be greater than 10, less than 1000")
+    }
+    let height = info.getInt(m, "height")
+    if (height < 10 || height >= 1000) {
+        throw IllegalArgumentException("invalid image height, must be greater than 10, less than 1000")
+    }
+    return f.imagePng(width, height)
+}

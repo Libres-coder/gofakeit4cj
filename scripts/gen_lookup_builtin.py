@@ -91,6 +91,8 @@ COMPLEX_GENERATORS = {
     "template": "{f, m, i => lookupTemplate(f, m, i)}",
     "markdown": "{f, _m, _i => f.markdown()}",
     "email_text": "{f, _m, _i => f.emailText()}",
+    "imagejpeg": "{f, m, i => lookupImageJpeg(f, m, i)}",
+    "imagepng": "{f, m, i => lookupImagePng(f, m, i)}",
 }
 
 os_simple_ours = set()

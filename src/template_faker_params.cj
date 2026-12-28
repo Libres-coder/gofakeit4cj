@@ -221,6 +221,18 @@ func templateFakerParamCall1(f: Faker, name: String, args: Array<Any>): ?Any {
         templateRequireExactArgs(name, args, 2)
         return Some(f.longitudeInRange(templateRequireFloat(args[0], name), templateRequireFloat(args[1], name)))
     }
+    if (name == "Image") {
+        templateRequireExactArgs(name, args, 2)
+        return Some(f.image(templateRequireInt(args[0], name), templateRequireInt(args[1], name)))
+    }
+    if (name == "ImageJpeg") {
+        templateRequireExactArgs(name, args, 2)
+        return Some(f.imageJpeg(templateRequireInt(args[0], name), templateRequireInt(args[1], name)))
+    }
+    if (name == "ImagePng") {
+        templateRequireExactArgs(name, args, 2)
+        return Some(f.imagePng(templateRequireInt(args[0], name), templateRequireInt(args[1], name)))
+    }
     if (name == "ImageUrl" || name == "ImageURL") {
         if (args.size > 2) {
             throw IllegalArgumentException("template: wrong number of args for ${name}: want at most 2 got ${args.size}")

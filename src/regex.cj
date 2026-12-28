@@ -1103,7 +1103,9 @@ func regexAllChars(): Array<Rune> {
 func regexRangesContain(ranges: Array<Rune>, code: Int64): Bool {
     var i = 0
     while (i < ranges.size) {
-        if (code >= regexCode(ranges[i]) && code <= regexCode(ranges[i + 1])) {
+        let lo = regexCode(ranges[i])
+        let hi = regexCode(ranges[i + 1])
+        if (lo <= code && code <= hi) {
             return true
         }
         i += 2

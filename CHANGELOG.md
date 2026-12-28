@@ -4,7 +4,7 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 
 # [未发布]
 
-接着 0.1.0 往下做 Phase 4：lookup 注册表、数据格式生成器、Regex/Map、Template/Markdown 之后，又把 EmailText 补齐了。当前上游对齐 377 / 382（98.7%），还剩 5 个函数。
+接着 0.1.0 往下做 Phase 4：lookup 注册表、数据格式生成器、Regex/Map、Template/Markdown、EmailText 之后，又把图像编码和结构填充补齐了。当前上游对齐 382 / 382（100%），没有剩余的函数。
 
 ## Feature
 
@@ -15,21 +15,23 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 - Faker 模板函数分派：`scripts/gen_template_funcs.py` 生成 366 个零参 Faker 方法的模板入口（`src/template_faker_funcs.cj`）和覆盖全部入口的冒烟测试（`src/template_faker_funcs_test.cj`）；带参数方法在 `template_faker_params.cj` 手写，覆盖 `Dice`/`Weighted`/`Password`/`Paragraph`/`Regex`/`DateRange` 以及 `CSV`/`JSON`/`XML`/`FixedWidth`/`Svg`/`Markdown` 等带 `nil` 选项的入口。
 - Markdown 生成器：`Faker.markdown(options:)` 用同一套模板求值器渲染内嵌的上游 `templateMarkdown`，`MarkdownOptions` 与上游一样是空类。
 - EmailText 生成器：`Faker.emailText(options:)` 用同一套模板求值器渲染内嵌的上游 `templateEmail`（三次 `Paragraph`、随机问候/正文/落款和 `FirstName`/`LastName`/`Email`/`PhoneFormatted` 签名），`EmailOptions` 与上游一样是空类，模板入口 `{{EmailText}}`/`{{EmailText nil}}` 可用。
-- lookup 补上 `template`、`markdown` 和 `email_text` 三条生成回调（362 条注册、7 条未注册），并新增 `Info.getAny` 与 `json_value.cj` 的 `jsonNodeToAny`，`template` 的参数 `data` 会按整数/浮点/布尔/JSON/字符串规则解析。
+- 图像生成器：`Faker.image(width, height)` 返回 `RGBAImage`（`width`/`height`/`stride`/`pixels`、`rgbaAt`、`setRGBA` 和仿 Go `fmt.Sprint(*image.RGBA)` 的 `toString()`），按上游 x 外层、y 内层顺序生成不透明 RGBA；`imageJpeg(width, height)` 返回 `Array<Byte>`，移植 Go 标准库 `image/jpeg` 的默认质量 75、4:2:0 和整数 DCT（IJG jfdctint 算法），固定像素下与 Go 输出逐字节一致；`imagePng(width, height)` 返回 `Array<Byte>`，输出 8 位真彩色 PNG（stored deflate、过滤 0、CRC32/Adler32），解码像素与图像一致；`imagejpeg`/`imagepng` lookup 校验宽高 10–999 并返回字节数组，模板入口 `{{Image}}`/`{{ImageJpeg}}`/`{{ImagePng}}` 可用。JPEG 移植的 Go/BSD 与 IJG 声明写进 `NOTICE`。
+- 结构填充：新增编译期宏包 `src/macros/struct_fake.cj`（`macro package gofakeit4cj.macros`）和 `@FakeFill` 派生宏，配合主包注解 `@FakeField["..."]`/`@FakeSize["3"|"2,6"]`；`Faker.structFill(target)` 填充标注类的 public var 字段，支持 String、各宽度整数/无符号/浮点、Bool、Array/ArrayList/HashMap（含嵌套）、嵌套类、可空类/标量、自定义 `Fakeable` 和 lookup 标签字段，递归深度由 `Faker.recursiveDepth`（默认 10）控制；`Faker.sliceFill(values)` 对 12 种内置元素类型数组提供重载，类/自定义元素通过 `sliceFill(values, factory)` 创建并填充；`struct_fake.cj` 里提供 `Fakeable`/`FakeFillable` 接口、注解类和公开辅助函数（tag 解析、大小解析、lookup 参数分割等）。
+- lookup 补上 `template`、`markdown`、`email_text`、`imagejpeg` 和 `imagepng` 五条生成回调（364 条注册、5 条未注册），并新增 `Info.getAny` 与 `json_value.cj` 的 `jsonNodeToAny`，`template` 的参数 `data` 会按整数/浮点/布尔/JSON/字符串规则解析。
 - `json_value.cj` 的值转换补上 `HashMap<String, Any>` 分支，`map` 的结果可以直接嵌进 JSON/XML/SQL/CSV 字段和模板占位符。
-- lookup 内置元数据：`scripts/gen_lookup_builtin.py` 解析上游每个 `AddFuncLookup` 的显示名、分类、说明、示例、输出类型、别名、关键词、内容类型、参数表和 `Generate`，生成 `src/lookup_builtin.cj` 并注册 362 条条目（`regex`、`map`、`template`、`markdown`、`email_text` 也接上了生成回调）；注册表第一次查询时才惰性加载，生成的注册函数按每 40 条拆分，长字符串拆段拼接以避开 cjlint 的敏感字面量误报。
-- 复杂 lookup 回调：`lookup_generators.cj` 接入 36 个带参数或带校验的生成器（`password`、`csv`、`json`、`xml`、`sql`、`fixed_width`、`number`/`intn`/`intrange`/`uintn`/`uintrange`/`float32range`/`float64range`、`latituderange`/`longituderange`、`price`、`dice`、`generate`、`regex`、`template`、`svg`、`urlslug`、`teams`、`lettern`/`digitn`、`numerify`/`lexify`、`randomstring`、`shufflestrings`、`shuffleints`、`randomint`/`randomuint`、`hexuint`、`loremipsumsentence`/`loremipsumparagraph`、`weighted`），`template` 走 `lookupTemplate`，`map`、`markdown`、`email_text` 由生成脚本写成内联 lambda，复杂条目合计 39 个；参数解析和错误文案沿用上游，`password` 按上游 `auth.go` 的分组权重、保证槽位、洗牌和首尾去空格重写。
+- lookup 内置元数据：`scripts/gen_lookup_builtin.py` 解析上游每个 `AddFuncLookup` 的显示名、分类、说明、示例、输出类型、别名、关键词、内容类型、参数表和 `Generate`，生成 `src/lookup_builtin.cj` 并注册 364 条条目（`regex`、`map`、`template`、`markdown`、`email_text`、`imagejpeg`、`imagepng` 也接上了生成回调）；注册表第一次查询时才惰性加载，生成的注册函数按每 40 条拆分，长字符串拆段拼接以避开 cjlint 的敏感字面量误报。
+- 复杂 lookup 回调：`lookup_generators.cj` 接入 38 个带参数或带校验的生成器（`password`、`csv`、`json`、`xml`、`sql`、`fixed_width`、`number`/`intn`/`intrange`/`uintn`/`uintrange`/`float32range`/`float64range`、`latituderange`/`longituderange`、`price`、`dice`、`generate`、`regex`、`template`、`svg`、`urlslug`、`teams`、`lettern`/`digitn`、`numerify`/`lexify`、`randomstring`、`shufflestrings`、`shuffleints`、`randomint`/`randomuint`、`hexuint`、`loremipsumsentence`/`loremipsumparagraph`、`weighted`、`imagejpeg`/`imagepng`），`template` 走 `lookupTemplate`，`map`、`markdown`、`email_text` 由生成脚本写成内联 lambda，复杂条目合计 41 个；参数解析和错误文案沿用上游，`password` 按上游 `auth.go` 的分组权重、保证槽位、洗牌和首尾去空格重写。
 - `Info` 参数读取器：`getField`、`getString`、`getStringArray`、`getAny`、`getBool`、`getInt`、`getUint`、`getFloat64`、`getFloat32`、`getIntArray`、`getUintArray`、`getFloat32Array`，支持 `MapParams` 覆盖、`[a,b]` 列表默认值、`[]` 空列表和类型解析。
 - 数据格式生成器：`csv(options:)`、`json(options:)`、`xml(options:)`、`sql(options)`、`fixedWidth(options:)`，配套 `CSVOptions`、`JSONOptions`、`XMLOptions`、`SQLOptions`、`FixedWidthOptions` 五个选项类。CSV 按 Go `encoding/csv` 规则转义并翻倍引号；JSON 保留字段顺序、支持四空格缩进和嵌套 `[]byte` 原始 JSON；XML 支持 `single`/`array`、自定义根元素/记录元素与转义；SQL 生成多行 `INSERT` 并翻倍单引号、`DateTime` 加引号；FixedWidth 按 Unicode 字符数计算列宽并去掉行尾空格，`None`/零行数时使用上游默认三列。
 - 内部 `json_value.cj`：`JsonNode` 树、保留数字原文的递归下降 JSON 解析器（支持转义和代理对）、紧凑/缩进序列化器，以及 `Any` 到 JSON 节点的转换（覆盖 12 个 `*Info` 数据类、数组、`HashMap`、`ToString` 对象）；`format_common.cj` 统一处理 `Field` 的 JSON 字符串解析和 lookup 调用。
-- 测试与文档：新增 `format_test.cj`、`lookup_complex_test.cj`、`regex_map_test.cj`、`document_template_test.cj`、`template_faker_funcs_test.cj` 以及 `docs/design.md` 的第 8–11 节；README 补了数据格式生成器与 Regex/Map 示例和新的对齐数字。
+- 测试与文档：新增 `format_test.cj`、`lookup_complex_test.cj`、`regex_map_test.cj`、`document_template_test.cj`、`image_test.cj`、`struct_fake_test.cj`、`template_faker_funcs_test.cj` 以及 `docs/design.md` 的第 8–13 节；README 补了图像、结构填充、数据格式生成器与 Regex/Map 示例和新的对齐数字；JPEG 编码器的 Go/BSD 与 IJG 声明写进 `NOTICE` 和 `README.OpenSource.md`。质量门禁的 `cjcov` 命令增加 `-e "src/macros"` 排除编译期宏包，覆盖率数字改为 68 个运行时源文件。
 
 ## Bugfix
 
 - `generate` 模板之前遇到嵌套花括号会截错占位符边界，`{regex:...}` 里的 `#`/`?` 也会先被数字/字母替换掉；现在按上游 `generate.go` 的顺序先恢复正则区段，再按嵌套深度找结束花括号，并支持动态 lookup 名称。
 - `svg` lookup 的 `type` 参数选项之前被生成脚本误解析成字符串拆字数组，现在正确指向 `D_HTML_SVG` 的 6 个元素名。
 - `[]byte` 类型输出（例如把 `fixed_width` 表格塞进 CSV/XML）如果不是合法 JSON，不再直接抛解析错，而是按普通文本处理；JSON 值转换里的 `\/` 转义和十六进制转义分支补上了测试。
-- `lint_summary.py` 的 `expectedByToolchain` 支持 `major.minor.patch` 键：1.0.0、1.0.5、1.2.0 三个 cjlint 对 `G_VAR_02` 分别报 169、158、135 条，三套工具链各记各的精确账。
+- `lint_summary.py` 的 `expectedByToolchain` 支持 `major.minor.patch` 键：1.0.0、1.0.5、1.2.0 三个 cjlint 对 `G_VAR_02` 分别报 211、194、181 条，三套工具链各记各的精确账。
 
 ## Remove
 
@@ -37,10 +39,10 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 
 ## 质量数字
 
-- `cjpm test`：151 / 151 通过（24 个测试类，13 个测试文件）。
-- 行覆盖率：全部文件 10739/10739 = 100.0%（1.2.0 上是 10715/10715），逻辑代码 6550/6550 = 100.0%。
-- 分支覆盖率（实验性指标）：Windows 1.0.0 上 ALL 66.2% / LOGIC 71.4%，Linux 1.0.5 上 75.3% / 80.4%、1.2.0 上 75.2% / 80.4%。
-- `cjlint`：mandatory 0；建议项 408 条（1.0.0）/ 397 条（1.0.5）/ 374 条（1.2.0），都在 `scripts/cjlint_exemptions.json` 里按工具链登记了精确数量（`G_VAR_02` 分别是 169 / 158 / 135）。
+- `cjpm test`：163 / 163 通过（26 个测试类，15 个测试文件）。
+- 行覆盖率：全部文件 12353/12353 = 100.0%（1.2.0 上是 12319/12319；`src/macros` 编译期宏包按门禁口径排除），逻辑代码 7381/7381 = 100.0%。
+- 分支覆盖率（实验性指标）：Windows 1.0.0 上 ALL 65.2% / LOGIC 70.1%，Linux 1.0.5 与 1.2.0 上 72.5% / 77.8%。
+- `cjlint`：mandatory 0；建议项 479 条（1.0.0）/ 462 条（1.0.5）/ 449 条（1.2.0），都在 `scripts/cjlint_exemptions.json` 里按工具链登记了精确数量（`G_VAR_02` 分别是 211 / 194 / 181）。
 - `bash scripts/quality_gate.sh`：在 Cangjie 1.0.0（Windows x86_64）、1.0.5 LTS 和 1.2.0 STS（Linux x86_64，WSL Ubuntu 22.04）上都输出 `RESULT: PASS (all gates green)`。
 
 # [0.1.0] - 2026-12-28

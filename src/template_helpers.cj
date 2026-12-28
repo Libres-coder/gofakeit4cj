@@ -17,6 +17,7 @@ func templateArrayItems(value: Any): ?Array<Any> {
         case arr: Array<Float64> => return Some(templateBoxFloat64s(arr))
         case arr: Array<Float32> => return Some(templateBoxFloat32s(arr))
         case arr: Array<UInt64> => return Some(templateBoxUInts(arr))
+        case arr: Array<Byte> => return Some(templateBoxBytes(arr))
         case _ => return None
     }
 }
@@ -54,6 +55,14 @@ func templateBoxFloat32s(values: Array<Float32>): Array<Any> {
 }
 
 func templateBoxUInts(values: Array<UInt64>): Array<Any> {
+    let out = ArrayList<Any>()
+    for (value in values) {
+        out.add(value)
+    }
+    return out.toArray()
+}
+
+func templateBoxBytes(values: Array<Byte>): Array<Any> {
     let out = ArrayList<Any>()
     for (value in values) {
         out.add(value)
@@ -109,6 +118,7 @@ func templateFormat(value: Any): String {
             return "false"
         case _: Unit => return "<no value>"
         case map: HashMap<String, Any> => return templateFormatMap(map)
+        case image: RGBAImage => return image.toString()
         case _ => ()
     }
     match (templateArrayItems(value)) {
