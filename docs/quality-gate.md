@@ -13,7 +13,7 @@ Windows 的 Git Bash 和 Linux 都能用。如果 `cjc`、`cjpm` 已经在 PATH 
 | # | 检查项 | 实际执行的命令 | 通过条件 |
 |---|---|---|---|
 | 1 | 构建 | `cjpm clean && cjpm build` | 编译链接通过 |
-| 2 | 单元测试 | `cjpm test` | `FAILED: 0`、`ERROR: 0`（现在是 68 个 `@TestCase`） |
+| 2 | 单元测试 | `cjpm test` | `FAILED: 0`、`ERROR: 0`（现在是 72 个 `@TestCase`） |
 | 3 | 覆盖率 | `cjpm test --coverage` + `cjcov -r . -o cov_report --html-details -b` | 逻辑代码行覆盖率 ≥ 90%（现在 100.0%） |
 | 4 | 静态检查 | `cjlint -f src -e "upstream_data.cj" -o cjlint_report.json` | MANDATORY 为 0，SUGGESTIONS 与登记表按规则逐条精确对账 |
 
@@ -37,19 +37,21 @@ Windows 的 Git Bash 和 Linux 都能用。如果 `cjc`、`cjpm` 已经在 PATH 
 - 冒出新规则 → 失败；
 - MANDATORY → 永远失败，豁免表里没有它的位置。
 
-目前登记 172 条（Cangjie 1.0.x）：
+目前登记 185 条（Cangjie 1.0.x）：
 
 | 规则 | 数量 | 为什么留着 |
 |---|---:|---|
-| `G_VAR_02_min_scope` | 102 | 一部分是故意放在包级的词表数组，另一部分是 cjlint 启发式误报（变量在第一次使用时才声明，仍被建议再缩小作用域） |
-| `G_ERR_01_exceptions_process_02` | 18 | `@Test` 类和方法是 `std.unittest` 宏展开的，测试代码允许把异常抛出来 |
-| `G_NAM_03_identifier_naming_information` | 18 | 宏生成的 `TestPackageExtension_*` 名字，不是手写的 |
-| `G_ITF_02_prefer_implement_interfaces_at_type_definition` | 18 | 同上，宏生成的扩展接口 |
-| `G_PKG_01_avoid_wildcard` | 14 | 测试文件里的 `import std.unittest.*` 和 `std.unittest.testmacro.*`（7 个测试文件 × 2） |
+| `G_VAR_02_min_scope` | 103 | 一部分是故意放在包级的词表数组，一部分是 cjlint 启发式误报（变量在第一次使用时才声明，仍被建议再缩小作用域），还有 lookup 注册表的全局 map，它按设计就是包级的 |
+| `G_ERR_01_exceptions_process_02` | 19 | `@Test` 类和方法是 `std.unittest` 宏展开的，测试代码允许把异常抛出来 |
+| `G_NAM_03_identifier_naming_information` | 19 | 宏生成的 `TestPackageExtension_*` 名字，不是手写的 |
+| `G_ITF_02_prefer_implement_interfaces_at_type_definition` | 19 | 同上，宏生成的扩展接口 |
+| `G_PKG_01_avoid_wildcard` | 16 | 测试文件里的 `import std.unittest.*` 和 `std.unittest.testmacro.*`（8 个测试文件 × 2） |
 | `G_OTH_04_avoid_use_string_type_to_store_sensitive_data` | 1 | `PASSWORD_SYMBOLS` 是公开的密码字符集，不是密钥 |
+| `G_FUN_01_function_single_responsibility_information_0` | 5 | `Info` 对应上游 10 个字段的元数据结构，命名参数构造函数比先 new 再逐个赋值好读；cjlint 从第 6 个参数起逐个数 |
 | `G_FUN_01_function_single_responsibility_information_1` | 1 | `tokenValue` 是 92 个模板 token 的平铺分发表，拆开反而不好对照上游 |
+| `G_ITF_04_avoid_directly_using_interfaces_as_types_01` | 2 | `lookup_test.cj` 里两个测试辅助函数用 `Any` 接收回调返回值（对应 Go 的 `any`），生产代码只在 `GenerateFunc` 类型别名里出现 `Any` |
 
-**工具链差异**：Cangjie 1.2.0 自带的 cjlint 对同一份源码只报 77 条 `G_VAR_02`，1.0.x 报 102 条，其他规则数量都一样。所以 `lint_summary.py` 加了 `--toolchain-version`，按 `cjc --version` 输出的 `major.minor` 去选 `expectedByToolchain`，没命中就用默认的 `expected`。两条工具链仍然要求自己的数字完全相等，只是允许两个版本各记各的账。
+**工具链差异**：Cangjie 1.2.0 自带的 cjlint 对同一份源码只报 78 条 `G_VAR_02`，1.0.x 报 103 条，其他规则数量都一样。所以 `lint_summary.py` 加了 `--toolchain-version`，按 `cjc --version` 输出的 `major.minor` 去选 `expectedByToolchain`，没命中就用默认的 `expected`。两条工具链仍然要求自己的数字完全相等，只是允许两个版本各记各的账。
 
 ## 三套工具链的实测结果
 
@@ -57,14 +59,14 @@ Windows 的 Git Bash 和 Linux 都能用。如果 `cjc`、`cjpm` 已经在 PATH 
 
 | 平台 | 工具链 | 构建 | 测试 | LOGIC 行覆盖 | ALL 行覆盖 | cjlint 建议项 | 结果 |
 |---|---|---|---|---|---|---|---|
-| Windows x86_64 | Cangjie 1.0.0 (cjnative) | PASS | 68/68 | 1903/1903 = 100.0% | 3565/3565 = 100.0% | 172（`G_VAR_02`=102） | PASS |
-| Linux x86_64（WSL Ubuntu 22.04） | Cangjie 1.0.5 LTS | PASS | 68/68 | 1903/1903 = 100.0% | 3565/3565 = 100.0% | 172（`G_VAR_02`=102） | PASS |
-| Linux x86_64（WSL Ubuntu 22.04） | Cangjie 1.2.0 STS | PASS | 68/68 | 1903/1903 = 100.0% | 3547/3547 = 100.0% | 147（`G_VAR_02`=77） | PASS |
+| Windows x86_64 | Cangjie 1.0.0 (cjnative) | PASS | 72/72 | 1976/1976 = 100.0% | 3763/3763 = 100.0% | 185（`G_VAR_02`=103） | PASS |
+| Linux x86_64（WSL Ubuntu 22.04） | Cangjie 1.0.5 LTS | PASS | 72/72 | 1976/1976 = 100.0% | 3763/3763 = 100.0% | 185（`G_VAR_02`=103） | PASS |
+| Linux x86_64（WSL Ubuntu 22.04） | Cangjie 1.2.0 STS | PASS | 72/72 | 1976/1976 = 100.0% | 3744/3744 = 100.0% | 160（`G_VAR_02`=78） | PASS |
 
 几个顺带验证过的事实：
 
-- 1.2.0 的 `cjcov` 统计的总行数是 3547，1.0.x 是 3565，逻辑代码都是 1903 行，覆盖率都是 100%。
-- 分支覆盖率（实验性）：Linux 上 ALL 72.2% / LOGIC 75.7%，Windows 1.0.0 上 ALL 62.5% / LOGIC 71.0%。
+- 1.2.0 的 `cjcov` 统计的总行数是 3744，1.0.x 是 3763，逻辑代码都是 1976 行，覆盖率都是 100%。
+- 分支覆盖率（实验性）：Linux 上 ALL 72.3% / LOGIC 76.0%，Windows 1.0.0 上 ALL 62.6% / LOGIC 71.2%。
 - 固定种子 `Faker(42u64)` 的 `examples/demo` 输出，在 Windows 1.0.0 和 Linux 1.2.0 上逐行对比过，26 行完全一致。
 - `scripts/install_sdk.sh` 在 WSL 里实际装过 1.0.5 和 1.2.0，下载后的 sha256 校验和归档解压都正常。
 

@@ -11,7 +11,7 @@ GitCode：<https://gitcode.com/Libres/gofakeit4cj> ｜ AtomGit：<https://atomgi
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![points](https://img.shields.io/badge/points-%3F%2F100-lightgrey)](https://gitcode.com/Cangjie-TPC/TPC-Resource)
 
-gofakeit4cj 把 Go 的假数据生成库 [gofakeit](https://github.com/brianvoe/gofakeit) 搬到了仓颉上。它现在能覆盖上游 382 个包级函数里的 **362 个（94.8%）**，每个函数对不对得上、哪里有改名，都记在 [docs/upstream-parity.md](docs/upstream-parity.md) 里，没有含糊带过的“基本兼容”。
+gofakeit4cj 把 Go 的假数据生成库 [gofakeit](https://github.com/brianvoe/gofakeit) 搬到了仓颉上。它现在能覆盖上游 382 个包级函数里的 **367 个（96.1%）**，每个函数对不对得上、哪里有改名，都记在 [docs/upstream-parity.md](docs/upstream-parity.md) 里，没有含糊带过的“基本兼容”。
 
 ## 介绍
 
@@ -23,10 +23,11 @@ gofakeit4cj 把 Go 的假数据生成库 [gofakeit](https://github.com/brianvoe/
 
 - 纯仓颉实现，零第三方依赖，只用到 `std.random`、`std.collection`、`std.convert.Parsable`、`std.sort`、`std.time` 和测试用的 `std.unittest`。
 - `Faker()` 用系统随机源，`Faker(seed)` 给定种子后同一串调用得到同一串结果；`examples/demo` 里 `Faker(42u64)` 的输出在 Windows 和 Linux 上逐行一样。
-- 目前有 392 个公开方法、408 个公开签名、15 个公开类型（`Faker`、`ISBNOptions`、`SVGOptions` 和 12 个 `*Info` 数据类）。
+- 目前有 400 个公开方法、418 个公开签名、19 个公开类型（`Faker`、`ISBNOptions`、`SVGOptions`、`Param`、`MapParams`、`Info`、`Field` 和 12 个 `*Info` 数据类）。
+- 搭好了 `lookup` 注册表：`newMapParams`、`addFuncLookup`、`getFuncLookup`、`removeFuncLookup`、`getRandomSimpleFunc`，以及 `Info`、`Param`、`MapParams`、`Field` 四个类型，后面做 CSV/JSON/XML/SQL 等生成器可以直接复用。
 - 词表不是手抄的：`scripts/parse_gofakeit_data.py` 解析上游 `data/*.go`，`scripts/gen_cj_upstream.py` 生成 233 个数组、21563 条字符串，其中 156 个简单 `getRandValue` 方法直接由脚本生成，测试也一起生成。
 - 对齐了上游的 `Generate` 模板引擎，支持 92 个 `{token}`，包括 `{number:1,10}` 这种带参数的形式，以及 `#`、`?` 的替换规则。
-- 68 个 `@TestCase` 全过；`cjcov` 行覆盖率 100%（全部文件 3565/3565，逻辑代码 1903/1903）；`cjlint` 没有 mandatory 问题。
+- 72 个 `@TestCase` 全过；`cjcov` 行覆盖率 100%（全部文件 3763/3763，逻辑代码 1976/1976）；`cjlint` 没有 mandatory 问题。
 - 在三套工具链上跑过完整门禁：Windows x86_64 的 Cangjie 1.0.0，WSL Ubuntu 22.04 里的 Cangjie 1.0.5 LTS 和 1.2.0 STS；GitHub Actions 的 LTS/STS 双矩阵首次运行也通过了。
 - MIT 许可，上游 gofakeit 的版权与许可声明保留在 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和 [README.OpenSource.md](README.OpenSource.md) 中。
 
@@ -35,7 +36,7 @@ gofakeit4cj 把 Go 的假数据生成库 [gofakeit](https://github.com/brianvoe/
 - [x] **Phase 1（MVP）**：`Faker` 核心随机源和数值/字符串原语，人物、地址、互联网、日期时间、Lorem、颜色、电话、金融、商业这些基础域。
 - [x] **Phase 2（数据词表）**：从上游 `data/*.go` 解析并生成 `src/upstream_data.cj`、`src/upstream_pick.cj`，配套测试由脚本生成。
 - [x] **Phase 3（核心逻辑）**：模板引擎，错误、Emoji、文本、支付、金融、产品相关函数，12 个 `*Info` 数据类，以及泛型洗牌、随机 map 键、分类索引、队伍均分、ISBN 校验位、`PastDate`/`FutureDate`、`Svg` 和几个加密货币地址字符串。
-- [ ] **Phase 4（剩余 20 个函数）**：`CSV`、`JSON`、`XML`、`SQL`、`FixedWidth`、`Regex`、`Map`，`Template`/`Markdown`/`EmailText` 文档模板，`Struct`/`Slice` 反射填充，`lookup` 注册表的 5 个函数，以及 `Image`/`ImageJpeg`/`ImagePng` 图像编码。
+- [ ] **Phase 4（剩余 15 个函数）**：`lookup` 注册表已经搭起来了；剩下 `CSV`、`JSON`、`XML`、`SQL`、`FixedWidth`、`Regex`、`Map`，`Template`/`Markdown`/`EmailText` 文档模板，`Struct`/`Slice` 反射填充，以及 `Image`/`ImageJpeg`/`ImagePng` 图像编码。
 - [x] **Phase 5（发布）**：v0.1.0 已推到 GitCode / AtomGit（`Libres/gofakeit4cj`）和 GitHub（`Libres-coder/gofakeit4cj`），仓库带 `v0.1.0` tag，GitHub Actions 双工具链 CI 已跑通。
 - [ ] **Phase 6（社区）**：等 Phase 4 收尾、项目再成熟一些，再去申请 Cangjie-TPC 和仓颉中心仓。现在先不急着提交申请。
 
@@ -83,7 +84,8 @@ gofakeit4cj/
     ├── upstream_extra.cj      # 洗牌、随机 map 键、分类索引、队伍分配、ISBN、时间、Svg、支付字符串
     ├── isbn_options.cj        # ISBNOptions
     ├── svg_options.cj         # SVGOptions
-    └── *_test.cj              # 7 个测试文件，18 个测试类，68 个 @TestCase
+    ├── lookup.cj              # lookup 注册表与 Info/Param/MapParams/Field
+    └── *_test.cj              # 8 个测试文件，19 个测试类，72 个 @TestCase
 ```
 
 ### 接口说明
@@ -100,6 +102,7 @@ gofakeit4cj/
 | 金融 / 商业 | `creditCardNumber()`（Luhn 合法）、`creditCardCvv()`、`currencyShort()`、`company()`、`productName()`、`productPrice()` |
 | 模板与生成器 | `generate(template)`、`emoji()`、`errorObject()`、`hackerPhrase()`、`productDescription()`、`weighted<T>(options, weights)` |
 | 集合 / 工具 | `shuffleAnySlice<T>(values)`、`randomMapKey(map)`、`categories()`、`teams(people, teamNames)`、`productISBN(options:)`、`svg(options:)` |
+| 函数查找 | 顶层函数 `newMapParams()`、`addFuncLookup(name, info)`、`getFuncLookup(name)`、`removeFuncLookup(name)`、`getRandomSimpleFunc(f)`；类型 `Info`、`Param`、`MapParams`、`Field` |
 | 结构体 | `addressInfo()`、`person()`、`book()`、`car()`、`movie()`、`creditCard()`、`product()` 等，类型是 `AddressInfo`、`PersonInfo` 等 12 个类 |
 
 和上游有几处不得不做的调整，都记在对齐矩阵里：
@@ -204,22 +207,22 @@ python scripts/gen_api_doc.py                   # 重新生成 API 索引
 
 | 项目 | 现状 |
 |---|---|
-| 上游函数对齐 | 362 / 382（94.8%），还剩 20 个，见 [docs/upstream-parity.md](docs/upstream-parity.md) |
-| 公开方法 / 签名 / 类型 | 392 / 408 / 15 |
-| 测试 | 68 个 `@TestCase` 全过（18 个测试类，7 个测试文件） |
-| 行覆盖率 | 逻辑代码 1903/1903 = 100.0%；全部文件 3565/3565 = 100.0%（1.2.0 是 3547/3547） |
-| 分支覆盖率 | `cjcov` 的实验性指标：Windows 1.0.0 上 LOGIC 71.0%、ALL 62.5%；Linux 上是 75.7% / 72.2% |
-| cjlint | mandatory 0；建议项 172 条（Cangjie 1.0.x），1.2.0 自带 cjlint 只报 147 条，按工具链精确对账 |
+| 上游函数对齐 | 367 / 382（96.1%），还剩 15 个，见 [docs/upstream-parity.md](docs/upstream-parity.md) |
+| 公开方法 / 签名 / 类型 | 400 / 418 / 19 |
+| 测试 | 72 个 `@TestCase` 全过（19 个测试类，8 个测试文件） |
+| 行覆盖率 | 逻辑代码 1976/1976 = 100.0%；全部文件 3763/3763 = 100.0%（1.2.0 是 3744/3744） |
+| 分支覆盖率 | `cjcov` 的实验性指标：Windows 1.0.0 上 LOGIC 71.2%、ALL 62.6%；Linux 上是 76.0% / 72.3% |
+| cjlint | mandatory 0；建议项 185 条（Cangjie 1.0.x），1.2.0 自带 cjlint 只报 160 条，按工具链精确对账 |
 | 三工具链门禁 | Windows 1.0.0、Linux 1.0.5 LTS、Linux 1.2.0 STS 全部 PASS |
 | GitHub Actions | 双矩阵首次运行通过（run 52187487215） |
 
 分支覆盖率是实验性数字，不同平台统计口径不一样，所以门禁只看行覆盖率（阈值 90%），不拿分支数卡人。覆盖率细节和各文件数字在 [docs/coverage-report.md](docs/coverage-report.md)，门禁怎么跑的写在 [docs/quality-gate.md](docs/quality-gate.md)。
 
-还差 20 个函数没搬：`CSV`、`JSON`、`XML`、`SQL`、`FixedWidth`、`Regex`、`Map`，`Template`/`Markdown`/`EmailText`，`Struct`/`Slice`，`lookup` 注册表 5 个函数，还有 `Image`/`ImageJpeg`/`ImagePng`。这些要么依赖 Go 的反射/模板/图像编码，要么得先搭一层查找注册表，所以放在 Phase 4 慢慢补；在补齐之前，这个库不能算“全量移植”。
+还差 15 个函数没搬：`CSV`、`JSON`、`XML`、`SQL`、`FixedWidth`、`Regex`、`Map`，`Template`/`Markdown`/`EmailText`，`Struct`/`Slice`，还有 `Image`/`ImageJpeg`/`ImagePng`。`lookup` 注册表这层已经先搭好了，接下来做那些按字段生成文档的生成器会省事不少；在补齐之前，这个库不能算“全量移植”。
 
 ## 约束与限制
 
-- 当前只对齐了 362 / 382 个上游函数；要用到上面那 20 个函数的场景暂时还不行。
+- 当前只对齐了 367 / 382 个上游函数；要用到上面那 15 个函数的场景暂时还不行。
 - 词表是上游快照（`a3469f4`，2026-12-27）生成的，上游以后新增词条需要重跑 `scripts/parse_gofakeit_data.py` 和 `scripts/gen_cj_upstream.py`。
 - 需要 Cangjie 1.0.0 及以上；1.1.x 没单独测过。
 - 没有 CLI 和 HTTP Server，也没有 `Struct`/`Slice` 那种靠反射按 tag 自动填字段的能力。
@@ -245,4 +248,4 @@ Issue 和 PR 都欢迎。提 PR 前先在本地跑一遍 `bash scripts/quality_g
 
 ## English Summary
 
-`gofakeit4cj` is a Cangjie port of the Go fake-data library [gofakeit](https://github.com/brianvoe/gofakeit), currently at v0.1.0. It aligns with 362 of the 382 upstream package-level functions (94.8%); the per-function matrix lives in `docs/upstream-parity.md`. Everything is exposed as methods on a `Faker` class with its own seedable `std.random.Random` (392 public methods, 408 signatures, 15 public types). The library has no third-party dependencies and ships with 68 passing `@TestCase` tests, 100% line coverage (3565/3565 total, 1903/1903 logic lines on Cangjie 1.0.x; 3547/3547 on 1.2.0), and a quality gate (`bash scripts/quality_gate.sh`) that checks build, tests, coverage ≥ 90% and cjlint with reconciled suggestion exemptions. It has been verified on Cangjie 1.0.0 (Windows x86_64), 1.0.5 LTS and 1.2.0 STS (Linux x86_64 via WSL Ubuntu 22.04), and the GitHub Actions matrix passed its first run. Repositories: GitCode/AtomGit `Libres/gofakeit4cj`, GitHub `Libres-coder/gofakeit4cj`. Licensed under MIT with upstream attribution in `NOTICE` and `README.OpenSource.md`.
+`gofakeit4cj` is a Cangjie port of the Go fake-data library [gofakeit](https://github.com/brianvoe/gofakeit), currently at v0.1.0. It aligns with 367 of the 382 upstream package-level functions (96.1%); the per-function matrix lives in `docs/upstream-parity.md`. Everything is exposed as methods on a `Faker` class with its own seedable `std.random.Random` (400 public methods, 418 signatures, 19 public types, including the new lookup registry types `Info`, `Param`, `MapParams` and `Field`). The library has no third-party dependencies and ships with 72 passing `@TestCase` tests, 100% line coverage (3763/3763 total, 1976/1976 logic lines on Cangjie 1.0.x; 3744/3744 on 1.2.0), and a quality gate (`bash scripts/quality_gate.sh`) that checks build, tests, coverage ≥ 90% and cjlint with reconciled suggestion exemptions. It has been verified on Cangjie 1.0.0 (Windows x86_64), 1.0.5 LTS and 1.2.0 STS (Linux x86_64 via WSL Ubuntu 22.04), and the GitHub Actions matrix passed its first run. Repositories: GitCode/AtomGit `Libres/gofakeit4cj`, GitHub `Libres-coder/gofakeit4cj`. Licensed under MIT with upstream attribution in `NOTICE` and `README.OpenSource.md`.

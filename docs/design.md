@@ -4,7 +4,7 @@
 
 gofakeit4cj 是 Go 库 [brianvoe/gofakeit](https://github.com/brianvoe/gofakeit) 的仓颉移植。目标很直接：在仓颉里也能像 gofakeit 一样，按名字、地址、日期、支付信息这些常见类别生成假数据，拿来做单测夹具、接口 Mock、演示数据或者数据库播种。
 
-整个移植只依赖仓颉标准库。上游的 `data/*.go` 词表不手抄，用脚本解析后生成仓颉数组；API 以 `Faker` 实例方法的形式提供，每个实例自带随机源。能做到的函数逐个记在 [upstream-parity.md](upstream-parity.md)，目前是 362 / 382。
+整个移植只依赖仓颉标准库。上游的 `data/*.go` 词表不手抄，用脚本解析后生成仓颉数组；API 以 `Faker` 实例方法的形式提供，每个实例自带随机源。能做到的函数逐个记在 [upstream-parity.md](upstream-parity.md)，目前是 367 / 382。
 
 ## 2. 整体结构
 
@@ -22,7 +22,8 @@ Faker (faker.cj)
 ├── upstream_structs.cj    12 个 *Info 数据类及工厂方法
 ├── upstream_extra.cj      洗牌、map 抽样、分类、组队、ISBN、时间、Svg、支付字符串
 ├── isbn_options.cj        ISBNOptions
-└── svg_options.cj         SVGOptions
+├── svg_options.cj         SVGOptions
+└── lookup.cj              lookup 注册表与 Info/Param/MapParams/Field
 ```
 
 这样拆的原因是每块职责比较清楚：改词表只动生成脚本和数据表，改某个领域只碰对应的 `.cj`，出问题时也能直接按文件定位。跨文件 `extend Faker` 在仓颉里可以正常访问 `internal` 的 `rng`、`nextIndex`、`number` 等成员。
@@ -95,15 +96,25 @@ gofakeit_data.json
 - `svg`：宽高为 0 时在 100–500 里随机，类型从上游 `html.svg` 词表里抽，颜色为空就用 `niceColors()`；支持 `rect`、`circle`、`ellipse`、`line`、`polyline`、`polygon` 六种形状，未知类型不画形状，只留背景矩形（和上游 `switch` 没有 default 一样）。XML 命名空间在源码里拆成几段拼接，是为了绕开 cjlint 对 URL 字面量的误报，输出内容不受影响。
 - `bitcoinAddress`、`bitcoinPrivateKey`、`nanoAddress`：上游其实只是按 Base58 / Nano Base32 字符集随机拼字符串，并没有做哈希或椭圆曲线，所以这边照同样的字符集、长度和前缀实现。
 
-## 8. 加新函数时的流程
+## 8. lookup 注册表
+
+`lookup.cj` 对应上游的 `lookup.go`，先解决了类型和注册机制，函数元数据后面再用脚本批量补。
+
+- `Info` 对应上游同名结构体：`display`、`category`、`description`、`example`、`output`、`aliases`、`keywords`、`contentType`、`params`、`generate`。上游的 `Generate` 是 `func(f, *MapParams, *Info) (any, error)`，这边写成 `(Faker, ?MapParams, Info) -> Any`，出错改成抛异常；`Param.Type`、`Param.Default` 因为 `type` 是关键字、`default` 容易和语法混淆，改叫 `paramType`、`defaultValue`。
+- `MapParams` 内部是 `HashMap<String, ArrayList<String>>`，`add` 往同一个字段追加，`get` 取不到时返回空数组，`size()` 数的是不同字段的个数，和上游 `map[string][]string` 行为一致。
+- 注册表本身是一个包级的 `HashMap<String, Info>`。`addFuncLookup` 在 `contentType` 为空时补 `text/plain`；`getFuncLookup` 先看内部固定的 `fields` 条目，再查注册表，查不到返回 `None`；`removeFuncLookup` 只删注册表里的条目，动不了 `fields`。
+- `getRandomSimpleFunc` 只挑 `params` 为空的条目：先把名字排序，再用传入 `Faker` 的 `nextIndex` 选一个，保证同种子结果一致；注册表为空时抛 `IllegalStateException`，和上游空切片越界相比行为更明确。
+- 内部 `fields` 条目对应上游 `internalFuncLookups`：随机选一个简单函数名，返回 `Field(name, function)`，后面生成器构造随机列时会用到。
+
+## 9. 加新函数时的流程
 
 1. 先看上游实现是不是简单的 `getRandValue`：是的话把数据补进解析结果，重跑 `gen_cj_upstream.py` 和 `gen_pick_tests.py` 就行。
 2. 需要写逻辑的，按类别放到 `upstream_more.cj`、`upstream_template.cj` 或 `upstream_extra.cj`；选项类单独建文件，避免触发 `G.NAM.02`。
 3. 在 `src/*_test.cj` 里补测试，开新测试类的话记得同步 `scripts/cjlint_exemptions.json` 里 `G_ERR_01`、`G_NAM_03`、`G_ITF_02`、`G_PKG_01` 的计数。
 4. 跑 `bash scripts/quality_gate.sh`，再跑 `python scripts/gen_parity.py <gofakeit>` 和 `python scripts/gen_api_doc.py` 更新文档。
 
-## 9. 还没做的
+## 10. 还没做的
 
-- 剩余 20 个上游函数：各种文档/格式生成器（CSV、JSON、XML、SQL、FixedWidth、Regex、Map）、`Template`/`Markdown`/`EmailText`、`Struct`/`Slice`、`lookup` 注册表 5 个函数和 `Image`/`ImageJpeg`/`ImagePng`。这些要么依赖 Go 的 `text/template`、反射，要么需要先有编码或查找子系统。
+- 剩余 15 个上游函数：各种文档/格式生成器（CSV、JSON、XML、SQL、FixedWidth、Regex、Map）、`Template`/`Markdown`/`EmailText`、`Struct`/`Slice` 和 `Image`/`ImageJpeg`/`ImagePng`。`lookup` 的机制已经有了，接下来要把上游各函数的 `AddFuncLookup` 元数据批量注册进来，再做依赖它的生成器。
 - 词表跟着上游快照 `a3469f4`（2026-12-27）走，上游更新后要重跑生成脚本。
 - 没有 CLI、HTTP Server，也还没发布到仓颉中心仓。

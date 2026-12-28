@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_api_doc.py` 自动生成，列出 `src/` 中全部 `public` 类型与函数签名。
 > 语义与上游 gofakeit 的逐函数对应关系见 [upstream-parity.md](upstream-parity.md)。
 
-- 公开类型：**15** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**408** 个
+- 公开类型：**19** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**418** 个
 
 
 ## address.cj — 地址
@@ -147,6 +147,26 @@
 <summary>isbn_options.cj 公开函数（1）</summary>
 
 - `(version!: String = "13", separator!: String = "-")`
+
+</details>
+
+## lookup.cj — lookup.cj
+
+类型：`class Param`、`class MapParams`、`class Info`、`class Field`
+
+<details open>
+<summary>lookup.cj 公开函数（10）</summary>
+
+- `()`
+- `add(field: String, value: String): Unit`
+- `get(field: String): Array<String>`
+- `size(): Int64`
+- `(name!: String = "", function!: String = "", params!: ?MapParams = None)`
+- `newMapParams(): MapParams`
+- `addFuncLookup(functionName: String, info: Info): Unit`
+- `getFuncLookup(functionName: String): ?Info`
+- `removeFuncLookup(functionName: String): Unit`
+- `getRandomSimpleFunc(f: Faker): (String, Info)`
 
 </details>
 

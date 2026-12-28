@@ -2,14 +2,14 @@
 
 - 统计时间：2026-12-28
 - 主报告环境：Windows x86_64，Cangjie 1.0.0（cjnative），`cjpm test --coverage` + `cjcov -r . -o cov_report --html-details -b`
-- 测试规模：68 个 `@TestCase`，18 个测试类，7 个测试文件，全部通过（`FAILED: 0`，`ERROR: 0`）
+- 测试规模：72 个 `@TestCase`，19 个测试类，8 个测试文件，全部通过（`FAILED: 0`，`ERROR: 0`）
 
 ## 汇总
 
 | 口径 | 行覆盖 | 分支覆盖（`cjcov` 实验性指标） |
 |---|---|---|
-| ALL（全部文件） | 3565 / 3565 = **100.0%** | 2496 / 3996 = 62.5% |
-| LOGIC（逻辑代码，门禁口径） | 1903 / 1903 = **100.0%** | 1432 / 2018 = 71.0% |
+| ALL（全部文件） | 3763 / 3763 = **100.0%** | 2532 / 4046 = 62.6% |
+| LOGIC（逻辑代码，门禁口径） | 1976 / 1976 = **100.0%** | 1450 / 2036 = 71.2% |
 
 门禁要求 LOGIC 行覆盖率 ≥ 90%，现在是 100%。分支数只做参考：`upstream_data.cj` 里每个数组字面量都会记一次 50% 的数组初始化分支，把 ALL 的分支数字拉低了；而且不同平台统计方式也有差别，所以不拿分支卡门禁。
 
@@ -31,6 +31,7 @@
 | `finance.cj` | 29/29 | 100.0% | 28/48 |
 | `internet.cj` | 53/53 | 100.0% | 31/48 |
 | `isbn_options.cj` | 3/3 | 100.0% | 0/0 |
+| `lookup.cj` | 73/73 | 100.0% | 18/18 |
 | `lorem.cj` | 28/28 | 100.0% | 31/44 |
 | `person.cj` | 32/32 | 100.0% | 4/4 |
 | `phone.cj` | 14/14 | 100.0% | 0/0 |
@@ -44,6 +45,7 @@
 | `upstream_template.cj` | 389/389 | 100.0% | 487/652 |
 | `edge_test.cj` | 180/180 | 100.0% | 86/152 |
 | `gofakeit4cj_test.cj` | 262/262 | 100.0% | 93/154 |
+| `lookup_test.cj` | 125/125 | 100.0% | 18/32 |
 | `upstream_extra_test.cj` | 222/222 | 100.0% | 123/188 |
 | `upstream_more_test.cj` | 219/219 | 100.0% | 176/312 |
 | `upstream_pick_test.cj` | 165/165 | 100.0% | 0/0 |
@@ -54,11 +56,11 @@
 
 | 工具链 | 平台 | 测试 | LOGIC 行覆盖 | ALL 行覆盖 | 分支（ALL / LOGIC） | 门禁 |
 |---|---|---:|---:|---:|---:|---|
-| Cangjie 1.0.0 | Windows x86_64 | 68/68 | 1903/1903 = 100.0% | 3565/3565 = 100.0% | 62.5% / 71.0% | PASS |
-| Cangjie 1.0.5 LTS | Linux x86_64（WSL Ubuntu 22.04） | 68/68 | 1903/1903 = 100.0% | 3565/3565 = 100.0% | 72.2% / 75.7% | PASS |
-| Cangjie 1.2.0 STS | Linux x86_64（WSL Ubuntu 22.04） | 68/68 | 1903/1903 = 100.0% | 3547/3547 = 100.0% | 72.2% / 75.7% | PASS |
+| Cangjie 1.0.0 | Windows x86_64 | 72/72 | 1976/1976 = 100.0% | 3763/3763 = 100.0% | 62.6% / 71.2% | PASS |
+| Cangjie 1.0.5 LTS | Linux x86_64（WSL Ubuntu 22.04） | 72/72 | 1976/1976 = 100.0% | 3763/3763 = 100.0% | 72.3% / 76.0% | PASS |
+| Cangjie 1.2.0 STS | Linux x86_64（WSL Ubuntu 22.04） | 72/72 | 1976/1976 = 100.0% | 3744/3744 = 100.0% | 72.3% / 76.0% | PASS |
 
-1.2.0 和 1.0.x 的 `cjcov` 统计出来的总行数差 18 行，逻辑代码行数一样，覆盖率都是 100%。另外用固定种子 `Faker(42u64)` 跑 `examples/demo`，Windows 1.0.0 和 Linux 1.2.0 的输出逐行一致（26 行），说明结果不依赖平台。
+1.2.0 和 1.0.x 的 `cjcov` 统计出来的总行数差 19 行，逻辑代码行数一样，覆盖率都是 100%。另外用固定种子 `Faker(42u64)` 跑 `examples/demo`，Windows 1.0.0 和 Linux 1.2.0 的输出逐行一致（26 行），说明结果不依赖平台。
 
 ## 怎么复现
 
@@ -81,4 +83,5 @@ python scripts/coverage_summary.py cov_report/index.html --gate 90
 | `upstream_pick_test.cj` | 1 | 4 | 脚本生成，覆盖全部 156 个 pick 方法 |
 | `upstream_structs_test.cj` | 1 | 3 | 12 个 `*Info` 数据类和工厂方法 |
 | `upstream_template_test.cj` | 1 | 6 | 模板引擎 92 个 token、错误/Emoji/产品/支付/加权采样 |
+| `lookup_test.cj` | 1 | 4 | MapParams 读写、Param/Info/Field 构造、注册/查询/覆盖/删除、随机简单函数抽取、内部 fields 条目、异常路径 |
 | `upstream_extra_test.cj` | 1 | 7 | 泛型洗牌、分类索引、随机 map 键、队伍分配、ISBN-10/13 校验位、PastDate/FutureDate、Svg 与 Base58/Nano 地址 |

@@ -3,9 +3,9 @@
 > 本文件由 `scripts/gen_parity.py` 生成，用来如实记录 gofakeit4cj 相对上游 [brianvoe/gofakeit](https://github.com/brianvoe/gofakeit) 的覆盖情况。
 
 - 上游包级导出函数（不含测试文件）：**382** 个（另有同名 `*Faker` 方法镜像同一组能力）
-- gofakeit4cj 公开方法总数：**392** 个（含仓颉侧新增的便利方法）
+- gofakeit4cj 公开方法总数：**400** 个（含仓颉侧新增的便利方法）
 
-- **已对齐上游函数：362 / 382（94.8%）**；未转写 20 个
+- **已对齐上游函数：367 / 382（96.1%）**；未转写 15 个
 
 ## 总览（按上游源文件）
 
@@ -40,7 +40,7 @@
 | `internet.go` | 18 | 18 | 0 |
 | `json.go` | 1 | 0 | 1 |
 | `languages.go` | 4 | 4 | 0 |
-| `lookup.go` | 5 | 0 | 5 |
+| `lookup.go` | 5 | 5 | 0 |
 | `minecraft.go` | 18 | 18 | 0 |
 | `misc.go` | 5 | 5 | 0 |
 | `movie.go` | 3 | 3 | 0 |
@@ -183,8 +183,9 @@
 - 已对齐：`Language`→`language`、`LanguageAbbreviation`→`languageAbbreviation`、`LanguageBCP`→`languageBCP`、`ProgrammingLanguage`→`programmingLanguage`
 - 未转写：无 ✅
 
-### `lookup.go` — 0/5
-- 未转写：`NewMapParams`、`GetRandomSimpleFunc`、`AddFuncLookup`、`GetFuncLookup`、`RemoveFuncLookup`
+### `lookup.go` — 5/5
+- 已对齐：`NewMapParams`→`newMapParams`、`GetRandomSimpleFunc`→`getRandomSimpleFunc`、`AddFuncLookup`→`addFuncLookup`、`GetFuncLookup`→`getFuncLookup`、`RemoveFuncLookup`→`removeFuncLookup`
+- 未转写：无 ✅
 
 ### `minecraft.go` — 18/18
 - 已对齐：`MinecraftOre`→`minecraftOre`、`MinecraftWood`→`minecraftWood`、`MinecraftArmorTier`→`minecraftArmorTier`、`MinecraftArmorPart`→`minecraftArmorPart`、`MinecraftWeapon`→`minecraftWeapon`、`MinecraftTool`→`minecraftTool`、`MinecraftDye`→`minecraftDye`、`MinecraftFood`→`minecraftFood`、`MinecraftAnimal`→`minecraftAnimal`、`MinecraftVillagerJob`→`minecraftVillagerJob`、`MinecraftVillagerStation`→`minecraftVillagerStation`、`MinecraftVillagerLevel`→`minecraftVillagerLevel`、`MinecraftMobPassive`→`minecraftMobPassive`、`MinecraftMobNeutral`→`minecraftMobNeutral`、`MinecraftMobHostile`→`minecraftMobHostile`、`MinecraftMobBoss`→`minecraftMobBoss`、`MinecraftBiome`→`minecraftBiome`、`MinecraftWeather`→`minecraftWeather`
@@ -319,16 +320,16 @@
 - 上游 `PastDate` / `FutureDate` 返回 Go `time.Time`（当前时间 ±1–12 小时，本地时区）；本库返回仓颉标准库 `std.time.DateTime`（`DateTime.now().addHours(∓number(1, 12))`），语义与取值范围一致。
 - 上游 `Svg` 的 `SVGOptions.Type` 因 `type` 是关键字改名为 `svgType`；宽度/高度/类型/颜色为 0 或空时按上游规则随机（宽度和高度 100–500，类型取上游 `html.svg` 词表，颜色取 niceColors）；传入未知类型时和上游一样不画形状，只保留背景矩形。
 - `BitcoinAddress`、`BitcoinPrivateKey`、`NanoAddress` 在上游只是按字符集随机拼字符串（Base58 与 Nano Base32），不涉及哈希或椭圆曲线；本库沿用相同的字符集、长度与前后缀规则。
+- `lookup` 注册表：`Info` / `Param` / `MapParams` / `Field` 用普通类承载，`Info.Generate` 对应 `generate: ?(Faker, ?MapParams, Info) -> Any`，上游通过 `error` 返回的失败在仓颉侧改为抛异常；`Param.Type` / `Param.Default` 改名为 `paramType` / `defaultValue`；`GetFuncLookup` 返回 `?Info`（内部 `fields` 条目仍优先返回，且不能被 `RemoveFuncLookup` 删除）；`GetRandomSimpleFunc` 过滤 `params` 为空的条目、先按键排序再抽取，注册表为空时抛 `IllegalStateException`；`AddFuncLookup` 与上游一样在 `contentType` 为空时补 `text/plain`。函数元数据条目会由后续的生成脚本按上游 `AddFuncLookup` 定义批量注册，当前 `src/lookup.cj` 先提供注册表机制、类型与内部 `fields` 条目。
 
-## 尚未转写的 20 个函数（按类别）
+## 尚未转写的 15 个函数（按类别）
 
 - 文档/数据格式生成器：`CSV`、`JSON`、`XML`、`SQL`、`FixedWidth`、`Regex`、`Map`（需先移植 Go 风格模板/序列化子系统）
 - Go `text/template` 文档：`Template`、`Markdown`、`EmailText`
 - 反射/宏：`Struct`、`Slice`（依赖字段反射/宏自动填充）
-- 函数查找注册表：`NewMapParams`、`GetRandomSimpleFunc`、`AddFuncLookup`、`GetFuncLookup`、`RemoveFuncLookup`
 - 图像编码：`Image`、`ImageJpeg`、`ImagePng`（需要先接入 PNG/JPEG 编码子系统）
 
 ## 说明
 
 - 词表数据由 `scripts/parse_gofakeit_data.py` + `scripts/gen_cj_upstream.py` 从上游 `data/*.go` 自动生成至 `src/upstream_data.cj`、`src/upstream_pick.cj`；pick 测试由 `scripts/gen_pick_tests.py` 生成。
-- 覆盖矩阵更新后方可宣称“全量转写”；当前状态：**362 / 382（94.8%）**，剩余 20 个集中在文档/格式生成器、图像编码、反射填充和 lookup 注册表，都是要额外搭子系统的活。
+- 覆盖矩阵更新后方可宣称“全量转写”；当前状态：**367 / 382（96.1%）**，剩余 15 个集中在文档/格式生成器、图像编码、反射填充和 lookup 注册表，都是要额外搭子系统的活。
