@@ -33,25 +33,25 @@ func testRegexIsAsciiLetter(c: Rune): Bool {
 
 func testRegexNestedOk(pattern: String, got: String): Bool {
     if (pattern == "(((a+)+)+)+") {
-        return got.size >= 1 && testRegexAllIn(got, "a")
+        return testRegexAllIn(got, "a") && got.size >= 1
     }
     if (pattern == "((((a*)*)*)*)*") {
         return testRegexAllIn(got, "a")
     }
     if (pattern == "((((ab)+c)+d)+e)+f") {
-        return got.size >= 6 && got.endsWith("f") && testRegexAllIn(got, "abcdef")
+        return testRegexAllIn(got, "abcdef") && got.size >= 6 && got.endsWith("f")
     }
     if (pattern == "(((a+)+)+)+b{5}c") {
-        return got.endsWith("bbbbbc") && testRegexAllIn(got, "abc")
+        return testRegexAllIn(got, "abc") && got.endsWith("bbbbbc")
     }
     if (pattern == "(((x*)*)*|((y+)+)+)+z") {
-        return got.endsWith("z") && testRegexAllIn(got, "xyz")
+        return testRegexAllIn(got, "xyz") && got.endsWith("z")
     }
     if (pattern == "((a+){3,5}){4}") {
-        return got.size >= 12 && got.size <= 200 && testRegexAllIn(got, "a")
+        return testRegexAllIn(got, "a") && got.size >= 12 && got.size <= 200
     }
     if (pattern == "(((é+)+)+)+") {
-        return got.size >= 2 && got.toRuneArray().size >= 1 && testRegexAllIn(got, "é")
+        return testRegexAllIn(got, "é") && got.size >= 2 && got.toRuneArray().size >= 1
     }
     if (pattern == "((((\\w+\\s)+)+)+)+\\d{3}") {
         let runes = got.toRuneArray()
@@ -150,12 +150,12 @@ class RegexMapTest {
     func testRegexCommonPatterns(): Unit {
         let f = Faker(9002)
         let digits = f.regex("^\\d+$")
-        @Assert(digits.size >= 1 && testRegexAllDigits(digits))
+        @Assert(testRegexAllDigits(digits) && digits.size >= 1)
         let nonDigits = f.regex("\\D{3}")
         @Expect(nonDigits.size, 3)
         @Assert(!testRegexAllIn(nonDigits, "0123456789"))
         let zs = f.regex("Z{2,5}")
-        @Assert(zs.size >= 2 && zs.size <= 5 && testRegexAllIn(zs, "Z"))
+        @Assert(testRegexAllIn(zs, "Z") && zs.size >= 2 && zs.size <= 5)
         let noOne = f.regex("[^1]{3,5}")
         @Assert(noOne.size >= 3 && noOne.size <= 5 && !noOne.contains("1"))
         let abdef = f.regex("(ab|bc)def")
@@ -308,7 +308,7 @@ class RegexMapTest {
         let plusCounts = Array<Int64>(11, repeat: 0)
         for (_ in 0..2000) {
             let got = f.regex("a+")
-            @Assert(got.size >= 1 && got.size <= 10 && testRegexAllIn(got, "a"))
+            @Assert(testRegexAllIn(got, "a") && got.size >= 1 && got.size <= 10)
             plusCounts[got.size]++
         }
         @Assert(plusCounts[1] > 0 && plusCounts[10] > 0)
@@ -349,11 +349,11 @@ class RegexMapTest {
         @Expect(f.regex("\\Bword\\B"), "word")
         let scoped = f.regex("(?i:ab)cd")
         @Expect(scoped.size, 4)
-        @Assert(scoped.endsWith("cd") && testRegexAllIn(scoped[0..2], "aAbB"))
+        @Assert(testRegexAllIn(scoped[0..2], "aAbB") && scoped.endsWith("cd"))
         let cleared = f.regex("(?i)a(?-i)b")
         @Assert(cleared.size == 2 && cleared[1..2] == "b")
         let ungreedy = f.regex("(?U)a+")
-        @Assert(ungreedy.size >= 1 && ungreedy.size <= 10 && testRegexAllIn(ungreedy, "a"))
+        @Assert(testRegexAllIn(ungreedy, "a") && ungreedy.size >= 1 && ungreedy.size <= 10)
         @Expect(f.regex("(?im-s)^x$"), "x")
     }
 
@@ -476,7 +476,7 @@ class RegexMapTest {
         @Expect(f.regex("(?i)(?:a)"), "a")
         for (pattern in ["a*?", "a+?", "a??", "a{2}?"]) {
             let got = f.regex(pattern)
-            @Assert(got.size <= 10 && testRegexAllIn(got, "a"))
+            @Assert(testRegexAllIn(got, "a") && got.size <= 10)
         }
         let nestedPattern = "((((\\w+\\s)+)+)+)+\\d{3}"
         @Assert(!testRegexNestedOk(nestedPattern, "ab"))
@@ -493,16 +493,16 @@ class RegexMapTest {
         @Expect(f.regex("(?m:^a$)"), "a")
         @Expect(f.regex("(?s:.)").toRuneArray().size, 1)
         let scopedUngreedy = f.regex("(?U:a+)")
-        @Assert(scopedUngreedy.size >= 1 && scopedUngreedy.size <= 10 && testRegexAllIn(scopedUngreedy, "a"))
+        @Assert(testRegexAllIn(scopedUngreedy, "a") && scopedUngreedy.size >= 1 && scopedUngreedy.size <= 10)
         @Expect(f.regex("(?-i:a)"), "a")
         let scopedMixed = f.regex("(?i-s:ab)")
         @Expect(scopedMixed.size, 2)
         @Expect(f.regex("a{2,}"), "aa")
         for (_ in 0..30) {
             let got = f.regex("a{0,2}")
-            @Assert(got.size <= 2 && testRegexAllIn(got, "a"))
+            @Assert(testRegexAllIn(got, "a") && got.size <= 2)
             let bounded = f.regex("a{3,5}")
-            @Assert(bounded.size >= 3 && bounded.size <= 5 && testRegexAllIn(bounded, "a"))
+            @Assert(testRegexAllIn(bounded, "a") && bounded.size >= 3 && bounded.size <= 5)
         }
     }
 
@@ -583,7 +583,7 @@ class RegexMapTest {
         @Assert(color == "color" || color == "colour")
         let hex = f.generate("{regex:#[0-9a-f]{6}}")
         @Expect(hex.size, 7)
-        @Assert(hex.startsWith("#") && testRegexAllIn(hex[1..7], "0123456789abcdef"))
+        @Assert(testRegexAllIn(hex[1..7], "0123456789abcdef") && hex.startsWith("#"))
     }
 
     @TestCase
@@ -595,9 +595,9 @@ class RegexMapTest {
             let combo = f.generate("##-{regex:a?b#}-??")
             let parts = combo.split("-")
             @Expect(parts.size, 3)
-            @Assert(parts[0].size == 2 && testRegexAllDigits(parts[0]))
+            @Assert(testRegexAllDigits(parts[0]) && parts[0].size == 2)
             @Assert(parts[1] == "b#" || parts[1] == "ab#")
-            @Assert(parts[2].size == 2 && testRegexAllIn(parts[2], "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+            @Assert(testRegexAllIn(parts[2], "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") && parts[2].size == 2)
             let xy = f.generate("{regex:x?}{regex:y?}")
             @Assert(xy == "" || xy == "x" || xy == "y" || xy == "xy")
             @Assert(f.generate("{regex:a{2}#}") == "aa#")
@@ -610,8 +610,8 @@ class RegexMapTest {
             let parts = nested.split(" ")
             @Expect(parts.size, 3)
             @Assert(parts[0] == "color" || parts[0] == "colour")
-            @Assert(parts[1].size == 2 && testRegexAllDigits(parts[1]))
-            @Assert(parts[2].size == 1 && testRegexAllIn(parts[2], "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+            @Assert(testRegexAllDigits(parts[1]) && parts[1].size == 2)
+            @Assert(testRegexAllIn(parts[2], "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") && parts[2].size == 1)
         }
         let nope = f.generate("{nope:#?}")
         @Assert(nope.startsWith("{nope:") && nope.endsWith("}") && nope.size == 9)

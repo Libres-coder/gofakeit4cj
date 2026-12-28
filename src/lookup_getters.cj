@@ -71,6 +71,41 @@ extend Info {
         return values
     }
 
+    /// Reads the first value of [field] as `Any`: integer, float, bool, JSON
+    /// value (array/object/string/null) or the raw string (upstream `GetAny`).
+    ///
+    /// @throws IllegalArgumentException when the field is missing or has no value
+    public func getAny(m: ?MapParams, field: String): Any {
+        let (_, values) = getField(m, field)
+        if (values.size == 0) {
+            throw IllegalArgumentException("could not find field: ${field}")
+        }
+        let raw = values[0]
+        try {
+            return Int64.parse(raw)
+        } catch (e: Exception) {
+            ()
+        }
+        try {
+            return Float64.parse(raw)
+        } catch (e: Exception) {
+            ()
+        }
+        let lower = asciiLower(raw)
+        if (lower == "t" || lower == "true") {
+            return true
+        }
+        if (lower == "f" || lower == "false") {
+            return false
+        }
+        try {
+            return jsonNodeToAny(jsonParse(raw))
+        } catch (e: IllegalArgumentException) {
+            ()
+        }
+        return raw
+    }
+
     /// Parses the first value of [field] as a bool ("1", "t", "true", "0", "f", "false", any case).
     ///
     /// @throws IllegalArgumentException when the field is missing or the value is not a bool

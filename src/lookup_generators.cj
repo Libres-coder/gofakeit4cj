@@ -309,6 +309,18 @@ func lookupRegex(f: Faker, m: ?MapParams, info: Info): Any {
     return f.regex(pattern)
 }
 
+/// @throws IllegalArgumentException when the template is missing or invalid
+func lookupTemplate(f: Faker, m: ?MapParams, info: Info): Any {
+    let templateText = info.getString(m, "template")
+    var data: Any = ()
+    try {
+        data = info.getAny(m, "data")
+    } catch (e: IllegalArgumentException) {
+        data = ()
+    }
+    return f.template(templateText, options: TemplateOptions(data: data))
+}
+
 func lookupURLSlug(f: Faker, m: ?MapParams, info: Info): Any {
     var words = info.getInt(m, "words")
     if (words <= 0) {

@@ -88,6 +88,8 @@ COMPLEX_GENERATORS = {
     "weighted": "{f, m, i => lookupWeighted(f, m, i)}",
     "regex": "{f, m, i => lookupRegex(f, m, i)}",
     "map": "{f, _m, _i => f.map()}",
+    "template": "{f, m, i => lookupTemplate(f, m, i)}",
+    "markdown": "{f, _m, _i => f.markdown()}",
 }
 
 os_simple_ours = set()

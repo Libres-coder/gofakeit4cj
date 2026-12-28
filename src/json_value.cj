@@ -2,6 +2,7 @@ package gofakeit4cj
 
 import std.collection.ArrayList
 import std.collection.HashMap
+import std.convert.Parsable
 import std.sort.sort
 import std.time.DateTime
 
@@ -444,6 +445,27 @@ func appendJsonNode(sb: StringBuilder, node: JsonNode, indent: Bool, level: Int6
         case JsonString(text) => sb.append(jsonEscapeString(text))
         case JsonArray(items) => appendJsonArrayNode(sb, items, indent, level)
         case JsonObject(entries) => appendJsonObjectNode(sb, entries, indent, level)
+    }
+}
+
+func jsonNodeToAny(node: JsonNode): Any {
+    match (node) {
+        case JsonNull => return ()
+        case JsonBool(value) => return value
+        case JsonNumber(text) => return Float64.parse(text)
+        case JsonString(text) => return text
+        case JsonArray(items) =>
+            let out = ArrayList<Any>()
+            for (item in items) {
+                out.add(jsonNodeToAny(item))
+            }
+            return out.toArray()
+        case JsonObject(entries) =>
+            let map = HashMap<String, Any>()
+            for (entry in entries) {
+                map.add(entry[0], jsonNodeToAny(entry[1]))
+            }
+            return map
     }
 }
 

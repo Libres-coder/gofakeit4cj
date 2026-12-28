@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_api_doc.py` 自动生成，列出 `src/` 中全部 `public` 类型与函数签名。
 > 语义与上游 gofakeit 的逐函数对应关系见 [upstream-parity.md](upstream-parity.md)。
 
-- 公开类型：**24** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**436** 个
+- 公开类型：**26** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**449** 个
 
 
 ## address.cj — 地址
@@ -95,8 +95,8 @@
 <details open>
 <summary>faker.cj 公开函数（12）</summary>
 
-- `()`
-- `(seed: UInt64)`
+- `init()`
+- `init(seed: UInt64)`
 - `seedValue(): UInt64`
 - `bool(): Bool`
 - `int64(): Int64`
@@ -138,6 +138,17 @@
 
 类型：`class CSVOptions`、`class JSONOptions`、`class XMLOptions`、`class SQLOptions`、`class FixedWidthOptions`
 
+<details open>
+<summary>format_options.cj 公开函数（5）</summary>
+
+- `init(delimiter!: String = "", rowCount!: Int64 = 0, fields!: Array<Field> = Array<Field>())`
+- `init(jsonType!: String = "", rowCount!: Int64 = 0, indent!: Bool = false, fields!: Array<Field> = Array<Field>())`
+- `init(xmlType!: String = "", rootElement!: String = "", recordElement!: String = "", rowCount!: Int64 = 0, indent!: Bool = false, fields!: Array<Field> = Array<Field>())`
+- `init(table!: String = "", count!: Int64 = 0, fields!: Array<Field> = Array<Field>())`
+- `init(rowCount!: Int64 = 0, fields!: Array<Field> = Array<Field>())`
+
+</details>
+
 ## internet.cj — 互联网
 
 <details open>
@@ -168,7 +179,7 @@
 <details open>
 <summary>isbn_options.cj 公开函数（1）</summary>
 
-- `(version!: String = "13", separator!: String = "-")`
+- `init(version!: String = "13", separator!: String = "-")`
 
 </details>
 
@@ -186,13 +197,15 @@
 类型：`class Param`、`class MapParams`、`class Info`、`class Field`
 
 <details open>
-<summary>lookup.cj 公开函数（10）</summary>
+<summary>lookup.cj 公开函数（12）</summary>
 
-- `()`
+- `init(field!: String = "", display!: String = "", paramType!: String = "", optional!: Bool = false, defaultValue!: String = "", options!: Array<String> = Array<String>(), description!: String = "")`
+- `init()`
 - `add(field: String, value: String): Unit`
 - `get(field: String): Array<String>`
 - `size(): Int64`
-- `(name!: String = "", function!: String = "", params!: ?MapParams = None)`
+- `init(display!: String = "", category!: String = "", description!: String = "", example!: String = "", output!: String = "", aliases!: Array<String> = Array<String>(), keywords!: Array<String> = Array<String>(), contentType!: String = "", params!: Array<Param> = Array<Param>(), generate!: ?GenerateFunc = None)`
+- `init(name!: String = "", function!: String = "", params!: ?MapParams = None)`
 - `newMapParams(): MapParams`
 - `addFuncLookup(functionName: String, info: Info): Unit`
 - `getFuncLookup(functionName: String): ?Info`
@@ -204,11 +217,12 @@
 ## lookup_getters.cj — Info 参数读取器（Get* 对应）
 
 <details open>
-<summary>lookup_getters.cj 公开函数（11）</summary>
+<summary>lookup_getters.cj 公开函数（12）</summary>
 
 - `getField(m: ?MapParams, field: String): (Param, Array<String>)`
 - `getString(m: ?MapParams, field: String): String`
 - `getStringArray(m: ?MapParams, field: String): Array<String>`
+- `getAny(m: ?MapParams, field: String): Any`
 - `getBool(m: ?MapParams, field: String): Bool`
 - `getInt(m: ?MapParams, field: String): Int64`
 - `getUint(m: ?MapParams, field: String): Int64`
@@ -239,6 +253,15 @@
 <summary>map.cj 公开函数（1）</summary>
 
 - `map(): HashMap<String, Any>`
+
+</details>
+
+## markdown.cj — Markdown 文档生成器
+
+<details open>
+<summary>markdown.cj 公开函数（1）</summary>
+
+- `markdown(options!: ?MarkdownOptions = None): String`
 
 </details>
 
@@ -321,6 +344,34 @@
 ## svg_options.cj — svg_options.cj
 
 类型：`class SVGOptions`
+
+<details open>
+<summary>svg_options.cj 公开函数（1）</summary>
+
+- `init(width!: Int64 = 0, height!: Int64 = 0, svgType!: String = "", colors!: Array<String> = Array<String>())`
+
+</details>
+
+## template_engine.cj — Go text/template 子集解析与求值（Faker.template）
+
+<details open>
+<summary>template_engine.cj 公开函数（1）</summary>
+
+- `template(template: String, options!: ?TemplateOptions = None): String`
+
+</details>
+
+## template_options.cj — Go 模板选项（TemplateOptions / MarkdownOptions / TemplateFunc）
+
+类型：`class TemplateOptions`、`class MarkdownOptions`
+
+<details open>
+<summary>template_options.cj 公开函数（2）</summary>
+
+- `init(funcs!: HashMap<String, TemplateFunc> = HashMap<String, TemplateFunc>(), data!: Any = ())`
+- `init()`
+
+</details>
 
 ## upstream_extra.cj — 补充上游函数（泛型洗牌 / map 采样 / 分类索引 / 队伍均分 / ISBN）
 
@@ -585,18 +636,18 @@
 <details open>
 <summary>upstream_structs.cj 公开函数（25）</summary>
 
-- `(address: String, street: String, unit: String, city: String, state: String, zip: String, country: String, latitude: Float64, longitude: Float64)`
-- `(company: String, title: String, descriptor: String, level: String)`
-- `(cardType: String, number: String, exp: String, cvv: String)`
-- `(phone: String, email: String)`
-- `(firstName: String, lastName: String, gender: String, age: Int64, ssn: String, hobby: String, job: JobInfo, address: AddressInfo, contact: ContactInfo, creditCard: CreditCardInfo)`
-- `(title: String, author: String, genre: String)`
-- `(carType: String, fuel: String, transmission: String, brand: String, model: String, year: Int64)`
-- `(name: String, genre: String)`
-- `(name: String, artist: String, genre: String)`
-- `(name: String, genre: String, label: String)`
-- `(short: String, long: String)`
-- `(name: String, description: String, categories: Array<String>, price: Float64, features: Array<String>, color: String, material: String, upc: String, audience: Array<String>, dimension: String, useCase: String, benefit: String, suffix: String)`
+- `init(address: String, street: String, unit: String, city: String, state: String, zip: String, country: String, latitude: Float64, longitude: Float64)`
+- `init(company: String, title: String, descriptor: String, level: String)`
+- `init(cardType: String, number: String, exp: String, cvv: String)`
+- `init(phone: String, email: String)`
+- `init(firstName: String, lastName: String, gender: String, age: Int64, ssn: String, hobby: String, job: JobInfo, address: AddressInfo, contact: ContactInfo, creditCard: CreditCardInfo)`
+- `init(title: String, author: String, genre: String)`
+- `init(carType: String, fuel: String, transmission: String, brand: String, model: String, year: Int64)`
+- `init(name: String, genre: String)`
+- `init(name: String, artist: String, genre: String)`
+- `init(name: String, genre: String, label: String)`
+- `init(short: String, long: String)`
+- `init(name: String, description: String, categories: Array<String>, price: Float64, features: Array<String>, color: String, material: String, upc: String, audience: Array<String>, dimension: String, useCase: String, benefit: String, suffix: String)`
 - `addressInfo(): AddressInfo`
 - `jobInfo(): JobInfo`
 - `creditCard(): CreditCardInfo`

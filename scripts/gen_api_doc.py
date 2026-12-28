@@ -38,6 +38,9 @@ DOMAIN = {
     "fixed_width.cj": "FixedWidth 表格生成器",
     "regex.cj": "RE2 子集正则解析与随机生成",
     "map.cj": "随机 Map 生成",
+    "template_options.cj": "Go 模板选项（TemplateOptions / MarkdownOptions / TemplateFunc）",
+    "template_engine.cj": "Go text/template 子集解析与求值（Faker.template）",
+    "markdown.cj": "Markdown 文档生成器",
     "lookup.cj": "lookup 注册表与 Info/Param/MapParams/Field",
     "lookup_builtin.cj": "内置 lookup 元数据（生成脚本生成）",
     "lookup_getters.cj": "Info 参数读取器（Get* 对应）",
@@ -47,10 +50,70 @@ DOMAIN = {
 SKIP = {"upstream_data.cj"}
 
 CLASS_RE = re.compile(r"^\s*public\s+(?:open\s+|abstract\s+|sealed\s+)?(class|struct|enum|interface)\s+([A-Za-z0-9_]+)", re.M)
-FUNC_RE = re.compile(
-    r"^\s*public\s+(?:static\s+|open\s+|override\s+)?(?:func|init)\s*([A-Za-z0-9_]*(?:<[^>{}]*>)?)\s*\(([^)]*)\)\s*(?::\s*([^{]+?))?\s*\{",
+DECL_RE = re.compile(
+    r"^[ \t]*public[ \t]+(?:(?:static|open|override)[ \t]+)?(?:func[ \t]+([A-Za-z0-9_]*(?:<[^>{}<>]*>)?)|(init))[ \t]*\(",
     re.M,
 )
+
+
+def extract_funcs(src: str):
+    """Extract public func/init signatures with balanced parentheses (nested defaults)."""
+    funcs = []
+    for m in DECL_RE.finditer(src):
+        i = m.end()
+        depth = 1
+        j = i
+        while j < len(src) and depth > 0:
+            ch = src[j]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+            elif ch == '"':
+                j += 1
+                while j < len(src) and src[j] != '"':
+                    if src[j] == "\\":
+                        j += 1
+                    j += 1
+            j += 1
+        if depth != 0:
+            continue
+        params = src[i:j - 1]
+        k = j
+        while k < len(src) and src[k] in " \t\r\n":
+            k += 1
+        ret = ""
+        if k < len(src) and src[k] == ":":
+            k += 1
+            start = k
+            nest = 0
+            while k < len(src):
+                ch = src[k]
+                if ch == "<" and k + 1 < len(src) and src[k + 1] == ":":
+                    pass
+                elif ch in "(<[":
+                    nest += 1
+                elif ch in ")>]":
+                    nest -= 1
+                elif ch == "\n":
+                    break
+                elif ch == "{" and nest <= 0:
+                    break
+                k += 1
+            ret = src[start:k]
+        k2 = k
+        while k2 < len(src) and src[k2] in " \t\r\n":
+            k2 += 1
+        if k2 >= len(src) or src[k2] != "{":
+            continue
+        fname = m.group(1)
+        params_n = norm(params)
+        ret_n = norm(ret)
+        if fname is None:
+            funcs.append(f"init({params_n})")
+        else:
+            funcs.append(f"{fname}({params_n})" + (f": {ret_n}" if ret_n else ""))
+    return funcs
 
 
 def norm(s: str) -> str:
@@ -72,16 +135,7 @@ def main() -> None:
         if name.endswith("_test.cj") or name in SKIP or name.startswith("data_"):
             continue
         src = open(path, encoding="utf-8").read()
-        funcs = []
-        for m in FUNC_RE.finditer(src):
-            fname = m.group(1)
-            params = norm(m.group(2))
-            ret = norm(m.group(3) or "")
-            if fname == "init":
-                sig = f"init({params})"
-            else:
-                sig = f"{fname}({params})" + (f": {ret}" if ret else "")
-            funcs.append(sig)
+        funcs = extract_funcs(src)
         types = [f"{kind} {tname}" for kind, tname in CLASS_RE.findall(src)]
         if not funcs and not types:
             continue

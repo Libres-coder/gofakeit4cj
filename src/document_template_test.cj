@@ -1,0 +1,695 @@
+package gofakeit4cj
+
+import std.collection.ArrayList
+import std.collection.HashMap
+import std.unittest.*
+import std.unittest.testmacro.*
+
+// Tests for the Go text/template subset (template_parser.cj, template_engine.cj,
+// template_helpers.cj, template_funcs.cj, template_builtins.cj,
+// template_faker_params.cj), the Markdown generator and the template lookup.
+
+func testSmallNumber(kind: String): Any {
+    if (kind == "int8") {
+        return Int8(3)
+    }
+    if (kind == "int16") {
+        return Int16(3)
+    }
+    if (kind == "int32") {
+        return Int32(3)
+    }
+    if (kind == "uint8") {
+        return UInt8(3)
+    }
+    if (kind == "uint16") {
+        return UInt16(3)
+    }
+    if (kind == "uint32") {
+        return UInt32(3)
+    }
+    if (kind == "uint64") {
+        return UInt64(3)
+    }
+    if (kind == "float32") {
+        return Float32(3.5)
+    }
+    if (kind == "float64") {
+        return Float64(3.5)
+    }
+    if (kind == "int64") {
+        return Int64(3)
+    }
+    return Int64(7)
+}
+
+func testTitleCase(input: String): String {
+    let sb = StringBuilder()
+    var first = true
+    for (c in input.runes()) {
+        if (c == r' ') {
+            sb.append(c)
+            first = true
+        } else if (first && c >= r'a' && c <= r'z') {
+            sb.append(Rune(UInt32(c) - UInt32(32)))
+            first = false
+        } else {
+            sb.append(c)
+            first = false
+        }
+    }
+    return sb.toString()
+}
+
+func testBigUInt(): Any {
+    return UInt64(Int64.Max) + 1u64
+}
+
+func testFloat64List(): Any {
+    let values: Array<Float64> = [1.5, 2.5]
+    return values
+}
+
+func testDocumentFuncs(): HashMap<String, TemplateFunc> {
+    let funcs = HashMap<String, TemplateFunc>()
+    funcs.add("title", {args: Array<Any> => testTitleCase(templateRequireString(args[0], "title", 0))})
+    funcs.add("Small", {args: Array<Any> => testSmallNumber(templateRequireString(args[0], "Small", 0))})
+    funcs.add("BigUInt", {_args: Array<Any> => testBigUInt()})
+    funcs.add("Float64List", {_args: Array<Any> => testFloat64List()})
+    return funcs
+}
+
+func testTemplateCatch(f: Faker, source: String): String {
+    try {
+        let _ = f.template(source)
+    } catch (e: IllegalArgumentException) {
+        return e.message
+    }
+    return ""
+}
+
+func testTemplateCatchOpts(f: Faker, source: String, options: TemplateOptions): String {
+    try {
+        let _ = f.template(source, options: options)
+    } catch (e: IllegalArgumentException) {
+        return e.message
+    }
+    return ""
+}
+
+func testAnyAsInt(value: Any): Int64 {
+    match (value) {
+        case number: Int64 => return number
+        case _ => return -1
+    }
+}
+
+func testAnyAsFloat(value: Any): Float64 {
+    match (value) {
+        case number: Float64 => return number
+        case _ => return -1.0
+    }
+}
+
+func testAnyAsBool(value: Any): Bool {
+    match (value) {
+        case flag: Bool => return flag
+        case _ => return false
+    }
+}
+
+func testAnyAsAnyArray(value: Any): Array<Any> {
+    match (value) {
+        case items: Array<Any> => return items
+        case _ => return Array<Any>()
+    }
+}
+
+func testIsUnit(value: Any): Bool {
+    match (value) {
+        case _: Unit => return true
+        case _ => return false
+    }
+}
+
+func testTemplateCallCatch(action: () -> Unit): String {
+    try {
+        action()
+    } catch (e: IllegalArgumentException) {
+        return e.message
+    }
+    return ""
+}
+
+func testAnyMapOf(pairs: Array<(String, Any)>): HashMap<String, Any> {
+    let map = HashMap<String, Any>()
+    for (pair in pairs) {
+        map.add(pair[0], pair[1])
+    }
+    return map
+}
+
+@Test
+class DocumentTemplateTest {
+    @TestCase
+    func testTemplateBasicAndData(): Unit {
+        let f = Faker(9301)
+        @Expect(f.template("plain text"), "plain text")
+        @Expect(f.template("{{FirstName}} {{LastName}}").split(" ").size, 2)
+        let rendered = f.template("{{range IntRange 1 4}}{{FirstName}} {{LastName}}\\n{{end}}")
+        @Assert(rendered.endsWith("\n"))
+        let lines = rendered.split("\n")
+        @Expect(lines.size - 1, 4)
+        for (line in lines) {
+            if (line.size > 0) {
+                @Expect(line.split(" ").size, 2)
+            }
+        }
+        @Expect(f.template("{{.Data}}", options: TemplateOptions(data: 42)), "42")
+        @Expect(f.template("{{.Data}}"), "<no value>")
+        let rows = f.template("{{range IntRange 1 (ToInt .Data)}}{{FirstName}} {{LastName}}\\n{{end}}", options: TemplateOptions(data: "5"))
+        @Expect(rows.split("\n").size - 1, 5)
+        @Expect(f.template("{{$.Data}}", options: TemplateOptions(data: "root")), "root")
+        let first = Faker(9302).template("{{FirstName}}|{{LastName}}|{{Email}}")
+        let second = Faker(9302).template("{{FirstName}}|{{LastName}}|{{Email}}")
+        @Expect(first, second)
+        @Expect(f.template("{{true}}/{{false}}/{{nil}}"), "true/false/<no value>")
+        @Expect(f.template("{{-  \"x\" -}}"), "x")
+        @Expect(f.template("a \n {{- \"b\" -}} \n c"), "abc")
+        @Expect(f.template("a{{- \"b\"}}"), "ab")
+        @Expect(f.template("{{/* comment */}}ok"), "ok")
+        @Expect(f.template("{{ \"}}\" }}"), "}}")
+        @Expect(f.template("{{ `raw}}` }}"), "raw}}")
+        @Expect(f.template("{{ \"\\a\\b\\f\\v\\x41\\u0042\\U00000043\\101\\'\\\"\" }}"), "\u{07}\u{08}\u{0C}\u{0B}ABCA'\"")
+    }
+
+    @TestCase
+    func testTemplateCustomFuncsAndPipes(): Unit {
+        let f = Faker(9303)
+        let opts = TemplateOptions(funcs: testDocumentFuncs(), data: "the go programming language")
+        @Expect(f.template("{{printf \"%q\" (title .Data)}}", options: opts), "\"The Go Programming Language\"")
+        @Expect(f.template("{{\"hello\" | ToUpper}}"), "HELLO")
+        @Expect(f.template("{{$x := \"abc\"}}{{$x | ToUpper}}"), "ABC")
+        @Expect(f.template("{{$y := 1}}{{$y = 2}}{{$y}}"), "2")
+        @Expect(f.template("{{if .Funcs}}yes{{end}}", options: TemplateOptions(funcs: testDocumentFuncs())), "yes")
+        let xs: Array<String> = ["x", "y"]
+        let mapData = testAnyMapOf([("a", "b"), ("arr", xs)])
+        @Expect(f.template("{{.Data.a}}", options: TemplateOptions(data: mapData)), "b")
+        @Expect(f.template("{{.Data.zzz}}", options: TemplateOptions(data: mapData)), "<no value>")
+        @Expect(testTemplateCatchOpts(f, "{{.Nope}}", TemplateOptions()).contains("can't evaluate field"), true)
+        @Expect(testTemplateCatchOpts(f, "{{$.Data.a.b}}", TemplateOptions(data: mapData)).contains("can't evaluate field"), true)
+    }
+
+    @TestCase
+    func testTemplateControlFlow(): Unit {
+        let f = Faker(9304)
+        let choose = "{{if eq .Data \"a\"}}A{{else if eq .Data \"b\"}}B{{else}}C{{end}}"
+        @Expect(f.template(choose, options: TemplateOptions(data: "a")), "A")
+        @Expect(f.template(choose, options: TemplateOptions(data: "b")), "B")
+        @Expect(f.template(choose, options: TemplateOptions(data: "c")), "C")
+        @Expect(f.template("{{if $x := .Data}}{{$x}}{{else}}no{{end}}", options: TemplateOptions(data: "v")), "v")
+        @Expect(f.template("{{if $x := .Data}}{{$x}}{{else}}no{{end}}", options: TemplateOptions(data: "")), "no")
+        @Expect(testTemplateCatch(f, "{{if $x = 2}}x{{end}}").contains("undefined variable"), true)
+        @Expect(f.template("{{$x := 1}}{{if $x = 2}}{{$x}}{{end}}"), "2")
+        @Expect(f.template("{{with .Data}}{{.}}{{else}}none{{end}}", options: TemplateOptions(data: "x")), "x")
+        @Expect(f.template("{{with .Data}}{{.}}{{else}}none{{end}}", options: TemplateOptions(data: "")), "none")
+        @Expect(f.template("{{with $x := .Data}}{{$x}}-{{.}}{{end}}", options: TemplateOptions(data: "v")), "v-v")
+        @Expect(f.template("{{$x := 1}}{{with $x = 2}}{{$x}}{{end}}"), "2")
+        @Expect(f.template("{{range SliceString \"a\" \"b\"}}{{.}}{{end}}"), "ab")
+        @Expect(f.template("{{range $v := SliceString \"a\" \"b\"}}{{$v}}{{end}}"), "ab")
+        @Expect(f.template("{{range $i, $v := SliceInt 4 5}}{{$i}}={{$v}};{{end}}"), "0=4;1=5;")
+        @Expect(f.template("{{$i := 0}}{{$v := 0}}{{range $i, $v = SliceInt 4 5}}{{$i}}={{$v}};{{end}}"), "0=4;1=5;")
+        @Expect(f.template("{{range IntRange 1 3}}{{.}}{{end}}"), "123")
+        @Expect(f.template("{{range IntRange 3 1}}x{{else}}empty{{end}}"), "empty")
+        let mapData = testAnyMapOf([("b", Int64(2)), ("a", Int64(1))])
+        @Expect(f.template("{{range $k, $v := .Data}}{{$k}}={{$v}};{{end}}", options: TemplateOptions(data: mapData)), "a=1;b=2;")
+        @Expect(f.template("{{range $v := .Data}}{{$v}};{{end}}", options: TemplateOptions(data: mapData)), "1;2;")
+        @Expect(f.template("{{range .Data}}x{{else}}none{{end}}"), "none")
+        @Expect(testTemplateCatch(f, "{{range 5}}x{{end}}").contains("range can't iterate"), true)
+        @Expect(testTemplateCatch(f, "{{$z = 1}}").contains("undefined variable"), true)
+        @Expect(f.template("{{range SliceString}}x{{else}}none{{end}}"), "none")
+    }
+
+    @TestCase
+    func testTemplateBuiltins(): Unit {
+        let f = Faker(9305)
+        @Expect(f.template("{{eq 2 1 2 3}}|{{eq 2 1 3}}|{{ne 1 2}}|{{ne 1 1}}"), "true|false|true|false")
+        @Expect(f.template("{{eq \"a\" \"a\"}}|{{eq true true}}|{{eq nil nil}}|{{eq nil 1}}"), "true|true|true|false")
+        @Expect(testTemplateCatch(f, "{{eq 1 1.0}}").contains("incompatible types"), true)
+        @Expect(testTemplateCatch(f, "{{eq true 1}}").contains("incompatible types"), true)
+        let cmp = "{{lt 1 2}}|{{le 1 1}}|{{gt 2 1}}|{{ge 1 1}}|{{lt \"a\" \"b\"}}|{{gt \"b\" \"a\"}}|{{le \"a\" \"a\"}}|{{ge \"a\" \"a\"}}"
+        @Expect(f.template(cmp), "true|true|true|true|true|true|true|true")
+        @Expect(f.template("{{lt 2 1}}|{{gt 1 2}}|{{le \"b\" \"a\"}}|{{ge \"a\" \"b\"}}"), "false|false|false|false")
+        @Expect(f.template("{{not 0}}|{{not 1}}|{{and 1 2 3}}|{{and 0 2}}|{{or 0 \"\" 4}}|{{or 0 \"\"}}"), "true|false|3|0|4|")
+        @Expect(f.template("{{or 0 4 5}}"), "4")
+        let xs: Array<String> = ["x", "y"]
+        let mapData = testAnyMapOf([("a", Int64(1)), ("arr", xs)])
+        let opts = TemplateOptions(data: mapData)
+        @Expect(f.template("{{len \"abc\"}}|{{len (SliceInt 1 2 3)}}|{{len .Data}}", options: opts), "3|3|2")
+        @Expect(f.template("{{index (SliceInt 4 5) 1}}|{{index .Data \"a\"}}|{{index .Data \"zz\"}}|{{index .Data \"arr\" 1}}", options: opts), "5|1|<no value>|y")
+        @Expect(f.template("{{print 1 2 \"a\" 3}}|{{print \"a\" 1}}|{{print}}"), "1 2a3|a1|")
+        @Expect(f.template("{{println 1 2 \"a\" 3}}"), "1 2 a 3\n")
+        @Expect(f.template("{{printf \"%s %d %q %v %f %t %%\" \"x\" 3 \"y\" true 1.5 true}}"), "x 3 \"y\" true 1.5 true %")
+        @Expect(f.template("{{printf \"%05d\" 7}}|{{printf \"x%\"}}"), "7|x%")
+        @Expect(f.template("{{printf}}"), "")
+        @Expect(f.template("{{printf \"%s %s\" \"a\"}}"), "a %s")
+        @Expect(templateQuote("a\nb"), "\"a\\nb\"")
+        @Expect(f.template("{{printf \"%q\" \"a\\\"b\\\\c\\td\\re\"}}"), "\"a\\\"b\\\\c\\td\\re\"")
+        @Expect(f.template("{{printf \"%.1f\" 2.25}}"), "2.25")
+        @Expect(testTemplateCatch(f, "{{eq 1 \"a\"}}").contains("incompatible types"), true)
+        @Expect(testTemplateCatch(f, "{{lt true false}}").contains("incompatible types"), true)
+        @Expect(testTemplateCatch(f, "{{len 1}}").contains("len of unsupported"), true)
+        @Expect(testTemplateCatch(f, "{{index (SliceInt 1) 5}}").contains("index out of range"), true)
+        @Expect(testTemplateCatch(f, "{{index 5 0}}").contains("can't index"), true)
+        @Expect(testTemplateCatch(f, "{{eq 1}}").contains("wrong number of args"), true)
+        @Expect(testTemplateCatch(f, "{{not}}").contains("wrong number of args"), true)
+        @Expect(testTemplateCatch(f, "{{and}}").contains("wrong number of args"), true)
+        @Expect(testTemplateCatch(f, "{{or}}").contains("wrong number of args"), true)
+        @Expect(testTemplateCatch(f, "{{index 1}}").contains("wrong number of args"), true)
+        @Expect(f.template("{{printf \"%s\" 1}}"), "1")
+    }
+
+    @TestCase
+    func testTemplateHelpersAndConversions(): Unit {
+        let f = Faker(9306)
+        let opts = TemplateOptions(funcs: testDocumentFuncs(), data: testAnyMapOf([("a", Int64(1))]))
+        @Expect(f.template("{{ToUpper \"abc\"}}|{{ToLower \"ABC\"}}"), "ABC|abc")
+        @Expect(f.template("{{ToInt \"42\"}}|{{ToInt \"bad\"}}|{{ToInt 3.9}}|{{ToInt true}}"), "42|0|3|0")
+        @Expect(f.template("{{ToInt (index (SliceUInt 7) 0)}}|{{ToInt (index (SliceF32 7.5) 0)}}", options: opts), "7|7")
+        @Expect(f.template("{{ToInt (Small \"int8\")}}|{{ToInt (Small \"int16\")}}|{{ToInt (Small \"int32\")}}|{{ToInt (Small \"int64\")}}", options: opts), "3|3|3|3")
+        @Expect(f.template("{{ToInt (Small \"uint8\")}}|{{ToInt (Small \"uint16\")}}|{{ToInt (Small \"uint32\")}}|{{ToInt (Small \"uint64\")}}", options: opts), "3|3|3|3")
+        @Expect(f.template("{{ToInt (Small \"float32\")}}|{{ToInt (Small \"float64\")}}", options: opts), "3|3")
+        @Expect(f.template("{{ToFloat \"55.55\"}}|{{ToFloat \"bad\"}}|{{ToFloat true}}|{{ToFloat 3}}"), "55.55|0|0|3")
+        @Expect(f.template("{{ToFloat (Small \"int8\")}}|{{ToFloat (Small \"int16\")}}|{{ToFloat (Small \"int32\")}}|{{ToFloat (Small \"int64\")}}", options: opts), "3|3|3|3")
+        @Expect(f.template("{{ToFloat (Small \"uint8\")}}|{{ToFloat (Small \"uint16\")}}|{{ToFloat (Small \"uint32\")}}|{{ToFloat (Small \"uint64\")}}", options: opts), "3|3|3|3")
+        @Expect(f.template("{{ToFloat (Small \"float32\")}}|{{ToFloat (Small \"float64\")}}", options: opts), "3.5|3.5")
+        @Expect(f.template("{{ToString 3.55}}|{{ToString true}}|{{ToString false}}|{{ToString nil}}"), "3.55|true|false|")
+        @Expect(f.template("{{ToString (SliceInt 1 2)}}|{{ToString (Small \"int8\")}}", options: opts), "[1,2]|3")
+        @Expect(f.template("{{ToDate \"2006-1-2\"}}|{{ToDate \"bad\"}}").size, 21)
+        @Expect(f.template("{{SliceAny \"hi\" 2 6.9}}"), "[hi 2 6.9]")
+        @Expect(f.template("{{SliceString \"a\" \"b\"}}"), "[a b]")
+        @Expect(f.template("{{SliceInt 1 2}}"), "[1 2]")
+        @Expect(f.template("{{SliceUInt 1 2}}"), "[1 2]")
+        @Expect(f.template("{{SliceF32 1.2 5.55}}"), "[1.2 5.55]")
+        @Expect(testTemplateCatch(f, "{{ToUpper 1}}").contains("expected string"), true)
+        @Expect(testTemplateCatch(f, "{{ToUpper}}").contains("wrong number of args"), true)
+        @Expect(testTemplateCatch(f, "{{ToDate 1}}").contains("expected string"), true)
+        @Expect(testTemplateCatch(f, "{{SliceString 1}}").contains("expected string"), true)
+        @Expect(testTemplateCatch(f, "{{SliceInt \"x\"}}").contains("expected int"), true)
+        @Expect(testTemplateCatch(f, "{{SliceUInt -1}}").contains("negative value"), true)
+        @Expect(testTemplateCatch(f, "{{SliceF32 \"x\"}}").contains("expected float"), true)
+        @Expect(testTemplateCatch(f, "{{IntRange 1}}").contains("wrong number of args"), true)
+        @Expect(testTemplateCatch(f, "{{ToFloat 1 2}}").contains("wrong number of args"), true)
+        @Expect(testTemplateCatch(f, "{{ToString}}").contains("wrong number of args"), true)
+        @Expect(f.template("{{SliceAny}}"), "[]")
+        @Expect(testTemplateCatchOpts(f, "{{ToUpper (Small \"int8\")}}", opts).contains("expected string"), true)
+    }
+
+    @TestCase
+    func testTemplateValuesAndTruthiness(): Unit {
+        let f = Faker(9307)
+        let opts = TemplateOptions(funcs: testDocumentFuncs())
+        @Expect(f.template("{{SliceAny 1.5 true nil}}"), "[1.5 true <no value>]")
+        @Expect(f.template("{{Float64List}}", options: opts), "[1.5 2.5]")
+        @Expect(f.template("{{Small \"other\"}}", options: opts), "7")
+        @Expect(f.template("{{BigUInt}}", options: opts), "9223372036854775808")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: 0)), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: 1)), "yes")
+        @Expect(f.template("{{if (Small \"int8\")}}yes{{end}}", options: opts), "yes")
+        @Expect(f.template("{{if (Small \"int16\")}}yes{{end}}", options: opts), "yes")
+        @Expect(f.template("{{if (Small \"int32\")}}yes{{end}}", options: opts), "yes")
+        @Expect(f.template("{{if (Small \"uint8\")}}yes{{end}}", options: opts), "yes")
+        @Expect(f.template("{{if (Small \"uint16\")}}yes{{end}}", options: opts), "yes")
+        @Expect(f.template("{{if (Small \"uint32\")}}yes{{end}}", options: opts), "yes")
+        @Expect(f.template("{{if (Small \"uint64\")}}yes{{end}}", options: opts), "yes")
+        @Expect(f.template("{{if (Small \"float32\")}}yes{{end}}", options: opts), "yes")
+        @Expect(f.template("{{if (Small \"float64\")}}yes{{end}}", options: opts), "yes")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: "")), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: "x")), "yes")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: Float32(0.0))), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: Float64(0.0))), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: testAnyMapOf([]))), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: Array<Int64>())), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: Int64(0))), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: Int32(0))), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: Int16(0))), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: Int8(0))), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: UInt64(0))), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: UInt32(0))), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: UInt16(0))), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: UInt8(0))), "no")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: true)), "yes")
+        @Expect(f.template("{{if .Data}}yes{{else}}no{{end}}", options: TemplateOptions(data: false)), "no")
+        @Expect(f.template("{{if (Float64List)}}yes{{end}}", options: opts), "yes")
+        @Expect(f.template("{{if nil}}yes{{else}}no{{end}}"), "no")
+    }
+
+    @TestCase
+    func testTemplateNumbersAndComparisons(): Unit {
+        let f = Faker(9308)
+        let opts = TemplateOptions(funcs: testDocumentFuncs())
+        @Expect(f.template("{{ge (Small \"int8\") -128}}|{{ge (Small \"int16\") -32768}}|{{ge (Small \"int32\") -1}}", options: opts), "true|true|true")
+        @Expect(f.template("{{ge (Small \"uint8\") 0}}|{{ge (Small \"uint16\") 0}}|{{ge (Small \"uint32\") 0}}", options: opts), "true|true|true")
+        @Expect(f.template("{{le (Small \"uint64\") 10}}|{{gt (Small \"uint64\") 1}}|{{lt (Small \"float32\") 10.0}}|{{le (Small \"float64\") 10.0}}", options: opts), "true|true|true|true")
+        @Expect(f.template("{{ge 2 2}}|{{le 2 2}}|{{eq 0 0}}", options: opts), "true|true|true")
+        @Expect(f.template("{{printf \"%d\" 1e2}}|{{printf \"%d\" 0x10}}|{{printf \"%d\" -0x10}}|{{printf \"%d\" -5}}"), "100|16|-16|-5")
+        @Expect(f.template("{{printf \"%f\" 2}}|{{printf \"%v\" (Small \"float32\")}}", options: opts), "2|3.5")
+    }
+
+    @TestCase
+    func testTemplateMarkdown(): Unit {
+        let f = Faker(9309)
+        let doc = f.markdown()
+        @Assert(doc.startsWith("\n\n\n\n\n\n\n\n\n\n\n# "))
+        @Assert(doc.contains("*Author: "))
+        @Assert(doc.contains("## Table of Contents\n- [Installation](#installation)\n- [Usage](#usage)\n- [License](#license)"))
+        @Assert(doc.endsWith("\n"))
+        @Assert(doc.split("\n").size >= 30)
+        let second = Faker(9309).markdown(options: MarkdownOptions())
+        @Expect(doc, second)
+        var goLang = false
+        var pythonLang = false
+        var jsLang = false
+        for (seed in 1u64..=120u64) {
+            let sample = Faker(seed).markdown()
+            if (sample.contains("go get ")) {
+                goLang = true
+            }
+            if (sample.contains("pip install ")) {
+                pythonLang = true
+            }
+            if (sample.contains("npm install ")) {
+                jsLang = true
+            }
+        }
+        @Assert(goLang && pythonLang && jsLang)
+        let viaTemplate = f.template("{{Markdown nil}}")
+        @Assert(viaTemplate.startsWith("\n\n\n\n\n\n\n\n\n\n\n# "))
+        let noArgs = f.template("{{Markdown}}")
+        @Assert(noArgs.contains("*Author: "))
+    }
+
+    @TestCase
+    func testTemplateLookupAndMetadata(): Unit {
+        let f = Faker(9310)
+        let info = testInfoOf(getFuncLookup("template"))
+        @Expect(info.category, "template")
+        @Expect(info.output, "string")
+        @Expect(info.contentType, "text/plain")
+        @Expect(info.params.size, 2)
+        @Expect(info.params[0].field, "template")
+        @Expect(info.params[1].field, "data")
+        let params = testOptionalTokenParams("template", "{{range IntRange 1 (ToInt .Data)}}{{FirstName}} {{LastName}}\\n{{end}}")
+        params.add("data", "5")
+        let rendered = testAnyAsString(callLookupGenerate(f, info, params))
+        @Expect(rendered.split("\n").size - 1, 5)
+        let noData = testOptionalTokenParams("template", "{{.Data}}")
+        @Expect(testAnyAsString(callLookupGenerate(f, info, noData)), "<no value>")
+        let dataParams = testOptionalTokenParams("template", "{{.Data}}")
+        dataParams.add("data", "plain")
+        @Expect(testAnyAsString(callLookupGenerate(f, info, dataParams)), "plain")
+        @Expect(testTemplateCatch(f, "").contains("empty"), true)
+        @Expect(testTemplateCatchOpts(f, "{{", TemplateOptions()).contains("unclosed action"), true)
+        var thrown = 0
+        try {
+            callLookupGenerate(f, info, newMapParams())
+        } catch (e: IllegalArgumentException) {
+            thrown++
+            @Expect(e.message, "could not find field: template")
+        }
+        try {
+            callLookupGenerate(f, info, testOptionalTokenParams("template", "{{"))
+        } catch (e: IllegalArgumentException) {
+            thrown++
+            @Assert(e.message.contains("unclosed action"))
+        }
+        @Expect(thrown, 2)
+        let mdInfo = testInfoOf(getFuncLookup("markdown"))
+        @Expect(mdInfo.category, "template")
+        @Expect(mdInfo.output, "string")
+        @Expect(mdInfo.params.size, 0)
+        let md = testAnyAsString(callLookupGenerate(f, mdInfo, newMapParams()))
+        @Assert(md.contains("*Author: "))
+    }
+
+    @TestCase
+    func testTemplateGetAny(): Unit {
+        let f = Faker(9313)
+        let info = Info(params: [Param(field: "v", paramType: "string")])
+        @Expect(testAnyAsInt(info.getAny(testOptionalTokenParams("v", "42"), "v")), 42)
+        @Expect(testAnyAsInt(info.getAny(testOptionalTokenParams("v", "-7"), "v")), -7)
+        @Expect(testAnyAsFloat(info.getAny(testOptionalTokenParams("v", "3.5"), "v")), 3.5)
+        @Expect(testAnyAsBool(info.getAny(testOptionalTokenParams("v", "true"), "v")), true)
+        @Expect(testAnyAsBool(info.getAny(testOptionalTokenParams("v", "TRUE"), "v")), true)
+        @Expect(testAnyAsBool(info.getAny(testOptionalTokenParams("v", "false"), "v")), false)
+        @Expect(testAnyAsBool(info.getAny(testOptionalTokenParams("v", "F"), "v")), false)
+        @Expect(testAnyAsBool("x"), false)
+        @Expect(testAnyAsString(info.getAny(testOptionalTokenParams("v", "plain"), "v")), "plain")
+        @Expect(testAnyAsString(info.getAny(testOptionalTokenParams("v", "\"hello\""), "v")), "hello")
+        let arr = testAnyAsAnyArray(info.getAny(testOptionalTokenParams("v", "[1,true,\"x\",null]"), "v"))
+        @Expect(arr.size, 4)
+        @Expect(testAnyAsFloat(arr[0]), 1.0)
+        @Expect(testAnyAsBool(arr[1]), true)
+        @Expect(testAnyAsString(arr[2]), "x")
+        @Expect(testIsUnit(arr[3]), true)
+        let map = testAnyAsMap(info.getAny(testOptionalTokenParams("v", "{\"a\":2}"), "v"))
+        @Expect(testAnyAsFloat(templateField(map, "a")), 2.0)
+        @Expect(testIsUnit(templateField(HashMap<String, Any>(), "a")), true)
+        @Expect(testIsUnit(info.getAny(testOptionalTokenParams("v", "null"), "v")), true)
+        var thrown = 0
+        try {
+            let _ = info.getAny(newMapParams(), "v")
+        } catch (e: IllegalArgumentException) {
+            thrown++
+        }
+        @Expect(thrown, 1)
+        @Expect(testIsUnit(jsonNodeToAny(JsonNull)), true)
+        @Expect(testAnyAsBool(jsonNodeToAny(JsonBool(true))), true)
+        @Expect(testAnyAsString(jsonNodeToAny(JsonString("s"))), "s")
+        @Expect(testAnyAsFloat(jsonNodeToAny(JsonNumber("1.5"))), 1.5)
+        @Expect(testAnyAsInt("x"), -1)
+        @Expect(testAnyAsFloat("x"), -1.0)
+        @Expect(testAnyAsAnyArray("x").size, 0)
+        @Expect(testIsUnit("x"), false)
+        @Expect(testTemplateCatch(f, "ok"), "")
+        @Expect(testTemplateCatchOpts(f, "ok", TemplateOptions()), "")
+        let listInfo = Info(params: [Param(field: "v", paramType: "[string]", defaultValue: "[]")])
+        @Expect(testTemplateCallCatch({=> let _ = listInfo.getAny(newMapParams(), "v")}).contains("could not find field"), true)
+    }
+
+    @TestCase
+    func testTemplateParamWrappers(): Unit {
+        let f = Faker(9311)
+        @Expect(f.template("{{Capitalize \"abc\"}}"), "Abc")
+        @Expect(f.template("{{Generate \"x\"}}"), "x")
+        @Expect(f.template("{{Bothify \"###\"}}").size, 3)
+        @Expect(f.template("{{Lexify \"??\"}}").size, 2)
+        @Expect(f.template("{{Numerify \"##\"}}").size, 2)
+        @Expect(f.template("{{Regex \"[a-c]\"}}").size, 1)
+        @Expect(f.template("{{ShuffleString \"abc\"}}").size, 3)
+        @Expect(f.template("{{LetterCase true}}").size, 1)
+        @Expect(f.template("{{LetterN 3}}").size, 3)
+        @Expect(f.template("{{DigitN 2}}").size, 2)
+        @Assert(f.template("{{LogLevel \"apache\"}}").size > 0)
+        @Expect(f.template("{{RandomString (SliceString \"only\")}}"), "only")
+        @Expect(f.template("{{RandomString 3}}").size, 3)
+        @Expect(f.template("{{RandomStringFrom (SliceString \"a\") 4}}"), "aaaa")
+        @Assert(f.template("{{URLSlug}}").size > 0)
+        @Assert(f.template("{{URLSlug 2}}").size > 0)
+        @Expect(f.template("{{DateRange (ToDate \"2006-01-02\") (ToDate \"2006-01-02\")}}"), "2006-01-02")
+        let price = templateToFloat(f.template("{{Price 1.0 2.0}}"))
+        @Assert(price >= 1.0 && price <= 2.0)
+        let num = templateToInt(f.template("{{Number 1 2}}"))
+        @Assert(num == 1 || num == 2)
+        let numOrMin = templateToInt(f.template("{{NumberOrMin 1 2}}"))
+        @Assert(numOrMin == 1 || numOrMin == 2)
+        let intN = templateToInt(f.template("{{IntN 5}}"))
+        @Assert(intN >= 0 && intN < 5)
+        let intBelow = templateToInt(f.template("{{Int64Below 5}}"))
+        @Assert(intBelow >= 0 && intBelow < 5)
+        let uintN = templateToInt(f.template("{{UintN 5}}"))
+        @Assert(uintN >= 0 && uintN < 5)
+        let uintRange = templateToInt(f.template("{{UintRange 1 5}}"))
+        @Assert(uintRange >= 1 && uintRange <= 5)
+        let f32 = templateToFloat(f.template("{{Float32Range 1.0 2.0}}"))
+        @Assert(f32 >= 1.0 && f32 <= 2.0)
+        let f64 = templateToFloat(f.template("{{Float64Range 1.0 2.0}}"))
+        @Assert(f64 >= 1.0 && f64 <= 2.0)
+        let below = templateToFloat(f.template("{{Float64Below 5.0}}"))
+        @Assert(below >= 0.0 && below < 5.0)
+        @Assert(f.template("{{HexUint 8}}").size > 0)
+        @Assert(f.template("{{Dice 3 (SliceInt 6)}}").startsWith("["))
+        @Assert(f.template("{{Dice 2 (SliceUInt 6)}}").startsWith("["))
+        let rint = templateToInt(f.template("{{RandomInt (SliceInt 1 2)}}"))
+        @Assert(rint == 1 || rint == 2)
+        let ruint = templateToInt(f.template("{{RandomUint (SliceUInt 1 2)}}"))
+        @Assert(ruint == 1 || ruint == 2)
+        @Assert(f.template("{{Teams (SliceString \"a\") (SliceString \"t\")}}").size > 0)
+        @Expect(f.template("{{Weighted (SliceAny \"only\") (SliceF32 1)}}"), "only")
+        @Expect(f.template("{{Password true true true true true 20}}").size, 20)
+        @Expect(f.template("{{Password false false false false false 5}}").size, 5)
+        @Assert(f.template("{{Paragraph}}").size > 0)
+        @Assert(f.template("{{Paragraph 1}}").size > 0)
+        @Assert(f.template("{{Paragraph 1 1}}").size > 0)
+        @Assert(f.template("{{Paragraph 1 1 2}}").size > 0)
+        @Assert(f.template("{{Sentence}}").size > 0)
+        @Assert(f.template("{{Sentence 3}}").size > 0)
+        @Assert(f.template("{{LoremIpsumSentence 3}}").size > 0)
+        @Assert(f.template("{{LoremIpsumParagraph 2 2 3 `\\n`}}").contains("\n"))
+        let lat = templateToFloat(f.template("{{LatitudeInRange 21 42}}"))
+        @Assert(lat >= 21.0 && lat <= 42.0)
+        let lon = templateToFloat(f.template("{{LongitudeInRange 21 42}}"))
+        @Assert(lon >= 21.0 && lon <= 42.0)
+        @Expect(f.template("{{ImageUrl}}").contains("/640/480"), true)
+        @Expect(f.template("{{ImageUrl 100}}").contains("/100/480"), true)
+        @Expect(f.template("{{ImageUrl 100 200}}").contains("/100/200"), true)
+        @Assert(f.template("{{CSV nil}}").size > 0)
+        @Assert(f.template("{{JSON}}").size > 0)
+        @Assert(f.template("{{XML nil}}").size > 0)
+        @Assert(f.template("{{FixedWidth}}").size > 0)
+        @Assert(f.template("{{Svg nil}}").size > 0)
+        @Assert(f.template("{{ProductISBN nil}}").size > 0)
+        @Assert(f.template("{{Markdown nil}}").size > 0)
+        @Assert(f.template("{{CreditCardNumber nil}}").size >= 13)
+        @Assert(f.template("{{CreditCardNumber}}").size >= 13)
+        @Expect(testTemplateCatch(f, "{{URLSlug 1 2}}").contains("wrong number of args"), true)
+        @Expect(testTemplateCatch(f, "{{Paragraph 1 1 1 1}}").contains("wrong number of args"), true)
+        @Expect(testTemplateCatch(f, "{{Sentence 1 2}}").contains("wrong number of args"), true)
+        @Expect(testTemplateCatch(f, "{{ImageUrl 1 2 3}}").contains("wrong number of args"), true)
+        @Expect(testTemplateCatch(f, "{{FixedWidth \"x\"}}").contains("want nil or no args"), true)
+        @Expect(testTemplateCatch(f, "{{CreditCardNumber nil nil}}").contains("want nil or no args"), true)
+        @Expect(testTemplateCatch(f, "{{FirstName 1}}").contains("wrong number of args"), true)
+        @Expect(testTemplateCatch(f, "{{NoSuchFunction}}").contains("not defined"), true)
+        @Expect(testTemplateCatch(f, "{{LetterCase \"x\"}}").contains("expected bool"), true)
+        @Expect(testTemplateCatch(f, "{{Dice 1 2}}").contains("expected array"), true)
+        @Expect(testTemplateCatch(f, "{{LetterN \"x\"}}").contains("expected int"), true)
+        @Expect(testTemplateCatch(f, "{{UintN \"x\"}}").contains("expected uint"), true)
+        @Expect(testTemplateCatch(f, "{{Price \"x\" 1.0}}").contains("expected float"), true)
+        @Expect(testTemplateCatch(f, "{{RandomStringFrom (SliceInt 1) 2}}").contains("expected string"), true)
+        @Expect(testTemplateCatch(f, "{{RandomUint (SliceString \"a\")}}").contains("expected uint"), true)
+    }
+
+    @TestCase
+    func testTemplateHelperInternals(): Unit {
+        @Expect(templateRequireInt(Int32(3), "t"), 3)
+        @Expect(templateRequireInt(Int16(3), "t"), 3)
+        @Expect(templateRequireInt(Int8(3), "t"), 3)
+        @Expect(templateRequireInt(UInt64(3), "t"), 3)
+        @Expect(templateRequireInt(UInt32(3), "t"), 3)
+        @Expect(templateRequireInt(UInt16(3), "t"), 3)
+        @Expect(templateRequireInt(UInt8(3), "t"), 3)
+        @Expect(testTemplateCallCatch({=> let _ = templateRequireInt(UInt64(Int64.Max) + 1u64, "t")}).contains("overflow"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateRequireInt("x", "t")}).contains("expected int"), true)
+        @Expect(templateRequireUInt(UInt64(3), "t"), 3u64)
+        @Expect(templateRequireUInt(UInt32(3), "t"), 3u64)
+        @Expect(templateRequireUInt(UInt16(3), "t"), 3u64)
+        @Expect(templateRequireUInt(UInt8(3), "t"), 3u64)
+        @Expect(templateRequireUInt(Int64(3), "t"), 3u64)
+        @Expect(templateRequireUInt(Int32(3), "t"), 3u64)
+        @Expect(testTemplateCallCatch({=> let _ = templateRequireUInt(Int64(-1), "t")}).contains("negative value"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateRequireUInt(Int32(-1), "t")}).contains("negative value"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateRequireUInt("x", "t")}).contains("expected uint"), true)
+        @Expect(templateRequireFloat(Float64(3.5), "t"), 3.5)
+        @Expect(templateRequireFloat(Float32(3.5), "t"), 3.5)
+        @Expect(templateRequireFloat(Int64(3), "t"), 3.0)
+        @Expect(templateRequireFloat(Int32(3), "t"), 3.0)
+        @Expect(templateRequireFloat(Int16(3), "t"), 3.0)
+        @Expect(templateRequireFloat(Int8(3), "t"), 3.0)
+        @Expect(templateRequireFloat(UInt64(3), "t"), 3.0)
+        @Expect(templateRequireFloat(UInt32(3), "t"), 3.0)
+        @Expect(templateRequireFloat(UInt16(3), "t"), 3.0)
+        @Expect(templateRequireFloat(UInt8(3), "t"), 3.0)
+        @Expect(testTemplateCallCatch({=> let _ = templateRequireFloat("x", "t")}).contains("expected float"), true)
+        @Expect(templateRequireBool(true, "t"), true)
+        @Expect(templateRequireBool(false, "t"), false)
+        @Expect(testTemplateCallCatch({=> let _ = templateRequireBool("x", "t")}).contains("expected bool"), true)
+        let arr: Array<String> = ["a", "b"]
+        @Expect(templateRequireArray(arr, "t").size, 2)
+        @Expect(testTemplateCallCatch({=> let _ = templateRequireArray(5, "t")}).contains("expected array"), true)
+        @Expect(templateRequireStringArray(arr, "t")[1], "b")
+        let ints: Array<Int64> = [1, 2]
+        @Expect(templateRequireIntArray(ints, "t")[1], 2)
+        let uints: Array<UInt64> = [1u64, 2u64]
+        @Expect(templateRequireUIntArray(uints, "t")[1], 2u64)
+        let floats: Array<Float64> = [1.5, 2.5]
+        @Expect(templateRequireFloatArray(floats, "t")[0], 1.5)
+        @Expect(testTemplateCallCatch({=> let _ = templateField("x", "y")}).contains("can't evaluate field"), true)
+        let scope = TemplateScope(parent: None)
+        @Expect(testTemplateCallCatch({=> let _ = templateLookupVar(scope, "$nope")}).contains("undefined variable"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateRequireInt(1, "t")}), "")
+        let fmtDash: Array<Any> = ["%-"]
+        let fmtFive: Array<Any> = ["%5"]
+        @Expect(templateFormatPrintf(fmtDash), "%-")
+        @Expect(templateFormatPrintf(fmtFive), "%5")
+    }
+
+    @TestCase
+    func testTemplateParserAndEngineEdges(): Unit {
+        let f = Faker(9312)
+        @Expect(f.template("a{{}}b"), "ab")
+        @Expect(f.template("{{ \"\\x6a\\x4A\\u00e9\\u00E9\" }}"), "jJ\u{e9}\u{e9}")
+        @Expect(f.template("{{ \"a\\nb\" }}"), "a\nb")
+        @Expect(f.template("{{\"a\" -}}  {{\"b\"}}"), "ab")
+        @Expect(f.template("{{\"a\"}}{{- \"b\"}}"), "ab")
+        @Expect(f.template("{{print FirstName}}").size > 0, true)
+        @Expect(f.template("{{printf \"%d\" 1e+2}}"), "100")
+        @Expect(f.template("{{print (print (1))}}"), "1")
+        let toks = templateTokenize("0x1fg")
+        @Expect(toks.size, 2)
+        @Expect(testTemplateCallCatch({=> let _ = templateTokenize("\"\\x")}).contains("invalid string escape"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateTokenize("\"\\x4\"")}).contains("invalid string escape"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateTokenize("\"\\q\"")}).contains("invalid string escape"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateTokenize("\"a\\")}).contains("unterminated quoted string"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateTokenize("\"abc")}).contains("unterminated quoted string"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateTokenize("0x")}).contains("invalid number"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateScanNumber("-".toRuneArray(), 0)}).contains("invalid number"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateTokenize("`abc")}).contains("unterminated raw string"), true)
+        @Expect(testTemplateCatch(f, "{{a:b}}").contains("unexpected character ':'"), true)
+        @Expect(testTemplateCatch(f, "{{#}}").contains("unexpected character"), true)
+        @Expect(testTemplateCatch(f, "{{`abc}}").contains("unterminated raw string"), true)
+        @Expect(testTemplateCatch(f, "{{/* abc }}").contains("unclosed comment"), true)
+        @Expect(testTemplateCatch(f, "{{1e+}}").contains("invalid number"), true)
+        @Expect(testTemplateCatch(f, "{{123abc}}").contains("invalid number"), true)
+        @Expect(testTemplateCatch(f, "{{(1}}").contains("unclosed left paren"), true)
+        @Expect(testTemplateCatch(f, "{{1 )}}").contains("unexpected token"), true)
+        @Expect(testTemplateCatch(f, "{{1 |}}").contains("missing value for command"), true)
+        @Expect(testTemplateCatch(f, "{{1 2}}").contains("can't give argument"), true)
+        @Expect(testTemplateCallCatch({=> let _ = TemplateExprParser(Array<TemplateToken>(), 0, 0).parseOperand()}).contains("missing operand"), true)
+        @Expect(testTemplateCatch(f, "{{999999999999999999999999999999}}").contains("invalid integer"), true)
+        let badFloatTokens = [TemplateToken(kind: TK_FLOAT, text: "bad")]
+        let badFloatParser = TemplateExprParser(badFloatTokens, 0, 1)
+        @Expect(testTemplateCallCatch({=> let _ = badFloatParser.parsePipeline()}).contains("invalid float"), true)
+        @Expect(testTemplateCatch(f, "{{)}}").contains("unexpected token"), true)
+        @Expect(testTemplateCatch(f, "{{$x :=}}").contains("missing pipeline"), true)
+        @Expect(testTemplateCatch(f, "{{if true}}x").contains("missing end"), true)
+        @Expect(testTemplateCatch(f, "{{end}}").contains("unexpected end"), true)
+        @Expect(testTemplateCatch(f, "{{else}}").contains("unexpected else"), true)
+        @Expect(testTemplateCatch(f, "{{define \"x\"}}{{end}}").contains("unsupported action"), true)
+        @Expect(testTemplateCatch(f, "{{if true}}a{{else x}}b{{end}}").contains("unexpected tokens after else"), true)
+        @Expect(testTemplateCatch(f, "{{if true}}a{{end x}}").contains("unexpected tokens after end"), true)
+        @Expect(testTemplateCatch(f, "{{with 1}}a{{else x}}b{{end}}").contains("unexpected tokens after else"), true)
+        @Expect(testTemplateCatch(f, "{{with 1}}a{{end x}}").contains("unexpected tokens after end"), true)
+        @Expect(testTemplateCatch(f, "{{range SliceInt 1 2}}a{{else x}}b{{end}}").contains("unexpected tokens after else"), true)
+        @Expect(testTemplateCatch(f, "{{range SliceInt 1 2}}a{{end x}}").contains("unexpected tokens after end"), true)
+        @Expect(testTemplateCatch(f, "{{\"x\" | .}}").contains("can't give argument to non-function"), true)
+        @Expect(testTemplateCatch(f, "{{$unknown}}").contains("undefined variable"), true)
+        let chunks = ArrayList<TemplateChunk>()
+        chunks.add(TemplateUnknownChunk())
+        let parser = TemplateParser(chunks: chunks)
+        @Expect(testTemplateCallCatch({=> let _ = parser.parseAll()}).contains("unknown chunk"), true)
+        let state = TemplateEvalState(faker: f, root: (), funcs: HashMap<String, TemplateFunc>())
+        let scope = TemplateScope(parent: None)
+        scope.define("$", ())
+        @Expect(testTemplateCallCatch({=> let _ = templateEvalExpr(TemplateUnknownExpr(), (), scope, state)}).contains("unknown expression"), true)
+        let stmts = ArrayList<TemplateStmt>()
+        stmts.add(TemplateUnknownStmt())
+        let sb = StringBuilder()
+        @Expect(testTemplateCallCatch({=> templateEvalStatements(stmts, (), scope, state, sb)}).contains("unknown statement"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateEvalCommand(TemplateCommand(), (), scope, state, None)}).contains("missing command"), true)
+        @Expect(testIsUnit(templateEvalPipeline(TemplatePipeline(commands: Array<TemplateCommand>()), (), scope, state)), true)
+        let call = TemplateCallExpr(name: "SliceInt", args: [TemplateLiteralExpr(value: Int64(1)), TemplateLiteralExpr(value: Int64(2))])
+        let callValue = templateEvalExpr(call, (), scope, state)
+        @Expect(templateToInt(templateIndexValue(callValue, Int64(1))), 2)
+    }
+
+}
