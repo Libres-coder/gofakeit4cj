@@ -1,6 +1,6 @@
 # gofakeit4cj
 
-GitCode：<https://gitcode.com/Libres/gofakeit4cj> ｜ AtomGit：<https://atomgit.com/Libres/gofakeit4cj> ｜ GitHub：<https://github.com/Libres-coder/gofakeit4cj>
+GitCode：<https://gitcode.com/Libres/gofakeit4cj>  ｜ GitHub：<https://github.com/Libres-coder/gofakeit4cj>
 
 [![CI](https://github.com/Libres-coder/gofakeit4cj/actions/workflows/ci.yml/badge.svg)](https://github.com/Libres-coder/gofakeit4cj/actions/workflows/ci.yml)
 [![release](https://img.shields.io/badge/release-v0.1.0-blue)](CHANGELOG.md)
