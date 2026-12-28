@@ -533,6 +533,12 @@ func valueToJsonNode(value: Any): JsonNode {
                 pairs.add((pair[0], valueToJsonNode(pair[1])))
             }
             jsonSortedObject(pairs)
+        case map: HashMap<String, Any> =>
+            let pairs = ArrayList<(String, JsonNode)>()
+            for (pair in map) {
+                pairs.add((pair[0], valueToJsonNode(pair[1])))
+            }
+            jsonSortedObject(pairs)
         case info: AddressInfo =>
             jsonObjectOf([
                 ("address", JsonString(info.address)),

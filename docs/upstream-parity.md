@@ -3,9 +3,9 @@
 > 本文件由 `scripts/gen_parity.py` 生成，用来如实记录 gofakeit4cj 相对上游 [brianvoe/gofakeit](https://github.com/brianvoe/gofakeit) 的覆盖情况。
 
 - 上游包级导出函数（不含测试文件）：**382** 个（另有同名 `*Faker` 方法镜像同一组能力）
-- gofakeit4cj 公开方法总数：**416** 个（含仓颉侧新增的便利方法）
+- gofakeit4cj 公开方法总数：**418** 个（含仓颉侧新增的便利方法）
 
-- **已对齐上游函数：372 / 382（97.4%）**；未转写 10 个
+- **已对齐上游函数：374 / 382（97.9%）**；未转写 8 个
 
 ## 总览（按上游源文件）
 
@@ -31,7 +31,7 @@
 | `finance.go` | 2 | 2 | 0 |
 | `food.go` | 8 | 8 | 0 |
 | `game.go` | 2 | 2 | 0 |
-| `generate.go` | 4 | 2 | 2 |
+| `generate.go` | 4 | 4 | 0 |
 | `hacker.go` | 6 | 6 | 0 |
 | `hipster.go` | 3 | 3 | 0 |
 | `html.go` | 2 | 2 | 0 |
@@ -150,9 +150,9 @@
 - 已对齐：`Gamertag`→`gamertag`、`Dice`→`dice`
 - 未转写：无 ✅
 
-### `generate.go` — 2/4
-- 已对齐：`Generate`→`generate`、`FixedWidth`→`fixedWidth`
-- 未转写：`Regex`、`Map`
+### `generate.go` — 4/4
+- 已对齐：`Generate`→`generate`、`FixedWidth`→`fixedWidth`、`Regex`→`regex`、`Map`→`map`
+- 未转写：无 ✅
 
 ### `hacker.go` — 6/6
 - 已对齐：`HackerPhrase`→`hackerPhrase`、`HackerAbbreviation`→`hackerAbbreviation`、`HackerAdjective`→`hackerAdjective`、`HackerNoun`→`hackerNoun`、`HackerVerb`→`hackerVerb`、`HackeringVerb`→`hackeringVerb`
@@ -324,12 +324,13 @@
 - 上游 `PastDate` / `FutureDate` 返回 Go `time.Time`（当前时间 ±1–12 小时，本地时区）；本库返回仓颉标准库 `std.time.DateTime`（`DateTime.now().addHours(∓number(1, 12))`），语义与取值范围一致。
 - 上游 `Svg` 的 `SVGOptions.Type` 因 `type` 是关键字改名为 `svgType`；宽度/高度/类型/颜色为 0 或空时按上游规则随机（宽度和高度 100–500，类型取上游 `html.svg` 词表，颜色取 niceColors）；传入未知类型时和上游一样不画形状，只保留背景矩形。
 - `BitcoinAddress`、`BitcoinPrivateKey`、`NanoAddress` 在上游只是按字符集随机拼字符串（Base58 与 Nano Base32），不涉及哈希或椭圆曲线；本库沿用相同的字符集、长度与前后缀规则。
-- `lookup` 注册表：`Info` / `Param` / `MapParams` / `Field` 用普通类承载，`Info.Generate` 对应 `generate: ?(Faker, ?MapParams, Info) -> Any`，上游通过 `error` 返回的失败在仓颉侧改为抛异常；`Param.Type` / `Param.Default` 改名为 `paramType` / `defaultValue`；`GetFuncLookup` 返回 `?Info`（内部 `fields` 条目仍优先返回，且不能被 `RemoveFuncLookup` 删除）；`GetRandomSimpleFunc` 过滤 `params` 为空的条目、先按键排序再抽取，注册表为空时抛 `IllegalStateException`；`AddFuncLookup` 与上游一样在 `contentType` 为空时补 `text/plain`。内置函数元数据由 `scripts/gen_lookup_builtin.py` 从上游 `AddFuncLookup` 定义解析生成到 `src/lookup_builtin.cj`，当前注册 357 条；`Info` 上的 `getField` / `getString` / `getStringArray` / `getBool` / `getInt` / `getUint` / `getFloat64` / `getFloat32` / `getIntArray` / `getUintArray` / `getFloat32Array` 对应上游 `Get*` 读取器，默认值解析、类型解析与错误文案与上游一致。`date`、`daterange`、`time`、`timerange`（仓颉侧日期格式化接口不同）、`regex`、`map`、`imagejpeg`、`imagepng`（函数未转写）、`template`、`markdown`、`email_text`（Go 模板未转写）和 `creditcardnumber`（缺少带 Types/Bins/Gaps 的选项对象）这 12 条 lookup 条目暂未注册生成回调。
+- `lookup` 注册表：`Info` / `Param` / `MapParams` / `Field` 用普通类承载，`Info.Generate` 对应 `generate: ?(Faker, ?MapParams, Info) -> Any`，上游通过 `error` 返回的失败在仓颉侧改为抛异常；`Param.Type` / `Param.Default` 改名为 `paramType` / `defaultValue`；`GetFuncLookup` 返回 `?Info`（内部 `fields` 条目仍优先返回，且不能被 `RemoveFuncLookup` 删除）；`GetRandomSimpleFunc` 过滤 `params` 为空的条目、先按键排序再抽取，注册表为空时抛 `IllegalStateException`；`AddFuncLookup` 与上游一样在 `contentType` 为空时补 `text/plain`。内置函数元数据由 `scripts/gen_lookup_builtin.py` 从上游 `AddFuncLookup` 定义解析生成到 `src/lookup_builtin.cj`，当前注册 359 条；`Info` 上的 `getField` / `getString` / `getStringArray` / `getBool` / `getInt` / `getUint` / `getFloat64` / `getFloat32` / `getIntArray` / `getUintArray` / `getFloat32Array` 对应上游 `Get*` 读取器，默认值解析、类型解析与错误文案与上游一致。`date`、`daterange`、`time`、`timerange`（仓颉侧日期格式化接口不同）、`imagejpeg`、`imagepng`（函数未转写）、`template`、`markdown`、`email_text`（Go 模板未转写）和 `creditcardnumber`（缺少带 Types/Bins/Gaps 的选项对象）这 10 条 lookup 条目暂未注册生成回调。
+- `Regex`：本库没有依赖 Go `regexp/syntax`，而是内嵌了一个按 RE2/Perl 语法子集写的递归下降解析器，再按上游 `generate.go` 的保留量（`regexReserve`）和长度上限（`len(regexStr)*100`）逐节点生成；支持字面量、字符类（含 POSIX 类、`\p{...}`、`\P{...}`、Unicode 属性与脚本名）、`.`、锚点、`\b`/`\B`、捕获/非捕获/命名分组、`* + ? {m,n}`（含非贪婪后缀）以及内联和分组作用域的 `i/m/s/U` 标志。非法或未支持的语法和上游一样返回 `Could not parse regex string`；`lookupRegex` 对 `str` 参数超过 500 字符抛出 `IllegalArgumentException`（文案与上游一致）。`\p{...}` 的 Unicode 类别/脚本在仓颉标准库没有直接查表接口，本库用代表性码位区间近似，因此生成结果保证落在对应类别里，但具体字符分布与上游不是逐字符一致。
+- `Map`：本库 `map()` 返回 `HashMap<String, Any>`（上游返回 `map[string]any`），键值生成顺序与类型分布照搬上游 `mapFunc`：数量 `number(3,10)`，值在 string/int/float/slice/map 里等概率选，字符串值再按 lorem/bs/job/name/address 分支生成，slice 为 3–10 个词，嵌套 map 只含一组键值；`json_value.cj` 支持把 `HashMap<String, Any>` 递归转成 JSON 对象，所以 map 结果可以直接放进 JSON/XML/SQL/CSV 字段和模板占位符。
 - `CSV` / `JSON` / `XML` / `SQL` / `FixedWidth`：上游通过 `error` 返回参数错误，本库改为抛 `IllegalArgumentException`；返回类型统一为 `String`（上游 `[]byte` 的输出在仓颉侧用 `String` 承载）；选项类为 `CSVOptions` / `JSONOptions` / `XMLOptions` / `SQLOptions` / `FixedWidthOptions`，传入 `None`（`SQL` 除外，须显式传 `SQLOptions`）时按上游规则生成随机选项；上游 `JSONOptions.Type` / `XMLOptions.Type` 因关键字改名为 `jsonType` / `xmlType`，`FixedWidth` 方法名为 `fixedWidth`。CSV 转义、JSON 四空格缩进与有序键、XML 元素转义与默认 `xml`/`record` 根名、SQL 单引号翻倍与时间加引号、FixedWidth 的 `max(字符数+5)` 列宽和行尾去空格都按上游实现；嵌套字段中 `[]byte` 输出（如 JSON 里放 JSON）按原始 JSON 嵌入并保留数字字面量，若内容不是合法 JSON 则按普通文本处理。
 
-## 尚未转写的 10 个函数（按类别）
+## 尚未转写的 8 个函数（按类别）
 
-- 文档/数据格式生成器：`Regex`、`Map`（需要 Go 风格模板/反射子系统）
 - Go `text/template` 文档：`Template`、`Markdown`、`EmailText`
 - 反射/宏：`Struct`、`Slice`（依赖字段反射/宏自动填充）
 - 图像编码：`Image`、`ImageJpeg`、`ImagePng`（需要先接入 PNG/JPEG 编码子系统）
@@ -338,4 +339,4 @@
 
 - 词表数据由 `scripts/parse_gofakeit_data.py` + `scripts/gen_cj_upstream.py` 从上游 `data/*.go` 自动生成至 `src/upstream_data.cj`、`src/upstream_pick.cj`；pick 测试由 `scripts/gen_pick_tests.py` 生成。
 - lookup 内置元数据由 `scripts/gen_lookup_builtin.py` 从上游 `AddFuncLookup` 定义生成至 `src/lookup_builtin.cj`；`scripts/gen_api_doc.py` 生成 `docs/api.md`。
-- 覆盖矩阵更新后方可宣称“全量转写”；当前状态：**372 / 382（97.4%）**，剩余 10 个集中在 Regex/Map、Go 模板引擎、反射填充和图像编码，都是要额外搭子系统的活。
+- 覆盖矩阵更新后方可宣称“全量转写”；当前状态：**374 / 382（97.9%）**，剩余 8 个集中在 Go 模板引擎、反射填充和图像编码，都是要额外搭子系统的活。

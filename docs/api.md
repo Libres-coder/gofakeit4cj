@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_api_doc.py` 自动生成，列出 `src/` 中全部 `public` 类型与函数签名。
 > 语义与上游 gofakeit 的逐函数对应关系见 [upstream-parity.md](upstream-parity.md)。
 
-- 公开类型：**24** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**434** 个
+- 公开类型：**24** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**436** 个
 
 
 ## address.cj — 地址
@@ -233,6 +233,15 @@
 
 </details>
 
+## map.cj — 随机 Map 生成
+
+<details open>
+<summary>map.cj 公开函数（1）</summary>
+
+- `map(): HashMap<String, Any>`
+
+</details>
+
 ## person.cj — 人物
 
 <details open>
@@ -267,6 +276,15 @@
 - `phoneFormatted(): String`
 - `tollFreePhone(): String`
 - `e164Phone(): String`
+
+</details>
+
+## regex.cj — RE2 子集正则解析与随机生成
+
+<details open>
+<summary>regex.cj 公开函数（1）</summary>
+
+- `regex(pattern: String): String`
 
 </details>
 

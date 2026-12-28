@@ -9,4 +9,6 @@ cjpm.lock
 cov_output/
 cov_report/
 jsoncov/
+*.gcno
+*.gcda
 cjlint_report.json

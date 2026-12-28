@@ -300,6 +300,15 @@ func lookupSVG(f: Faker, m: ?MapParams, info: Info): Any {
     return f.svg(options: opts)
 }
 
+/// @throws IllegalArgumentException when str is longer than 500 characters
+func lookupRegex(f: Faker, m: ?MapParams, info: Info): Any {
+    let pattern = info.getString(m, "str")
+    if (pattern.size > 500) {
+        throw IllegalArgumentException("string length is too large. limit to 500 characters")
+    }
+    return f.regex(pattern)
+}
+
 func lookupURLSlug(f: Faker, m: ?MapParams, info: Info): Any {
     var words = info.getInt(m, "words")
     if (words <= 0) {

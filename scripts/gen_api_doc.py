@@ -36,6 +36,8 @@ DOMAIN = {
     "xml.cj": "XML 生成器",
     "sql.cj": "SQL 生成器",
     "fixed_width.cj": "FixedWidth 表格生成器",
+    "regex.cj": "RE2 子集正则解析与随机生成",
+    "map.cj": "随机 Map 生成",
     "lookup.cj": "lookup 注册表与 Info/Param/MapParams/Field",
     "lookup_builtin.cj": "内置 lookup 元数据（生成脚本生成）",
     "lookup_getters.cj": "Info 参数读取器（Get* 对应）",

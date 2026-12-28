@@ -86,6 +86,8 @@ COMPLEX_GENERATORS = {
     "loremipsumsentence": "{f, m, i => lookupLoremIpsumSentence(f, m, i)}",
     "loremipsumparagraph": "{f, m, i => lookupLoremIpsumParagraph(f, m, i)}",
     "weighted": "{f, m, i => lookupWeighted(f, m, i)}",
+    "regex": "{f, m, i => lookupRegex(f, m, i)}",
+    "map": "{f, _m, _i => f.map()}",
 }
 
 os_simple_ours = set()

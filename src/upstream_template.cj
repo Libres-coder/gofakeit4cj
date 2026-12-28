@@ -170,10 +170,7 @@ extend Faker {
 
     /// Replaces `{token}` placeholders only (keeps `#` and `?` untouched).
     func generateFuncsOnly(dataVal: String): String {
-        let runes = ArrayList<Rune>()
-        for (c in dataVal.runes()) {
-            runes.add(c)
-        }
+        let runes = dataVal.toRuneArray()
         let sb = StringBuilder()
         var i = 0
         while (i < runes.size) {
@@ -182,19 +179,15 @@ extend Faker {
                 i++
                 continue
             }
-            var j = i + 1
-            while (j < runes.size && runes[j] != r'}') {
-                j++
+            let close = closingBraceAt(runes, i)
+            if (close < 0) {
+                sb.append(runesToString(runes, i, runes.size))
+                break
             }
-            if (j >= runes.size) {
-                sb.append(runes[i])
-                i++
-                continue
-            }
-            let inner = runesToString(runes, i + 1, j)
+            let inner = runesToString(runes, i + 1, close)
             var colon = -1
             var k = i + 1
-            while (k < j) {
+            while (k < close) {
                 if (runes[k] == r':') {
                     colon = k
                     break
@@ -205,31 +198,26 @@ extend Faker {
             var params = ""
             if (colon >= 0) {
                 name = runesToString(runes, i + 1, colon)
-                params = runesToString(runes, colon + 1, j)
+                params = runesToString(runes, colon + 1, close)
             }
             let resolved = match (tokenValue(name, params)) {
-                case Some(v) => v
-                case None => "{${inner}}"
+                case Some(value) => Some(value)
+                case None => resolveLookupToken(this, name, params)
             }
-            sb.append(resolved)
-            i = j + 1
+            match (resolved) {
+                case Some(value) => sb.append(value)
+                case None => sb.append("{${inner}}")
+            }
+            i = close + 1
         }
         return sb.toString()
     }
 
     /// Upstream `Generate`: replaces `#` with digits, `?` with letters and `{token}` with generated values.
     public func generate(dataVal: String): String {
-        let sb = StringBuilder()
-        for (c in dataVal.runes()) {
-            if (c == r'#') {
-                sb.append(Rune(UInt32(48) + UInt32(rng.nextInt64(10))))
-            } else if (c == r'?') {
-                sb.append(Rune(UInt32(97) + UInt32(rng.nextInt64(26))))
-            } else {
-                sb.append(c)
-            }
-        }
-        return generateFuncsOnly(sb.toString())
+        let replaced = replaceWithNumbersAndLetters(this, dataVal)
+        let restored = restoreRegexParams(replaced, dataVal)
+        return generateFuncsOnly(restored)
     }
 
     // ------------------------------------------------------------------
@@ -639,10 +627,117 @@ extend Faker {
 }
 
 /// Builds a string from rune array slice [from, to).
-func runesToString(runes: ArrayList<Rune>, from: Int64, to: Int64): String {
+func runesToString(runes: Array<Rune>, from: Int64, to: Int64): String {
     let sb = StringBuilder()
     for (i in from..to) {
         sb.append(runes[i])
     }
     return sb.toString()
+}
+
+/// Returns the index of the brace matching the `{` at [start], or -1.
+func closingBraceAt(runes: Array<Rune>, start: Int64): Int64 {
+    var depth = 0
+    for (i in start..runes.size) {
+        if (runes[i] == r'{') {
+            depth++
+        } else if (runes[i] == r'}') {
+            depth--
+            if (depth == 0) {
+                return i
+            }
+        }
+    }
+    return -1
+}
+
+func matchesRunePrefix(runes: Array<Rune>, at: Int64, prefix: Array<Rune>): Bool {
+    if (at + prefix.size > runes.size) {
+        return false
+    }
+    for (i in 0..prefix.size) {
+        if (runes[at + i] != prefix[i]) {
+            return false
+        }
+    }
+    return true
+}
+
+func replaceWithNumbersAndLetters(f: Faker, dataVal: String): String {
+    let sb = StringBuilder()
+    for (c in dataVal.runes()) {
+        if (c == r'#') {
+            sb.append(Rune(UInt32(48) + UInt32(f.nextIndex(10))))
+        } else if (c == r'?') {
+            sb.append(Rune(UInt32(97) + UInt32(f.nextIndex(26))))
+        } else {
+            sb.append(c)
+        }
+    }
+    return sb.toString()
+}
+
+/// Puts back `#` and `?` inside `{regex:...}` placeholders; they are part of the pattern.
+func restoreRegexParams(replaced: String, original: String): String {
+    if (replaced == original || !original.contains("{regex:")) {
+        return replaced
+    }
+    let repl = replaced.toRuneArray()
+    let orig = original.toRuneArray()
+    if (repl.size != orig.size) {
+        return replaced
+    }
+    let sb = StringBuilder()
+    let prefix = "{regex:".toRuneArray()
+    var last = 0
+    var i = 0
+    while (i < orig.size) {
+        if (matchesRunePrefix(orig, i, prefix)) {
+            let end = closingBraceAt(orig, i)
+            if (end < 0) {
+                break
+            }
+            for (k in last..i) {
+                sb.append(repl[k])
+            }
+            for (k in i..=end) {
+                sb.append(orig[k])
+            }
+            last = end + 1
+            i = end + 1
+        } else {
+            i++
+        }
+    }
+    for (k in last..repl.size) {
+        sb.append(repl[k])
+    }
+    return sb.toString()
+}
+
+func resolveLookupToken(f: Faker, name: String, params: String): Option<String> {
+    let info = match (getFuncLookup(name)) {
+        case Some(value) => value
+        case None => return None
+    }
+    var mapParams: ?MapParams = None
+    if (info.params.size > 0 && params != "") {
+        let values = newMapParams()
+        if (info.params.size == 1 && info.params[0].paramType == "string") {
+            values.add(info.params[0].field, params)
+        } else {
+            let parts = params.split(",")
+            let count = if (parts.size < info.params.size) { parts.size } else { info.params.size }
+            for (i in 0..count) {
+                values.add(info.params[i].field, parts[i])
+            }
+        }
+        mapParams = Some(values)
+    }
+    match (info.generate) {
+        case Some(generator) =>
+            let value = generator(f, mapParams, info)
+            return Some(anyToPlainString(value))
+        case None => return None
+    }
 }
