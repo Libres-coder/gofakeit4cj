@@ -25,9 +25,12 @@ Faker (faker.cj)
 ├── svg_options.cj         SVGOptions
 ├── format_options.cj      CSV/JSON/XML/SQL/FixedWidth 的选项类
 ├── lookup.cj              lookup 注册表与 Info/Param/MapParams/Field
-├── lookup_builtin.cj      脚本生成的 364 条内置 lookup 元数据
+├── lookup_builtin.cj      脚本生成的 369 条内置 lookup 元数据
 ├── lookup_getters.cj      Info 的 Get* 参数读取器
 ├── lookup_generators.cj   复杂内置 lookup 的 Generate 回调
+├── lookup_datetime_layout.cj  Java 时间模式转换与 Go time layout 格式化/解析
+├── credit_card_options.cj CreditCardOptions
+├── credit_card_data.cj    上游信用卡前缀/分组/长度数据与 Luhn 校验
 ├── json_value.cj          内部 JSON 解析/序列化与任意值到 JSON 的转换
 ├── format_common.cj       格式生成器共用的字段 JSON 解析与 lookup 调用
 ├── csv.cj / json.cj / xml.cj / sql.cj / fixed_width.cj   五个格式生成器
@@ -131,10 +134,11 @@ gofakeit_data.json
 - 注册表本身是一个包级的 `HashMap<String, Info>`，第一次查询时才惰性加载内置元数据（`ensureLookupReady`）。`addFuncLookup` 在 `contentType` 为空时补 `text/plain`；`getFuncLookup` 先看内部固定的 `fields` 条目，再查注册表，查不到返回 `None`；`removeFuncLookup` 只删注册表里的条目，动不了 `fields`。
 - `getRandomSimpleFunc` 只挑 `params` 为空的条目：先把名字排序，再用传入 `Faker` 的 `nextIndex` 选一个，保证同种子结果一致；注册表为空时抛 `IllegalStateException`，和上游空切片越界相比行为更明确。
 - 内部 `fields` 条目对应上游 `internalFuncLookups`：随机选一个简单函数名，返回 `Field(name, function)`，生成器构造随机列时会用到。
-- `scripts/gen_lookup_builtin.py` 解析上游每个 `AddFuncLookup` 的 Info 字段、参数表和 `Generate` 函数体，生成 `src/lookup_builtin.cj`：364 条条目按每 40 条拆成一个注册函数，避免单个函数过长；`Generate` 是 `return fn(f), nil` 的简单条目直接映射到本库的 `Faker` 方法，带参数或带校验的 41 个复杂条目中 38 个走 `lookup_generators.cj` 里的回调（含 `imagejpeg`/`imagepng`），`map`、`markdown`、`email_text` 由生成脚本写成内联 lambda，分别调用 `f.map()`、`f.markdown()` 和 `f.emailText()`；长字符串或像 URL/邮箱的内容拆成两段拼接，绕开 cjlint 对敏感字面量的误报，生成的代码本身不靠 lint 豁免。
+- `scripts/gen_lookup_builtin.py` 解析上游每个 `AddFuncLookup` 的 Info 字段、参数表和 `Generate` 函数体，生成 `src/lookup_builtin.cj`：369 条条目按每 40 条拆成一个注册函数，避免单个函数过长；`Generate` 是 `return fn(f), nil` 的简单条目直接映射到本库的 `Faker` 方法，带参数或带校验的 46 个复杂条目中 43 个走 `lookup_generators.cj` 里的回调（含 `imagejpeg`/`imagepng`、`date`/`daterange`/`time`/`timerange`、`creditcardnumber`），`map`、`markdown`、`email_text` 由生成脚本写成内联 lambda，分别调用 `f.map()`、`f.markdown()` 和 `f.emailText()`；长字符串或像 URL/邮箱的内容拆成两段拼接，绕开 cjlint 对敏感字面量的误报，生成的代码本身不靠 lint 豁免。
 - `lookup_getters.cj` 在 `Info` 上补了 `getField`、`getString`、`getStringArray`、`getAny`、`getBool`、`getInt`、`getUint`、`getFloat64`、`getFloat32`、`getIntArray`、`getUintArray`、`getFloat32Array`，对应上游 `Get*` 系列：支持 `MapParams` 覆盖、默认值（含 `[a,b]` 列表和 `[]` 空列表）、类型解析和原始错误文案。上游 `Get*` 在拿不到 `value[0]` 时会越界 panic，这边统一抛 `IllegalArgumentException`。
 - 像 `password`、`number`、`intrange`、`uintrange`、`float32range`、`float64range`、`dice`、`urlslug`、`generate`、`regex`、`template`、`svg`、`teams`、`loremipsumsentence`、`loremipsumparagraph`、`weighted` 这些带参数的条目，`Generate` 在 `lookup_generators.cj` 里按上游逻辑读数、校验、拼错误文案，再调用公开的 `Faker` 方法；`password` 的字符分组权重、保证槽位、洗牌和首尾去空格都照上游 `auth.go` 重写了一遍。
-- 还有 5 条上游 lookup 条目暂时没有生成回调：`date`、`daterange`、`time`、`timerange` 是仓颉侧日期格式化接口和 Go 的 layout 字符串对不上，`creditcardnumber` 则是因为本库的 `creditCardNumber()` 还没有上游那种带 `Types`/`Bins`/`Gaps` 的选项对象。这些条目不会出现在注册表里，避免出现“查得到但调不了”的半成品。
+- 日期/时间 lookup 共用 `lookup_datetime_layout.cj`：`javaDateTimeFormatToGolangFormat` 按上游 `datetime.go` 的逐词规则把 Java 时间模式转成 Go layout（带引号字面量、`` 转义、`zz:zz`/`zzzz` 时区和 `HHmmsszz:zz` 这类紧凑写法），格式化与解析支持 Go layout 的常用 token（年月日、星期、12/24 小时、AM/PM、年内日、小数秒和全部时区偏移形式）。`date` 依次调用 `year`/`month`/`day`/`hour`/`minute`/`second`/`nanosecond` 生成时间，再按 `ANSIC`、`UnixDate`、`RubyDate`、`RFC822`、`RFC822Z`、`RFC850`、`RFC1123`、`RFC1123Z`、`RFC3339`、`RFC3339Nano` 或自定义 layout 格式化；`daterange` 用 layout 解析起止日期，在 1678–2261 纳秒窗口内按 UnixNano 闭区间抽取，窗口外退回秒/纳秒分段（与上游 `dateRange` 一致），格式不对时抛 `IllegalArgumentException`；`time` 用 `hour`/`minute`/`second`/`nanosecond` 构造 2000-01-01 UTC 时间并按 Java 模式输出；`timerange` 解析失败时用上游默认的 `00:00:00` 与 `23:59:59.999999999`，纯时钟布局解析出的年份 0 由 `layoutClockOnSafeDay` 移到 2000-01-01，再在纳秒区间内抽取。
+- `creditcardnumber` 使用 `CreditCardOptions(types:, bins:, gaps:)` 和 `creditCardNumber(options:)` 重载：从 `credit_card_data.cj` 的 12 条上游卡组织数据（`visa`、`mastercard`、`american-express`、`diners-club`、`discover`、`jcb`、`unionpay`、`maestro`、`elo`、`mir`、`hiper`、`hipercard`）中挑长度、前缀和分组位置，先按 BIN 或前缀补足位数并 `numerify`，再递增到 Luhn 合法（若递增跨过 BIN 则回到首个候选向下找合法值），最后按 `gaps` 插入空格。无参 `creditCardNumber()` 保留为原来的 16 位便捷方法，`creditCard()` 和示例继续调用它。
 
 ## 9. 数据格式生成器
 
@@ -201,6 +205,5 @@ Template 和 Markdown 共用一套按 Go `text/template` 子集写的解析器/�
 ## 15. 还没做的
 
 - 上游 382 个包级函数已全部对齐；`Struct`/`Slice` 在仓颉侧用 `@FakeFill` 宏方案实现，和 Go 反射版有第 13 节列出的限制。
-- lookup 注册表里还有 5 条上游条目没有生成回调（`date`、`daterange`、`time`、`timerange`、`creditcardnumber`），清单和原因在第 8 节；等日期格式化和 `creditCardNumber` 选项对象补齐后再接上。
 - 词表跟着上游快照 `a3469f4`（2026-12-27）走，上游更新后要重跑生成脚本。
 - 没有 CLI、HTTP Server，也还没发布到仓颉中心仓。

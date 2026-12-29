@@ -93,6 +93,11 @@ COMPLEX_GENERATORS = {
     "email_text": "{f, _m, _i => f.emailText()}",
     "imagejpeg": "{f, m, i => lookupImageJpeg(f, m, i)}",
     "imagepng": "{f, m, i => lookupImagePng(f, m, i)}",
+    "date": "{f, m, i => lookupDate(f, m, i)}",
+    "daterange": "{f, m, i => lookupDateRange(f, m, i)}",
+    "time": "{f, m, i => lookupTime(f, m, i)}",
+    "timerange": "{f, m, i => lookupTimeRange(f, m, i)}",
+    "creditcardnumber": "{f, m, i => lookupCreditCardNumber(f, m, i)}",
 }
 
 os_simple_ours = set()

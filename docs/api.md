@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_api_doc.py` 自动生成，列出 `src/` 中全部 `public` 类型与函数签名。
 > 语义与上游 gofakeit 的逐函数对应关系见 [upstream-parity.md](upstream-parity.md)。
 
-- 公开类型：**32** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**495** 个
+- 公开类型：**33** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**497** 个
 
 
 ## address.cj — 地址
@@ -54,6 +54,17 @@
 - `hexColor(): String`
 - `rgbColor(): Array<Int64>`
 - `rgbColorString(): String`
+
+</details>
+
+## credit_card_options.cj — credit_card_options.cj
+
+类型：`class CreditCardOptions`
+
+<details open>
+<summary>credit_card_options.cj 公开函数（1）</summary>
+
+- `init(types!: Array<String> = Array<String>(), bins!: Array<String> = Array<String>(), gaps!: Bool = false)`
 
 </details>
 
@@ -122,12 +133,13 @@
 ## finance.cj — 金融（货币、信用卡、条形码）
 
 <details open>
-<summary>finance.cj 公开函数（7）</summary>
+<summary>finance.cj 公开函数（8）</summary>
 
 - `currencyShort(): String`
 - `currencyLong(): String`
 - `creditCardType(): String`
 - `creditCardNumber(): String`
+- `creditCardNumber(options: CreditCardOptions): String`
 - `creditCardCvv(): String`
 - `creditCardExp(): String`
 - `barcode(): String`

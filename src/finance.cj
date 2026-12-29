@@ -1,5 +1,7 @@
 package gofakeit4cj
 
+import std.convert.Parsable
+
 extend Faker {
     /// Returns a random ISO 4217 currency code, e.g. "CNY".
     public func currencyShort(): String {
@@ -38,6 +40,66 @@ extend Faker {
             sb.append(digits[i].toString())
         }
         return sb.toString()
+    }
+
+    /// Returns a random Luhn-valid credit card number using [options].
+    ///
+    /// With no types selected all networks from `D_CREDIT_CARD_TYPES` are used.
+    /// [CreditCardOptions.bins] overrides the generated prefix and
+    /// [CreditCardOptions.gaps] inserts spaces at the network's group boundaries.
+    public func creditCardNumber(options: CreditCardOptions): String {
+        var types = options.types
+        if (types.size == 0) {
+            types = D_CREDIT_CARD_TYPES
+        }
+        let table = creditCardSpecTable()
+        var ccType = randomString(types)
+        if (!table.contains(ccType)) {
+            ccType = randomString(D_CREDIT_CARD_TYPES)
+        }
+        let cardInfo = table[ccType]
+        let length = Int64(randomUint(cardInfo.lengths))
+        var digits = ""
+        if (options.bins.size >= 1) {
+            digits = randomString(options.bins)
+        } else {
+            digits = randomUint(cardInfo.patterns).toString()
+        }
+        let prefixLen = digits.size
+        let diff = length - digits.size
+        if (diff > 0) {
+            let sb = StringBuilder(length)
+            sb.append(digits)
+            for (_ in 0..diff) {
+                sb.append("#")
+            }
+            digits = sb.toString()
+        } else if (diff < 0) {
+            digits = digits[0..length]
+        }
+        digits = numerify(digits)
+        let targetLen = digits.size
+        let first = UInt64.parse(digits)
+        var value = first
+        while (!creditCardLuhnValid(creditCardFormatValue(value, targetLen))) {
+            value = value + 1u64
+        }
+        if (diff > 0 && !creditCardFormatValue(value, targetLen).startsWith(digits[0..prefixLen])) {
+            value = first
+            while (!creditCardLuhnValid(creditCardFormatValue(value, targetLen))) {
+                value = value - 1u64
+            }
+        }
+        var numStr = creditCardFormatValue(value, targetLen)
+        if (options.gaps) {
+            for (i in 0..cardInfo.gaps.size) {
+                let spotIdx = Int64(cardInfo.gaps[i]) + i
+                if (spotIdx < numStr.size) {
+                    numStr = numStr[0..spotIdx] + " " + numStr[spotIdx..numStr.size]
+                }
+            }
+        }
+        return numStr
     }
 
     /// Returns a random 3-digit credit card CVV.

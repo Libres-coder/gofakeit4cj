@@ -499,3 +499,70 @@ func lookupImagePng(f: Faker, m: ?MapParams, info: Info): Any {
     }
     return f.imagePng(width, height)
 }
+
+func lookupDate(f: Faker, m: ?MapParams, info: Info): Any {
+    let format = info.getString(m, "format")
+    let layout = dateLookupGoLayout(format)
+    let dt = LayoutDateTime(year: f.year(), month: f.month(), day: f.day(), hour: f.hour(), minute: f.minute(), second: f.second(), nano: f.nanosecond())
+    return layoutFormatDateTime(dt, layout)
+}
+
+/// @throws IllegalArgumentException when startdate or enddate does not match format
+func lookupDateRange(f: Faker, m: ?MapParams, info: Info): Any {
+    let format = info.getString(m, "format")
+    let layout = javaDateTimeFormatToGolangFormat(format)
+    let startText = info.getString(m, "startdate")
+    let start = match (layoutParseLayout(layout, startText)) {
+        case Some(value) => value
+        case None => throw IllegalArgumentException("parsing time \"${startText}\" as \"${layout}\": cannot parse date")
+    }
+    let endText = info.getString(m, "enddate")
+    let end = match (layoutParseLayout(layout, endText)) {
+        case Some(value) => value
+        case None => throw IllegalArgumentException("parsing time \"${endText}\" as \"${layout}\": cannot parse date")
+    }
+    let picked = layoutRandomDateTimeBetween(f, start, end)
+    return layoutFormatDateTime(picked, layout)
+}
+
+func lookupTime(f: Faker, m: ?MapParams, info: Info): Any {
+    let format = info.getString(m, "format")
+    let layout = javaDateTimeFormatToGolangFormat(format)
+    let dt = LayoutDateTime(year: 2000, month: 1, day: 1, hour: f.hour(), minute: f.minute(), second: f.second(), nano: f.nanosecond())
+    return layoutFormatDateTime(dt, layout)
+}
+
+func lookupTimeRange(f: Faker, m: ?MapParams, info: Info): Any {
+    let format = info.getString(m, "format")
+    let layout = javaDateTimeFormatToGolangFormat(format)
+    let startText = info.getString(m, "starttime")
+    let startRaw = match (layoutParseLayout(layout, startText)) {
+        case Some(value) => value
+        case None => LayoutDateTime(year: 2000, month: 1, day: 1, hour: 0, minute: 0, second: 0, nano: 0)
+    }
+    let endText = info.getString(m, "endtime")
+    let endRaw = match (layoutParseLayout(layout, endText)) {
+        case Some(value) => value
+        case None => LayoutDateTime(year: 2000, month: 1, day: 1, hour: 23, minute: 59, second: 59, nano: 999999999)
+    }
+    let start = layoutClockOnSafeDay(startRaw)
+    let end = layoutClockOnSafeDay(endRaw)
+    let picked = layoutDateTimeFromUnixNano(layoutRandomInt64(f, layoutDateTimeUnixNano(start), layoutDateTimeUnixNano(end)))
+    return layoutFormatDateTime(picked, layout)
+}
+
+func lookupCreditCardNumber(f: Faker, m: ?MapParams, info: Info): Any {
+    let types = info.getStringArray(m, "types")
+    var selectedTypes = types
+    if (types.size == 1 && types[0] == "all") {
+        selectedTypes = Array<String>()
+    }
+    var bins = Array<String>()
+    try {
+        bins = info.getStringArray(m, "bins")
+    } catch (e: IllegalArgumentException) {
+        bins = Array<String>()
+    }
+    let gaps = info.getBool(m, "gaps")
+    return f.creditCardNumber(CreditCardOptions(types: selectedTypes, bins: bins, gaps: gaps))
+}

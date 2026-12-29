@@ -24,8 +24,8 @@ gofakeit4cj 用于生成单元测试、演示数据和数据库种子数据所�
 ## 功能概览
 
 - **上游函数对齐**：382 / 382 个上游包级函数已实现，逐项说明见 [docs/upstream-parity.md](docs/upstream-parity.md)。
-- **公开 API**：454 个公开函数/方法、495 个公开签名、32 个公开类型，完整索引见 [docs/api.md](docs/api.md)。
-- **lookup 注册表**：支持内置函数元数据的注册、查询和随机选择；已注册 364 条上游条目，其中 41 条带参数校验或生成回调；另有 5 条暂未注册，原因见 [docs/design.md](docs/design.md) 第 8 节。
+- **公开 API**：454 个公开函数/方法、497 个公开签名、33 个公开类型，完整索引见 [docs/api.md](docs/api.md)。
+- **lookup 注册表**：支持内置函数元数据的注册、查询和随机选择；上游 369 条内置条目已全部注册，其中 46 条带参数校验或生成回调（43 个回调函数加 3 个内联 lambda），含 `date`、`daterange`、`time`、`timerange` 和 `creditcardnumber`。
 - **数据格式生成器**：`csv`、`json`、`xml`、`sql`、`fixedWidth`，支持 `Field` 字段列表、`autoincrement`、嵌套 JSON 字段、随机选项、缩进、分隔符和表头配置。
 - **正则与 Map**：`regex(pattern)` 按 RE2/Perl 子集语法生成匹配字符串，非法模式返回 `"Could not parse regex string"`；`map()` 生成 `HashMap<String, Any>`。
 - **文档模板**：`template(text, options:)` 实现 Go `text/template` 子集，`markdown()` 和 `emailText()` 分别渲染上游 `templateMarkdown`、`templateEmail`；另有 366 个零参 Faker 模板入口及常用带参数入口。
@@ -215,7 +215,7 @@ main() {
 
 ## 与上游 gofakeit 的对应关系
 
-公开接口以 `Faker` 方法为主，`import gofakeit4cj.*` 后直接使用。逐函数映射、命名差异和未注册项见 [docs/upstream-parity.md](docs/upstream-parity.md)，完整签名见 [docs/api.md](docs/api.md)。
+公开接口以 `Faker` 方法为主，`import gofakeit4cj.*` 后直接使用。逐函数映射和命名差异见 [docs/upstream-parity.md](docs/upstream-parity.md)，完整签名见 [docs/api.md](docs/api.md)。
 
 | 类别 | 常用方法与类型 |
 |---|---|
@@ -224,7 +224,7 @@ main() {
 | 人物 / 地址 / 互联网 | `name()`、`job()`、`address()`、`email()`、`url()`、`ipv4Address()`、`userAgent()`、`password(length:)` |
 | 日期时间 | `date()`、`dateRange(start, end)`、`dateTime()`、`unixTime()`、`timeZoneOffset()`、`pastDate()`、`futureDate()` |
 | 文本 / 颜色 / 电话 | `sentence(wordCount:)`、`paragraph(...)`、`quoteText()`、`hexColor()`、`rgbColorString()`、`phoneFormatted()`、`e164Phone()` |
-| 金融 / 商业 | `creditCardNumber()`、`creditCardCvv()`、`currencyShort()`、`company()`、`productName()`、`productPrice()` |
+| 金融 / 商业 | `creditCardNumber()`、`creditCardNumber(options: CreditCardOptions)`、`creditCardCvv()`、`currencyShort()`、`company()`、`productName()`、`productPrice()` |
 | 模板与生成器 | `generate(template)`、`emoji()`、`errorObject()`、`hackerPhrase()`、`productDescription()`、`weighted<T>(options, weights)` |
 | 正则 / Map | `regex(pattern)`、`map()` |
 | 文档模板 | `template(text, options:)`、`markdown(options:)`、`emailText(options:)` |
@@ -246,7 +246,9 @@ main() {
 - `Regex` 使用自写的 RE2/Perl 子集解析器；非法模式返回 `"Could not parse regex string"`。`\p{...}` Unicode 类从保证匹配的示例字符集生成，覆盖常见类别和文字，不枚举全部 Unicode 区段。
 - `Map` 上游返回 `map[string]any`，这里返回 `HashMap<String, Any>`，值类型为 `String`、`Int64`、`Float32`、`Array<String>` 或单键嵌套 `HashMap<String, Any>`。
 - `Template` 使用自写的 Go `text/template` 子集求值器。`TemplateOptions.funcs` 的类型为 `HashMap<String, (Array<Any>) -> Any>`（`TemplateFunc`），`data` 为 `Any`；暂不支持 `define`、`template`、`block`、`slice` 及 `html`、`js`、`urlquery`；`ToUpper`/`ToLower` 只处理 ASCII 字母；`ToDate` 返回 `YYYY-MM-DD` 字符串（非法输入返回本地当天日期），而非 Go `time.Time`。`MarkdownOptions`、`EmailOptions` 与上游一致为空类；`markdown()`、`emailText()` 内嵌上游模板原文。
+- `Date`、`DateRange` 上游返回 Go `time.Time`；本库的 `date()` 和 `dateRange(start, end)` 使用 `YYYY-MM-DD` 字符串。`date` 和 `daterange` 两条 lookup 按上游参数格式输出字符串，支持 Go time layout 和 Java 时间模式（如 `yyyy-MM-dd`、`hh:mm a`、`ZZ`）。
 - `PastDate`、`FutureDate` 上游返回 Go `time.Time`，这里返回 `std.time.DateTime`，时间范围为当前本地时间往前或往后 1–12 小时。
+- `CreditCardNumber` 上游接受 `*CreditCardOptions`；本库提供 `creditCardNumber(options: CreditCardOptions)` 实现 `Types`/`Bins`/`Gaps`（字段名 `types`/`bins`/`gaps`），并保留无参 `creditCardNumber()` 作为 16 位 Luhn 便捷方法（`creditCard()` 和示例使用该便捷方法）。`creditcardnumber` lookup 使用带选项的实现。
 - `Image` 返回 `RGBAImage`，而非 Go `*image.RGBA`；`imageJpeg`、`imagePng` 返回 `Array<Byte>`。JPEG 在固定像素下与 Go 输出逐字节一致；PNG 解码像素一致，压缩字节流与 Go 不同。负尺寸、超大尺寸、65536 像素边长上限和零尺寸回退行为与上游一致。
 - `Struct`、`Slice` 使用 `@FakeFill` 派生宏和 `@FakeField`、`@FakeSize` 注解代替 Go 结构标签：目标必须为类且字段为 `public var`，嵌套类需要公开无参构造函数，不支持泛型类、`encoding/json.RawMessage`、`json.Number` 和时间字段的 `format` 标签。`structFill` 返回填充后的对象，`sliceFill` 返回新数组，出错时抛出 `IllegalArgumentException`。
 - `ShuffleAnySlice(v any)` 在上游基于反射；这里提供泛型 `shuffleAnySlice<T>(values: Array<T>)`，原地打乱并返回同一数组。
@@ -269,7 +271,8 @@ gofakeit4cj/
     ├── faker.cj               # Faker 核心类、随机源与数值原语
     ├── upstream_data.cj       # 上游词表（233 个数组，脚本生成）
     ├── upstream_pick.cj       # 上游 pick 方法（156 个，脚本生成）
-    ├── lookup*.cj             # lookup 注册表、读取器、生成回调与内置元数据
+    ├── lookup*.cj             # lookup 注册表、读取器、生成回调、日期 layout 与内置元数据
+    ├── credit_card_options.cj / credit_card_data.cj  # CreditCardOptions、卡组织数据与 Luhn 校验
     ├── csv.cj / json.cj / xml.cj / sql.cj / fixed_width.cj
     ├── regex.cj / map.cj      # 正则生成与 Map 生成
     ├── template_*.cj          # Go text/template 子集实现与 Faker 模板入口
@@ -289,11 +292,11 @@ gofakeit4cj/
 | 项目 | 结果 |
 |---|---|
 | 上游函数对齐 | 382 / 382（100%），见 [docs/upstream-parity.md](docs/upstream-parity.md) |
-| 公开 API | 454 个公开函数/方法，495 个公开签名，32 个公开类型 |
-| 测试 | 163 个 `@TestCase` 全部通过（26 个测试类，15 个测试文件） |
-| 行覆盖率 | 逻辑代码 7381/7381 = 100.0%；全部文件 12353/12353 = 100.0%（Cangjie 1.2.0 为 12319/12319）；编译期宏包 `src/macros` 按门禁口径排除在运行时覆盖率统计之外 |
-| 分支覆盖率 | `cjcov` 实验性指标：Windows 1.0.0 上逻辑代码 70.1%、全部文件 65.2%；Linux 1.0.5/1.2.0 上 77.8% / 72.5% |
-| cjlint | mandatory 0；建议项 479 条（1.0.0）/ 462 条（1.0.5）/ 449 条（1.2.0），其中 `G_VAR_02` 分别为 211 / 194 / 181 条，均在豁免表中按工具链登记 |
+| 公开 API | 454 个公开函数/方法，497 个公开签名，33 个公开类型 |
+| 测试 | 170 个 `@TestCase` 全部通过（27 个测试类，16 个测试文件） |
+| 行覆盖率 | 逻辑代码 8077/8077 = 100.0%；全部文件 13374/13374 = 100.0%（Cangjie 1.2.0 为 13329/13329，逻辑代码 8067/8067）；编译期宏包 `src/macros` 按门禁口径排除在运行时覆盖率统计之外 |
+| 分支覆盖率 | `cjcov` 实验性指标：Windows 1.0.0 上逻辑代码 70.3%、全部文件 65.6%；Linux 1.0.5/1.2.0 上 77.6% / 72.8% |
+| cjlint | mandatory 0；建议项 509 条（1.0.0）/ 495 条（1.0.5）/ 482 条（1.2.0），其中 `G_VAR_02` 分别为 226 / 212 / 199 条，均在豁免表中按工具链登记 |
 | 质量门禁 | `scripts/quality_gate.sh` 在 Windows Cangjie 1.0.0、Linux Cangjie 1.0.5 LTS 和 1.2.0 STS 上全部通过 |
 
 分支覆盖率是 `cjcov` 的实验性指标，不同平台统计结果不同，因此质量门禁仅对行覆盖率设置 90% 阈值。各文件覆盖率和测试分布见 [docs/coverage-report.md](docs/coverage-report.md)，门禁流程与豁免说明见 [docs/quality-gate.md](docs/quality-gate.md)。
@@ -316,7 +319,6 @@ python scripts/gen_lookup_builtin.py <gofakeit-clone>    # 重新生成内置 lo
 
 ## 已知限制
 
-- lookup 注册表中有 5 条上游条目尚未注册：`date`、`daterange`、`time`、`timerange`、`creditcardnumber`，`getFuncLookup` 查询不到它们；原因见 [docs/design.md](docs/design.md) 第 8 节。
 - `Struct`、`Slice` 依赖 `@FakeFill` 编译期宏，只支持类和 `public var` 字段；嵌套类需要公开无参构造函数，不支持泛型类、`encoding/json.RawMessage`、`json.Number` 以及时间字段的 `format` 标签。
 - `imagePng` 使用行过滤 0 和 stored deflate 块输出 PNG，像素和尺寸与 Go 一致，但压缩后的字节流与 Go 不同；`imageJpeg` 在固定像素下与 Go 逐字节一致。
 - 模板引擎只实现 Go `text/template` 的子集，未实现 `define`、`template`、`block`、`slice` 和 `html`、`js`、`urlquery`；`ToUpper`/`ToLower` 仅处理 ASCII 字母。
@@ -353,8 +355,8 @@ python scripts/gen_lookup_builtin.py <gofakeit-clone>    # 重新生成内置 lo
 
 `gofakeit4cj` is a Cangjie port of the Go random test data library [gofakeit](https://github.com/brianvoe/gofakeit). Version v0.1.0 implements all 382 upstream package-level functions; the per-function mapping and interface differences are documented in `docs/upstream-parity.md`.
 
-The library has no third-party runtime dependencies and provides data generators, CSV/JSON/XML/SQL/FixedWidth generators, a lookup registry (364 registered built-in entries, 5 not registered), RE2-subset regex generation, `map()`, a Go `text/template` subset with `markdown()` and `emailText()`, `image()`/`imageJpeg()`/`imagePng()`, and `structFill()`/`sliceFill()` with the `@FakeFill` derive macro.
+The library has no third-party runtime dependencies and provides data generators, CSV/JSON/XML/SQL/FixedWidth generators, a lookup registry (all 369 upstream built-in entries registered, including date/time layout formatting and credit card options), RE2-subset regex generation, `map()`, a Go `text/template` subset with `markdown()` and `emailText()`, `image()`/`imageJpeg()`/`imagePng()`, and `structFill()`/`sliceFill()` with the `@FakeFill` derive macro.
 
-It ships with 163 passing test cases and 100% line coverage (12353/12353 total lines and 7381/7381 logic lines on Cangjie 1.0.x; 12319/12319 on 1.2.0; the compile-time macro package `src/macros` is excluded from runtime coverage). The quality gate (`bash scripts/quality_gate.sh`) has been verified on Cangjie 1.0.0 (Windows x86_64), 1.0.5 LTS and 1.2.0 STS (Linux x86_64).
+It ships with 170 passing test cases and 100% line coverage (13374/13374 total lines and 8077/8077 logic lines on Cangjie 1.0.x; 13329/13329 and 8067/8067 on 1.2.0; the compile-time macro package `src/macros` is excluded from runtime coverage). The quality gate (`bash scripts/quality_gate.sh`) has been verified on Cangjie 1.0.0 (Windows x86_64), 1.0.5 LTS and 1.2.0 STS (Linux x86_64).
 
 Licensed under MIT. Upstream attributions and the Go BSD-3-Clause / Independent JPEG Group notices are included in `NOTICE` and `README.OpenSource.md`.
