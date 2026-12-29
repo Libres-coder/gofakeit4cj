@@ -235,7 +235,12 @@ extend Faker {
 
     /// Upstream `CreditCard`: full CreditCardInfo record.
     public func creditCard(): CreditCardInfo {
-        return CreditCardInfo(creditCardType(), creditCardNumber(), creditCardExp(), creditCardCvv())
+        let cardKey = randomString(D_CREDIT_CARD_TYPES)
+        let spec = creditCardSpecTable()[cardKey]
+        let cvv = digitN(spec.codeSize)
+        let number = creditCardNumber(CreditCardOptions(types: [cardKey]))
+        let exp = creditCardExp()
+        return CreditCardInfo(spec.display, number, exp, cvv)
     }
 
     /// Upstream `Contact`: phone + email record.

@@ -160,26 +160,36 @@ extend Faker {
     // person.go
     // ------------------------------------------------------------------
 
-    /// Upstream `Teams`: distributes [people] as evenly as possible across [teamNames].
-    /// The input [people] array is not modified. When [teamNames] is empty the result is empty.
+    /// Upstream `Teams`: distributes [people] as evenly as possible across distinct
+    /// team names. Repeated names are counted once, in order of first appearance.
+    /// The input arrays are not modified. When [teamNames] is empty the result is empty.
     public func teams(people: Array<String>, teamNames: Array<String>): HashMap<String, Array<String>> {
         let result = HashMap<String, Array<String>>()
-        if (teamNames.size == 0) {
-            return result
-        }
         let shuffled = people.clone()
         if (shuffled.size > 1) {
             shuffleStrings(shuffled)
         }
-        for (i in 0..teamNames.size) {
-            let base = shuffled.size / teamNames.size
-            let remainder = shuffled.size % teamNames.size
-            let numPer = base + (if (i < remainder) { 1 } else { 0 })
-            let members = ArrayList<String>()
-            for (offset in 0..numPer) {
-                members.add(shuffled[i * base + (if (i < remainder) { i } else { remainder }) + offset])
+        if (teamNames.size == 0) {
+            return result
+        }
+        let names = ArrayList<String>()
+        for (name in teamNames) {
+            if (!result.contains(name)) {
+                names.add(name)
+                result.add(name, Array<String>())
             }
-            result.add(teamNames[i], members.toArray())
+        }
+        let perTeam = shuffled.size / names.size
+        let extra = shuffled.size % names.size
+        var peopleIndex = 0
+        for (i in 0..names.size) {
+            let numPer = perTeam + (if (i < extra) { 1 } else { 0 })
+            let members = Array<String>(numPer, repeat: "")
+            for (j in 0..numPer) {
+                members[j] = shuffled[peopleIndex]
+                peopleIndex = peopleIndex + 1
+            }
+            result.add(names[i], members)
         }
         return result
     }
@@ -243,11 +253,13 @@ extend Faker {
     // payment.go
     // ------------------------------------------------------------------
 
-    /// Upstream `BitcoinAddress`: `1` or `3` followed by 25-34 Base58 characters.
+    /// Upstream `BitcoinAddress`: `1` or `3` followed by 25-33 Base58 characters (26-34 total).
     public func bitcoinAddress(): String {
         let sb = StringBuilder()
         sb.append(randomString(["1", "3"]))
-        for (_ in 0..number(25, 34)) {
+        let drawn = number(25, 34)
+        let size = if (drawn > 33) { 33 } else { drawn }
+        for (_ in 0..size) {
             sb.append(randomAlphabetChar("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"))
         }
         return sb.toString()

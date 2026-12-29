@@ -200,6 +200,22 @@ class UpstreamExtraTest {
         // Empty teams -> empty map.
         @Expect(f.teams(people, Array<String>()).size, 0)
 
+        // Repeated team names count once, keep their first position, and do not drop people.
+        let names = ["red", "blue", "red"]
+        let namesBefore = "red,blue,red"
+        let f2 = Faker(7006)
+        let repeated = f2.teams(people, names)
+        let expected = Faker(7006).teams(people, ["red", "blue"])
+        @Expect(repeated.size, 2)
+        @Expect(testTeamOf(repeated, "red").size, testTeamOf(expected, "red").size)
+        @Expect(testTeamOf(repeated, "blue").size, testTeamOf(expected, "blue").size)
+        @Expect(testTeamOf(repeated, "red")[0], testTeamOf(expected, "red")[0])
+        @Expect(testTeamOf(repeated, "blue")[0], testTeamOf(expected, "blue")[0])
+        @Expect(joinStrings(names, ","), namesBefore)
+        let allSame = f.teams(people, ["only", "only"])
+        @Expect(allSame.size, 1)
+        @Expect(testTeamOf(allSame, "only").size, 5)
+
         // Single person, fewer people than teams, and empty people.
         let single = f.teams(["Solo"], ["t1", "t2", "t3"])
         @Expect(single.size, 3)
@@ -234,9 +250,9 @@ class UpstreamExtraTest {
     @TestCase
     func testSvgAndPaymentAddresses(): Unit {
         let f = Faker(7008)
-        for (_ in 0..5) {
+        for (_ in 0..100) {
             let addr = f.bitcoinAddress()
-            @Assert(addr.size >= 26 && addr.size <= 35)
+            @Assert(addr.size >= 26 && addr.size <= 34)
             @Assert(addr.startsWith("1") || addr.startsWith("3"))
             @Assert(testAllInAlphabet(addr[1..addr.size], "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"))
             let key = f.bitcoinPrivateKey()

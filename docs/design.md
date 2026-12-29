@@ -120,10 +120,10 @@ gofakeit_data.json
 - `shuffleAnySlice<T>`：Fisher-Yates，原地打乱并返回同一个数组；上游靠反射，这边用了泛型。
 - `randomMapKey<K, V>`：把 `HashMap` 的键收集起来排序，再取随机一个。排序是为了同一 seed 下结果不受哈希表遍历顺序影响；空 map 返回 `None`。
 - `categories()`：返回 34 个上游数据分类及各自的子键，数组做了拷贝，外面改了不会污染包里的数据表。
-- `teams(people, teamNames)`：先拷贝再打乱人员，按“前 `剩余人数` 个队多 1 人”的方式尽量均分，入参数组不动。返回 `HashMap` 是因为仓颉没有 Go 那种无序 map 字面量。
+- `teams(people, teamNames)`：先拷贝再打乱人员，重复的队名按首次出现去重，再按“前 `剩余人数` 个队多 1 人”的方式尽量均分，入参数组不动。返回 `HashMap` 是因为仓颉没有 Go 那种无序 map 字面量。
 - `productISBN`：ISBN-13 前缀固定 978，ISBN-10 校验位支持 0–9 和 X；分隔符为空串时按上游规则回退成 `-`，未知版本也回退到 ISBN-13。
 - `svg`：宽高为 0 时在 100–500 里随机，类型从上游 `html.svg` 词表里抽，颜色为空就用 `niceColors()`；支持 `rect`、`circle`、`ellipse`、`line`、`polyline`、`polygon` 六种形状，未知类型不画形状，只留背景矩形（和上游 `switch` 没有 default 一样）。XML 命名空间在源码里拆成几段拼接，是为了绕开 cjlint 对 URL 字面量的误报，输出内容不受影响。
-- `bitcoinAddress`、`bitcoinPrivateKey`、`nanoAddress`：上游其实只是按 Base58 / Nano Base32 字符集随机拼字符串，并没有做哈希或椭圆曲线，所以这边照同样的字符集、长度和前缀实现。
+- `bitcoinAddress`、`bitcoinPrivateKey`、`nanoAddress`：上游其实只是按 Base58 / Nano Base32 字符集随机拼字符串，并没有做哈希或椭圆曲线，所以这边照同样的字符集、长度和前缀实现；`bitcoinAddress` 抽到 34 时会截到 33 个随机字符，总长不超过 34 且保持同种子的原有结果。
 
 ## 8. lookup 注册表与内置元数据
 
@@ -138,7 +138,7 @@ gofakeit_data.json
 - `lookup_getters.cj` 在 `Info` 上补了 `getField`、`getString`、`getStringArray`、`getAny`、`getBool`、`getInt`、`getUint`、`getFloat64`、`getFloat32`、`getIntArray`、`getUintArray`、`getFloat32Array`，对应上游 `Get*` 系列：支持 `MapParams` 覆盖、默认值（含 `[a,b]` 列表和 `[]` 空列表）、类型解析和原始错误文案。上游 `Get*` 在拿不到 `value[0]` 时会越界 panic，这边统一抛 `IllegalArgumentException`。
 - 像 `password`、`number`、`intrange`、`uintrange`、`float32range`、`float64range`、`dice`、`urlslug`、`generate`、`regex`、`template`、`svg`、`teams`、`loremipsumsentence`、`loremipsumparagraph`、`weighted` 这些带参数的条目，`Generate` 在 `lookup_generators.cj` 里按上游逻辑读数、校验、拼错误文案，再调用公开的 `Faker` 方法；`password` 的字符分组权重、保证槽位、洗牌和首尾去空格都照上游 `auth.go` 重写了一遍。
 - 日期/时间 lookup 共用 `lookup_datetime_layout.cj`：`javaDateTimeFormatToGolangFormat` 按上游 `datetime.go` 的逐词规则把 Java 时间模式转成 Go layout（带引号字面量、`` 转义、`zz:zz`/`zzzz` 时区和 `HHmmsszz:zz` 这类紧凑写法），格式化与解析支持 Go layout 的常用 token（年月日、星期、12/24 小时、AM/PM、年内日、小数秒和全部时区偏移形式），引号字面量里的两个单引号按 Java 规则折叠成一个。`date` 依次调用 `year`/`month`/`day`/`hour`/`minute`/`second`/`nanosecond` 生成时间，再按 `ANSIC`、`UnixDate`、`RubyDate`、`RFC822`、`RFC822Z`、`RFC850`、`RFC1123`、`RFC1123Z`、`RFC3339`、`RFC3339Nano` 或自定义 layout 格式化；`daterange` 用 layout 解析起止日期，在 1678–2261 纳秒窗口内按 UnixNano 闭区间抽取，窗口外退回秒/纳秒分段（与上游 `dateRange` 一致），格式不对时抛 `IllegalArgumentException`；`time` 用 `hour`/`minute`/`second`/`nanosecond` 构造 2000-01-01 UTC 时间并按 Java 模式输出；`timerange` 解析失败时用上游默认的 `00:00:00` 与 `23:59:59.999999999`，纯时钟布局解析出的年份 0 由 `layoutClockOnSafeDay` 移到 2000-01-01，再在纳秒区间内抽取。
-- `creditcardnumber` 使用 `CreditCardOptions(types:, bins:, gaps:)` 和 `creditCardNumber(options:)` 重载：从 `credit_card_data.cj` 的 12 条上游卡组织数据（`visa`、`mastercard`、`american-express`、`diners-club`、`discover`、`jcb`、`unionpay`、`maestro`、`elo`、`mir`、`hiper`、`hipercard`）中挑长度、前缀和分组位置，先按 BIN 或前缀补足位数并 `numerify`，再递增到 Luhn 合法（若递增跨过 BIN 则回到首个候选向下找合法值），最后按 `gaps` 插入空格。无参 `creditCardNumber()` 保留为原来的 16 位便捷方法，`creditCard()` 和示例继续调用它。
+- `creditcardnumber` 使用 `CreditCardOptions(types:, bins:, gaps:)` 和 `creditCardNumber(options:)` 重载：从 `credit_card_data.cj` 的 12 条上游卡组织数据（`visa`、`mastercard`、`american-express`、`diners-club`、`discover`、`jcb`、`unionpay`、`maestro`、`elo`、`mir`、`hiper`、`hipercard`）中挑长度、前缀和分组位置，先按 BIN 或前缀补足位数并 `numerify`，再递增到 Luhn 合法（若递增跨过 BIN 则回到首个候选向下找合法值），最后按 `gaps` 插入空格。无参 `creditCardNumber()` 委托给默认选项；`creditCardType()` 从 `D_CREDIT_CARD_TYPES` 的 11 个网络键返回显示名；`creditCard()` 先选网络、生成对应位数的安全码（`codeSize`，Amex 为 4），再生成该网络的卡号和当前年份 +1..+10 的有效期；`creditCardCvv()` 使用 `digitN(3)`。
 
 ## 9. 数据格式生成器
 
@@ -159,8 +159,8 @@ gofakeit_data.json
 `regex.cj` 把上游 `Generate` 里依赖 Go `regexp/syntax` 的那部分自己实现了：一个递归下降的 RE2/Perl 语法解析器，加一个按 AST 生成匹配串的生成器。
 
 - 解析器支持字面量、`.`、`^`/`$`、分组（捕获、非捕获、`(?P<name>...)`/`(?<name>...)`、内联与作用域标志 `(?imsU-...)`）、分支、量词（`* + ? {n} {n,} {n,m}`，含非贪婪 `?`，上限 1000）、字符类（范围、取反、`\d\D\s\S\w\W`、POSIX `[[:upper:]]` 系列、`\p{...}`/`\P{...}`）以及常见转义（`\a\f\t\n\r\v`、八进制、`\xHH`、`\x{...}`、`\Q...\E`、标点转义、`\b\B\A\z`）。写错的模式抛内部异常，对外和上游一样返回 `"Could not parse regex string"`。
-- AST 节点操作和上游 `syntax.Regexp` 对齐：`RgLiteral`、`RgCharClass`、`RgAnyChar(NotNL)`、锚点/词边界、`RgCapture`、`RgStar`/`RgPlus`/`RgQuest`/`RgRepeat`、`RgConcat`、`RgAlternate`。生成时的长度预算也照上游的做法：`limit = max(模式字节数 * 100, 最短匹配字节数)`，`regexReserve` 计算每个子表达式需要预留的字节，拼接和重复时按剩余预算分配，避免嵌套重复（如 `(((a+)+)+)+`）生成超出上限或匹配失败的串；`*`/`+` 的重复次数只抽一次（0–10 / 1–10），`{n,m}` 的 `m` 按上游截到 10。
-- 字符类用排好序、合并过的码点区间表示；取反类和非 ASCII 大区间会把范围补到 `0x10FFFF`，生成时从上游 `allStr`（大小写字母 + 数字 + 标点 + 空格）里筛符合范围的字符，和上游对“宽范围字符类”的处理一致。`(?i)` 对字符类做 ASCII 大小写展开；`\p{...}` 支持常见 Unicode 类别（`L/Lu/Ll/Lt/Lm/Lo/M/N/Nd/Nl/No/P/S/Z/Zs/ASCII`）和一批文字（Latin、Greek、Cyrillic、Han、Hiragana、Katakana、Arabic、Hebrew、Hangul、Devanagari、Thai），生成时从保证属于该类别的示例区间里取字符，取反类仍从 `allStr` 里筛掉正例，所以输出始终能通过 RE2 的匹配检查。
+- AST 节点操作和上游 `syntax.Regexp` 对齐：`RgLiteral`、`RgCharClass`、`RgAnyChar(NotNL)`、锚点/词边界、`RgCapture`、`RgStar`/`RgPlus`/`RgQuest`/`RgRepeat`、`RgConcat`、`RgAlternate`。生成时的长度预算也照上游的做法：`limit = max(模式字节数 * 100, 最短匹配字节数)`，`regexReserve` 计算每个子表达式需要预留的字节，拼接和重复时按剩余预算分配，避免嵌套重复（如 `(((a+)+)+)+`）生成超出上限或匹配失败的串；`*`/`+` 的重复次数只抽一次（0–10 / 1–10），`{n,m}` 在完整 `[n,m]` 范围抽取（`{n,}` 等价 `a{n}a*`，最多额外 10 次），总长仍受长度预算约束。
+- 字符类用排好序、合并过的码点区间表示；取反类和非 ASCII 大区间会把范围补到 `0x10FFFF`，生成时先从上游 `allStr`（大小写字母 + 数字 + 标点 + 空格）里筛符合范围的字符；如果 `allStr` 里没有能匹配的字符（例如 `[^[:ascii:]]`），再按码点区间大小均匀抽取并跳过 UTF-16 代理区 `[0xD800, 0xE000)`，字符类的最短字节预留也只有在区间能命中 `allStr` 时才按 1 字节算。`(?i)` 对字符类做 ASCII 大小写展开；`\p{...}` 支持常见 Unicode 类别（`L/Lu/Ll/Lt/Lm/Lo/M/N/Nd/Nl/No/P/S/Z/Zs/ASCII`）和一批文字（Latin、Greek、Cyrillic、Han、Hiragana、Katakana、Arabic、Hebrew、Hangul、Devanagari、Thai），生成时从保证属于该类别的示例区间里取字符，取反类仍从 `allStr` 里筛掉正例，所以输出始终能通过 RE2 的匹配检查。
 - `map.cj` 对应上游 `mapFunc`：一次抽 3–10 个条目，每个 value 随机是 `String`（lorem 词、bs 词、职位、姓名或“街道, 城市, 州 邮编”）、`Int64`（1–10000000）、`Float32`（1–1000000，不含右端点）、`Array<String>`（3–10 个词）或单键嵌套 `HashMap<String, Any>`（值只取前四种）。键用 `word()`，重复键按 `HashMap` 规则覆盖。`valueToJsonNode` 补了 `HashMap<String, Any>` 分支，所以 `map` lookup 的结果可以直接嵌进 JSON/XML/SQL/CSV 字段。
 - `generate` 模板引擎顺带对齐了上游 `generate.go` 的新行为：先把 `#`/`?` 替换成数字/字母（不改变字符数），再把 `{regex:...}` 区段从原串恢复回来，这样正则模式里的 `#`/`?` 不会被提前替换；查找占位符时用 `closingBraceAt` 配对嵌套花括号，静态 92 个 token 之外的名称回退到 `getFuncLookup` 动态调用（单字符串参数直接传整个参数串，多参数按逗号拆分），于是 `{regex:...}`、`{generate:{regex:...} ## ?}` 和 `{map}` 都能直接在模板里用。
 
@@ -205,5 +205,5 @@ Template 和 Markdown 共用一套按 Go `text/template` 子集写的解析器/�
 ## 15. 还没做的
 
 - 上游 382 个包级函数已全部对齐；`Struct`/`Slice` 在仓颉侧用 `@FakeFill` 宏方案实现，和 Go 反射版有第 13 节列出的限制。
-- 词表跟着上游快照 `a3469f4`（2026-12-27）走，上游更新后要重跑生成脚本。
+- 词表跟着上游快照 `eb47c6b`（2026-12-29）走，上游更新后要重跑生成脚本。
 - 没有 CLI、HTTP Server，也还没发布到仓颉中心仓。

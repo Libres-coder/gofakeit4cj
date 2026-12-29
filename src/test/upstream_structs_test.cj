@@ -38,9 +38,10 @@ class UpstreamStructsTest {
             @Assert(c.email.split("@").size == 2)
             let cc = f.creditCard()
             @Assert(cc.cardType.size > 0)
-            @Expect(cc.number.size, 16)
+            @Assert(creditCardLuhnValid(cc.number))
+            @Assert(cc.number.size >= 12 && cc.number.size <= 19)
             @Expect(cc.exp.size, 5)
-            @Expect(cc.cvv.size, 3)
+            @Assert(cc.cvv.size == 3 || cc.cvv.size == 4)
             let p = f.person()
             @Assert(p.firstName.size > 0)
             @Assert(p.lastName.size > 0)
@@ -51,7 +52,8 @@ class UpstreamStructsTest {
             @Assert(p.job.title.size > 0)
             @Assert(p.address.city.size > 0)
             @Assert(p.contact.phone.size > 0)
-            @Expect(p.creditCard.number.size, 16)
+            @Assert(creditCardLuhnValid(p.creditCard.number))
+            @Assert(p.creditCard.number.size >= 12 && p.creditCard.number.size <= 19)
         }
     }
 

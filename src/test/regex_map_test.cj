@@ -405,8 +405,67 @@ class RegexMapTest {
         @Expect(foldedNeg.size, 30)
         @Assert(!foldedNeg.contains("z") && !foldedNeg.contains("Z"))
         @Expect(f.regex("[^\\x00-\\x{10FFFF}]"), "")
-        @Expect(f.regex("[\\x{10000}-\\x{10FFFF}]"), "")
+        let high = f.regex("[\\x{10000}-\\x{10FFFF}]")
+        @Expect(high.toRuneArray().size, 1)
+        @Assert(UInt32(high.toRuneArray()[0]) >= 0x10000u32 && UInt32(high.toRuneArray()[0]) <= 0x10FFFFu32)
         @Assert(f.regex("[^1]") != "1")
+        let nonAscii = f.regex("[^[:ascii:]]{8}")
+        @Expect(nonAscii.toRuneArray().size, 8)
+        for (c in nonAscii.runes()) {
+            @Assert(UInt32(c) >= 0x80u32)
+        }
+        let wide = f.regex("[\\x{10000}-\\x{10FFFF}]{10}")
+        @Expect(wide.toRuneArray().size, 10)
+        let endpoints = f.regex("[\\x{D7FF}-\\x{E000}]{8}")
+        @Expect(endpoints.toRuneArray().size, 8)
+        for (c in endpoints.runes()) {
+            @Assert(UInt32(c) == 0xD7FFu32 || UInt32(c) == 0xE000u32)
+        }
+        let crossing = f.regex("[\\x{D700}-\\x{E100}]{8}")
+        @Expect(crossing.toRuneArray().size, 8)
+        for (c in crossing.runes()) {
+            let cp = UInt32(c)
+            @Assert(!(cp >= 0xD800u32 && cp <= 0xDFFFu32))
+        }
+    }
+
+    @TestCase
+    func testRegexRepeatRange(): Unit {
+        let f = Faker(9017)
+        let cases: Array<(String, Int64, Int64)> = [
+            ("a{2,5}", 2, 5),
+            ("a{7,14}", 7, 14),
+            ("a{15,20}", 15, 20),
+            ("a{0,30}", 0, 30),
+            ("a{2,}", 2, 12),
+            ("a{12,}", 12, 22),
+            ("a{12}", 12, 12)
+        ]
+        for (entry in cases) {
+            let pattern = entry[0]
+            let minLen = entry[1]
+            let maxLen = entry[2]
+            var seenMin = maxLen
+            var seenMax = minLen
+            for (_ in 0..1500) {
+                let got = f.regex(pattern)
+                @Assert(testRegexAllIn(got, "a"))
+                let length = got.size
+                @Assert(minLen <= length && maxLen >= length)
+                if (seenMin > length) {
+                    seenMin = length
+                }
+                if (seenMax < length) {
+                    seenMax = length
+                }
+            }
+            @Expect(seenMin, minLen)
+            @Expect(seenMax, maxLen)
+        }
+        let nonAsciiRepeat = f.regex("[^[:ascii:]]{1000}")
+        @Assert(nonAsciiRepeat.toRuneArray().size == 1000)
+        let highRepeat = f.regex("[\\x{10000}-\\x{10FFFF}]{1000}")
+        @Assert(highRepeat.toRuneArray().size == 1000)
     }
 
     @TestCase
@@ -540,6 +599,8 @@ class RegexMapTest {
         @Expect(restoreRegexParams("{regex:1a", "{regex:#?"), "{regex:1a")
         @Expect(matchesRunePrefix("abc".toRuneArray(), 0, "abcd".toRuneArray()), false)
         @Expect(regexGenerateClass(f, Array<Rune>()), "")
+        let emptyRanges: Array<Rune> = [r'b', r'a']
+        @Expect(regexGenerateClass(f, emptyRanges), "")
     }
 
     @TestCase

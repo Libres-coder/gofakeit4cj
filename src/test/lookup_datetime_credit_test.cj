@@ -4,6 +4,7 @@ import gofakeit4cj.*
 
 import std.collection.ArrayList
 import std.convert.Parsable
+import std.time.DateTime
 import std.unittest.*
 import std.unittest.testmacro.*
 
@@ -368,5 +369,46 @@ class LookupDatetimeCreditTest {
         @Assert(creditCardLuhnValid(lookupAll))
         let lookupBadType = testAnyAsString(generate(Faker(8206), testLayoutParams([("types", "bogus")]), info))
         @Assert(creditCardLuhnValid(lookupBadType))
+
+        let displays: Array<String> = ["Visa", "Mastercard", "American Express", "Diners Club", "Discover", "JCB", "UnionPay", "Maestro", "Elo", "Hiper", "Hipercard"]
+        let draws = Faker(8207)
+        var sawAmex = false
+        for (_ in 0..100) {
+            let brand = draws.creditCardType()
+            var known = false
+            for (display in displays) {
+                if (display == brand) {
+                    known = true
+                }
+            }
+            @Assert(known)
+            let number = draws.creditCardNumber()
+            @Assert(creditCardLuhnValid(number))
+            @Assert(number.size >= 12 && number.size <= 19)
+            let card = draws.creditCard()
+            @Assert(card.cardType.size > 0)
+            @Assert(creditCardLuhnValid(card.number))
+            @Expect(card.exp.size, 5)
+            @Assert(card.cvv.size == 3 || card.cvv.size == 4)
+            if (card.cardType == "American Express") {
+                sawAmex = true
+                @Expect(card.number.size, 15)
+                @Expect(card.cvv.size, 4)
+            }
+        }
+        @Assert(sawAmex)
+        let exp = draws.creditCardExp()
+        @Expect(exp.size, 5)
+        @Expect(exp[2..3], "/")
+        let month = Int64.parse(exp[0..2])
+        let year = Int64.parse(exp[3..5])
+        let currentYear = DateTime.now().year - 2000
+        @Assert(month >= 1 && month <= 12)
+        @Assert(year >= currentYear + 1 && year <= currentYear + 10)
+        let cvv = draws.creditCardCvv()
+        @Expect(cvv.size, 3)
+        for (c in cvv.runes()) {
+            @Assert(c >= r'0' && c <= r'9')
+        }
     }
 }

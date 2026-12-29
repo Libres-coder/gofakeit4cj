@@ -13,13 +13,29 @@ func formatOneDecimal(value: Float64): String {
     return "${tenths / 10}.${tenths % 10}"
 }
 
-/// Returns the English indefinite article ("a" / "an") appropriate for [text].
+/// Upstream `getArticle`: picks "a" or "an" by the sound of [text].
 func articleFor(text: String): String {
-    for (c in text.runes()) {
-        if (c == r'a' || c == r'e' || c == r'i' || c == r'o' || c == r'u' || c == r'A' || c == r'E' || c == r'I' || c == r'O' || c == r'U') {
+    if (text == "") {
+        return ""
+    }
+    let word = asciiLower(text)
+    let silentH: Array<String> = ["heir", "honest", "honor", "honour", "hour"]
+    for (prefix in silentH) {
+        if (word.startsWith(prefix)) {
             return "an"
         }
-        return "a"
+    }
+    let consonantSound: Array<String> = ["eu", "once", "one", "unicorn", "uniform", "union", "unique", "unit", "univers", "us", "uten", "util"]
+    for (prefix in consonantSound) {
+        if (word.startsWith(prefix)) {
+            return "a"
+        }
+    }
+    for (c in word.runes()) {
+        if (c == r'a' || c == r'e' || c == r'i' || c == r'o' || c == r'u') {
+            return "an"
+        }
+        break
     }
     return "a"
 }

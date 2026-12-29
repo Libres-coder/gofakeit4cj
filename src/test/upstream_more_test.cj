@@ -75,7 +75,15 @@ class UpstreamMoreTest {
         @Expect(formatOneDecimal(2.0), "2.0")
         @Expect(articleFor("apple"), "an")
         @Expect(articleFor("banana"), "a")
-        @Expect(articleFor(""), "a")
+        @Expect(articleFor(""), "")
+        @Expect(articleFor("hour"), "an")
+        @Expect(articleFor("Honest"), "an")
+        @Expect(articleFor("heir"), "an")
+        @Expect(articleFor("union"), "a")
+        @Expect(articleFor("unicorn"), "a")
+        @Expect(articleFor("one"), "a")
+        @Expect(articleFor("European"), "a")
+        @Expect(articleFor("umbrella"), "an")
         @Expect(slugPart("Hello, World! 42"), "helloworld42")
     }
 

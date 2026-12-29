@@ -332,21 +332,8 @@ class FinanceBusinessTest {
         @Assert(f.currencyLong().size > 3)
         @Assert(f.creditCardType().size > 3)
         let cc = f.creditCardNumber()
-        @Expect(cc.size, 16)
-        // Luhn verification.
-        var sum = 0
-        for (i in 1..17) {
-            let digit = Int64.parse(cc[i - 1..i])
-            var v = digit
-            if (i % 2 == 1) {
-                v = v * 2
-                if (v > 9) {
-                    v = v - 9
-                }
-            }
-            sum = sum + v
-        }
-        @Expect(sum % 10, 0)
+        @Assert(creditCardLuhnValid(cc))
+        @Assert(cc.size >= 12 && cc.size <= 19)
         @Expect(f.creditCardCvv().size, 3)
         @Expect(f.creditCardExp().size, 5)
         @Expect(f.barcode().size, 13)

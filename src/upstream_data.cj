@@ -45,7 +45,7 @@ let D_ADDRESS_STREET_NAME: Array<String> = [
 
 let D_ADDRESS_STREET_SUFFIX: Array<String> = [
     "town", "ton", "land", "ville", "berg", "burgh", "borough", "bury",
-    "view", "port", "mouth", "stad", "furt", "chester", "mouth", "fort",
+    "view", "port", "mouth", "stad", "furt", "chester", "wick", "fort",
     "haven", "side", "shire"
 ]
 
@@ -264,20 +264,20 @@ let D_ANIMAL_CAT: Array<String> = [
 
 let D_ANIMAL_DOG: Array<String> = [
     "Affenpinscher", "African", "Airedale", "Akita", "Appenzeller", "Basenji", "Beagle", "Bluetick",
-    "Borzoi", "Bouvier", "Boxer", "Brabancon", "Briard", "Boston Bulldog", "French Bulldog", "Staffordshire Bullterrier",
+    "Borzoi", "Bouvier", "Boxer", "Brabancon", "Briard", "Boston Bulldog", "French Bulldog", "Staffordshire Bull Terrier",
     "Cairn", "Chihuahua", "Chow", "Clumber", "Border Collie", "Coonhound", "Cardigan Corgi", "Dachshund",
     "Great Dane", "Scottish Deerhound", "Dhole", "Dingo", "Doberman", "Norwegian Elkhound", "Entlebucher", "Eskimo",
-    "Germanshepherd", "Italian Greyhound", "Groenendael", "Ibizan Hound", "Afghan Hound", "Basset Hound", "Blood Hound", "English Hound",
-    "Walker Hound", "Husky", "Keeshond", "Kelpie", "Komondor", "Kuvasz", "Labrador", "Leonberg",
-    "Lhasa", "Malamute", "Malinois", "Maltese", "Bull Mastiff", "Tibetan Mastiff", "Mexicanhairless", "Bernese Mountain",
-    "Swiss Mountain", "Newfoundland", "Otterhound", "Papillon", "Pekinese", "Pembroke", "Miniature Pinscher", "German Pointer",
+    "German Shepherd", "Italian Greyhound", "Groenendael", "Ibizan Hound", "Afghan Hound", "Basset Hound", "Bloodhound", "English Hound",
+    "Walker Hound", "Husky", "Keeshond", "Kelpie", "Komondor", "Kuvasz", "Labrador", "Leonberger",
+    "Lhasa", "Malamute", "Malinois", "Maltese", "Bullmastiff", "Tibetan Mastiff", "Mexican Hairless", "Bernese Mountain",
+    "Swiss Mountain", "Newfoundland", "Otterhound", "Papillon", "Pekingese", "Pembroke", "Miniature Pinscher", "German Pointer",
     "Pomeranian", "Miniature Poodle", "Standard Poodle", "Toy Poodle", "Pug", "Pyrenees", "Redbone", "Chesapeake Retriever",
-    "Curly Retriever", "Flatcoated Retriever", "Golden Retriever", "Rhodesian Ridgeback", "Rottweiler", "Saluki", "Samoyed", "Schipperke",
+    "Curly Retriever", "Flat-Coated Retriever", "Golden Retriever", "Rhodesian Ridgeback", "Rottweiler", "Saluki", "Samoyed", "Schipperke",
     "Giant Schnauzer", "Miniature Schnauzer", "English Setter", "Gordon Setter", "Irish Setter", "English Sheepdog", "Shetland Sheepdog", "Shiba",
-    "Shihtzu", "Blenheim Spaniel", "Brittany Spaniel", "Cocker Spaniel", "Irish Spaniel", "Japanese Spaniel", "Sussex Spaniel", "Welsh Spaniel",
-    "English Springer", "Stbernard", "American Terrier", "Australian Terrier", "Bedlington Terrier", "Border Terrier", "Dandie Terrier", "Fox Terrier",
-    "Irish Terrier", "Kerryblue Terrier", "Lakeland Terrier", "Norfolk Terrier", "Norwich Terrier", "Patterdale Terrier", "Rat Terrier", "Scottish Terrier",
-    "Sealyham Terrier", "Silky Terrier", "Tibetan Terrier", "Toy Terrier", "Westhighland Terrier", "Wheaten Terrier", "Yorkshire Terrier", "Vizsla",
+    "Shih Tzu", "Blenheim Spaniel", "Brittany Spaniel", "Cocker Spaniel", "Irish Spaniel", "Japanese Spaniel", "Sussex Spaniel", "Welsh Spaniel",
+    "English Springer", "St. Bernard", "American Terrier", "Australian Terrier", "Bedlington Terrier", "Border Terrier", "Dandie Dinmont Terrier", "Fox Terrier",
+    "Irish Terrier", "Kerry Blue Terrier", "Lakeland Terrier", "Norfolk Terrier", "Norwich Terrier", "Patterdale Terrier", "Rat Terrier", "Scottish Terrier",
+    "Sealyham Terrier", "Silky Terrier", "Tibetan Terrier", "Toy Terrier", "West Highland Terrier", "Wheaten Terrier", "Yorkshire Terrier", "Vizsla",
     "Weimaraner", "Whippet", "Irish Wolfhound"
 ]
 
@@ -494,16 +494,16 @@ let D_CELEBRITY_SPORT: Array<String> = [
     "Pele", "Usain Bolt", "Muhammad Ali", "Carl Lewis", "Jesse Owens", "Sir Donald Bradman", "Billie Jean King", "Eddy Merckx",
     "Jackie Joyner-Kersee", "Lionel Messi", "Babe Didrikson Zaharias", "Michael Jordan", "Larisa Latynina", "Diego Maradona", "Serena Williams", "Babe Ruth",
     "Roger Federer", "Martina Navratilova", "Michael Phelps", "Lottie Dod", "Sachin Tendulkar", "Johan Cruyff", "Tiger Woods", "Sonja Henie",
-    "Aryton Senna", "Nadia Comaneci", "Sergei Bubka", "Emil Zatopek", "Manny Pacquiao", "Imran Khan", "Jackie Robinson", "Shane Warne",
+    "Ayrton Senna", "Nadia Comaneci", "Sergei Bubka", "Emil Zatopek", "Manny Pacquiao", "Imran Khan", "Jackie Robinson", "Shane Warne",
     "Dhyan Chand", "Fred Perry", "Lin Dan", "Abebe Bikila", "Clara Hughes", "Jan-Ove Waldner", "Bobby Moore", "Bjorn Borg",
-    "Karch Kiraly", "Bradley Wiggins", "Seve Ballesteros", "David Beckham", "Michael Schumacher", "Greg Lemond", "Mia Hamm", "Jacques Anquetil",
+    "Karch Kiraly", "Bradley Wiggins", "Seve Ballesteros", "David Beckham", "Michael Schumacher", "Greg LeMond", "Mia Hamm", "Jacques Anquetil",
     "Jack Nicklaus", "Steve Davis", "John McEnroe", "Monica Seles", "Magic Johnson", "Joe DiMaggio", "Roger Bannister", "Mo Farah",
     "Mark Spitz", "Chris Evert", "Al Oerter", "Jimmy Connors", "Michael Johnson", "Ian Botham", "Jim Thorpe", "Sir Steve Redgrave",
-    "Steffi Graf", "Sebastian Coe", "Hicham El Guerrouj", "Eric Liddell", "W.G Grace", "Kenenisa Bekele", "Bernard Hinault", "Bob Beamon",
+    "Steffi Graf", "Sebastian Coe", "Hicham El Guerrouj", "Eric Liddell", "W.G. Grace", "Kenenisa Bekele", "Bernard Hinault", "Bob Beamon",
     "Paavo Nurmi", "David Campese", "Kelly Slater", "Haile Gebreselassie", "Rafael Nadal", "Brian Lara", "Chris Hoy", "Serge Blanco",
     "Cristiano Ronaldo", "Sir Gary Sobers", "Andy Murray", "George Best", "Sir Viv Richards", "Fausto Coppi", "Eusebio", "Rod Laver",
-    "Grete Waitz", "Margaret Smith Court", "Tegla Laroupe", "Fanny Blankers-Koen", "Asbel Kiprop", "Lewis Hamilton", "C.B.Fry", "Annika S\u{F6}renstam",
-    "Wilma Rudolph", "Alberta Tomba", "Bo Jackson"
+    "Grete Waitz", "Margaret Smith Court", "Tegla Loroupe", "Fanny Blankers-Koen", "Asbel Kiprop", "Lewis Hamilton", "C.B. Fry", "Annika S\u{F6}renstam",
+    "Wilma Rudolph", "Alberto Tomba", "Bo Jackson"
 ]
 
 let D_COLORS_SAFE: Array<String> = [
@@ -714,11 +714,11 @@ let D_COMPUTER_WINDOWS_PLATFORM: Array<String> = [
 ]
 
 let D_CURRENCY_SHORT: Array<String> = [
-    "AED", "AFN", "ALL", "AMD", "ANG", "AOA", "ARS", "AUD",
+    "AED", "AFN", "ALL", "AMD", "XCG", "AOA", "ARS", "AUD",
     "AWG", "AZN", "BAM", "BBD", "BDT", "BGN", "BHD", "BIF",
     "BMD", "BND", "BOB", "BRL", "BSD", "BTN", "BWP", "BYN",
     "BZD", "CAD", "CDF", "CHF", "CLP", "CNY", "COP", "CRC",
-    "CUC", "CUP", "CVE", "CZK", "DJF", "DKK", "DOP", "DZD",
+    "SSP", "CUP", "CVE", "CZK", "DJF", "DKK", "DOP", "DZD",
     "EGP", "ERN", "ETB", "EUR", "FJD", "FKP", "GBP", "GEL",
     "GHS", "GIP", "GMD", "GNF", "GTQ", "GYD", "HKD", "HNL",
     "HTG", "HUF", "IDR", "ILS", "INR", "IQD", "IRR", "ISK",
@@ -729,19 +729,19 @@ let D_CURRENCY_SHORT: Array<String> = [
     "NAD", "NGN", "NIO", "NOK", "NPR", "NZD", "OMR", "PAB",
     "PEN", "PGK", "PHP", "PKR", "PLN", "PYG", "QAR", "RON",
     "RSD", "RUB", "RWF", "SAR", "SBD", "SCR", "SDG", "SEK",
-    "SGD", "SHP", "SLL", "SOS", "SRD", "STN", "SVC", "SYP",
+    "SGD", "SHP", "SLE", "SOS", "SRD", "STN", "SVC", "SYP",
     "SZL", "THB", "TJS", "TMT", "TND", "TOP", "TRY", "TTD",
     "TWD", "TZS", "UAH", "UGX", "USD", "UYU", "UZS", "VES",
     "VND", "VUV", "WST", "XAF", "XCD", "XDR", "XOF", "XPF",
-    "YER", "ZAR", "ZMW", "ZWL"
+    "YER", "ZAR", "ZMW", "ZWG"
 ]
 
 let D_CURRENCY_LONG: Array<String> = [
-    "United Arab Emirates Dirham", "Afghanistan Afghani", "Albania Lek", "Armenia Dram", "Netherlands Antilles Guilder", "Angola Kwanza", "Argentina Peso", "Australia Dollar",
+    "United Arab Emirates Dirham", "Afghanistan Afghani", "Albania Lek", "Armenia Dram", "Caribbean Guilder", "Angola Kwanza", "Argentina Peso", "Australia Dollar",
     "Aruba Guilder", "Azerbaijan New Manat", "Bosnia and Herzegovina Convertible Marka", "Barbados Dollar", "Bangladesh Taka", "Bulgaria Lev", "Bahrain Dinar", "Burundi Franc",
     "Bermuda Dollar", "Brunei Darussalam Dollar", "Bolivia Boliviano", "Brazil Real", "Bahamas Dollar", "Bhutan Ngultrum", "Botswana Pula", "Belarus Ruble",
     "Belize Dollar", "Canada Dollar", "Congo/Kinshasa Franc", "Switzerland Franc", "Chile Peso", "China Yuan Renminbi", "Colombia Peso", "Costa Rica Colon",
-    "Cuba Convertible Peso", "Cuba Peso", "Cape Verde Escudo", "Czech Republic Koruna", "Djibouti Franc", "Denmark Krone", "Dominican Republic Peso", "Algeria Dinar",
+    "South Sudan Pound", "Cuba Peso", "Cape Verde Escudo", "Czech Republic Koruna", "Djibouti Franc", "Denmark Krone", "Dominican Republic Peso", "Algeria Dinar",
     "Egypt Pound", "Eritrea Nakfa", "Ethiopia Birr", "Euro Member Countries", "Fiji Dollar", "Falkland Islands (Malvinas) Pound", "United Kingdom Pound", "Georgia Lari",
     "Ghana Cedi", "Gibraltar Pound", "Gambia Dalasi", "Guinea Franc", "Guatemala Quetzal", "Guyana Dollar", "Hong Kong Dollar", "Honduras Lempira",
     "Haiti Gourde", "Hungary Forint", "Indonesia Rupiah", "Israel Shekel", "India Rupee", "Iraq Dinar", "Iran Rial", "Iceland Krona",
@@ -756,7 +756,7 @@ let D_CURRENCY_LONG: Array<String> = [
     "Swaziland Lilangeni", "Thailand Baht", "Tajikistan Somoni", "Turkmenistan Manat", "Tunisia Dinar", "Tonga Pa'anga", "Turkey Lira", "Trinidad and Tobago Dollar",
     "Taiwan New Dollar", "Tanzania Shilling", "Ukraine Hryvnia", "Uganda Shilling", "United States Dollar", "Uruguay Peso", "Uzbekistan Som", "Venezuela Bolivar",
     "Viet Nam Dong", "Vanuatu Vatu", "Samoa Tala", "Communaut\u{E9} Financi\u{E8}re Africaine (BEAC) CFA Franc BEAC", "East Caribbean Dollar", "International Monetary Fund (IMF) Special Drawing Rights", "Communaut\u{E9} Financi\u{E8}re Africaine (BCEAO) Franc", "Comptoirs Fran\u{E7}ais du Pacifique (CFP) Franc",
-    "Yemen Rial", "South Africa Rand", "Zambia Kwacha", "Zimbabwe Dollar"
+    "Yemen Rial", "South Africa Rand", "Zambia Kwacha", "Zimbabwe Gold"
 ]
 
 let D_EMOJI_ANIMAL: Array<String> = [
@@ -1876,7 +1876,7 @@ let D_MINECRAFT_ANIMAL: Array<String> = [
 ]
 
 let D_MINECRAFT_VILLAGERJOB: Array<String> = [
-    "armourer", "butcher", "carpenter", "cleric", "farmer", "fisherman", "fletcher", "leatherworker",
+    "armourer", "butcher", "cartographer", "cleric", "farmer", "fisherman", "fletcher", "leatherworker",
     "librarian", "mason", "nitwit", "shepherd", "toolsmith", "weaponsmith"
 ]
 
@@ -1903,7 +1903,7 @@ let D_MINECRAFT_MOBNEUTRAL: Array<String> = [
 
 let D_MINECRAFT_MOBHOSTILE: Array<String> = [
     "blaze", "chicken jockey", "creeper", "drowned", "elder guardian", "endermite", "evoker", "ghast",
-    "guardian", "hoglin phantom", "husk", "magma cube", "phantom", "piglin brute", "pillager", "ravager",
+    "guardian", "hoglin", "husk", "magma cube", "phantom", "piglin brute", "pillager", "ravager",
     "shulker", "silverfish", "skeleton", "skeleton horseman", "slime", "spider jockey", "stray", "vex",
     "vindicator", "witch", "wither skeleton", "zoglin", "zombie", "zombie villager"
 ]
@@ -3242,7 +3242,7 @@ let D_WORD_ADJECTIVE_DESCRIPTIVE: Array<String> = [
     "black", "blue", "blushing", "bored", "brave", "bright", "brown", "busy",
     "calm", "careful", "cautious", "charming", "cheerful", "clean", "clear", "clever",
     "clumsy", "colorful", "comfortable", "concerning", "condemned", "confusing", "cooperative", "courageous",
-    "creepy", "crowded", "cruel", "curios", "cute", "dangerous", "dark", "defiant",
+    "creepy", "crowded", "cruel", "curious", "cute", "dangerous", "dark", "defiant",
     "delightful", "difficult", "disgusting", "distinct", "disturbed", "dizzying", "drab", "dull",
     "eager", "easy", "elated", "elegant", "embarrassed", "enchanted", "encouraging", "energetic",
     "enthusiastic", "envious", "evil", "exciting", "expensive", "exuberant", "faithful", "famous",

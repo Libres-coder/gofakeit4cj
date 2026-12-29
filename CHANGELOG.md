@@ -18,7 +18,9 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 - 图像生成器：`Faker.image(width, height)` 返回 `RGBAImage`（`width`/`height`/`stride`/`pixels`、`rgbaAt`、`setRGBA` 和仿 Go `fmt.Sprint(*image.RGBA)` 的 `toString()`），按上游 x 外层、y 内层顺序生成不透明 RGBA；`imageJpeg(width, height)` 返回 `Array<Byte>`，移植 Go 标准库 `image/jpeg` 的默认质量 75、4:2:0 和整数 DCT（IJG jfdctint 算法），固定像素下与 Go 输出逐字节一致；`imagePng(width, height)` 返回 `Array<Byte>`，输出 8 位真彩色 PNG（stored deflate、过滤 0、CRC32/Adler32），解码像素与图像一致；`imagejpeg`/`imagepng` lookup 校验宽高 10–999 并返回字节数组，模板入口 `{{Image}}`/`{{ImageJpeg}}`/`{{ImagePng}}` 可用。JPEG 移植的 Go/BSD 与 IJG 声明写进 `NOTICE`。
 - 结构填充：新增编译期宏包 `src/macros/struct_fake.cj`（`macro package gofakeit4cj.macros`）和 `@FakeFill` 派生宏，配合主包注解 `@FakeField["..."]`/`@FakeSize["3"|"2,6"]`；`Faker.structFill(target)` 填充标注类的 public var 字段，支持 String、各宽度整数/无符号/浮点、Bool、Array/ArrayList/HashMap（含嵌套）、嵌套类、可空类/标量、自定义 `Fakeable` 和 lookup 标签字段，递归深度由 `Faker.recursiveDepth`（默认 10）控制；`Faker.sliceFill(values)` 对 12 种内置元素类型数组提供重载，类/自定义元素通过 `sliceFill(values, factory)` 创建并填充；`struct_fake.cj` 里提供 `Fakeable`/`FakeFillable` 接口、注解类和公开辅助函数（tag 解析、大小解析、lookup 参数分割等）。
 - 日期/时间 lookup 与 Go layout 支持：新增 `lookup_datetime_layout.cj`，实现 Java 时间模式到 Go time layout 的转换（`yyyy-MM-dd`、`MM/dd/yyyy HH:mm:ss`、`hh:mm a`、`ZZ`、`zz:zz` 等）、Go layout 子集格式化（年/月/日/星期/12/24 小时/AM-PM/年内日/小数秒/时区）和解析；`date` lookup 支持 `ANSIC`、`UnixDate`、`RubyDate`、`RFC822`/`RFC822Z`/`RFC850`/`RFC1123`/`RFC1123Z`/`RFC3339`/`RFC3339Nano` 以及自定义 Go/Java layout；`daterange` 解析起止日期后在闭区间内随机并按指定格式输出；`time` 和 `timerange` 支持 Java 时间模式，`timerange` 解析失败时回退到上游默认的 `00:00:00`–`23:59:59.999999999`。
-- 信用卡选项：新增公开类型 `CreditCardOptions(types:, bins:, gaps:)` 和 `Faker.creditCardNumber(options:)` 重载，按上游 `payment.go` 的算法在指定卡组织、BIN 前缀、目标长度和分组空格规则下生成 Luhn 合法卡号（向上进位跨过 BIN 时回退到原 BIN 以下寻找合法校验位）；`credit_card_data.cj` 收录上游 12 种卡组织的前缀、分组和长度数据（包括 `mir`），无参 `creditCardNumber()` 保留为原来的 16 位便捷实现。`creditcardnumber` lookup 使用带选项的实现。
+- 信用卡选项：新增公开类型 `CreditCardOptions(types:, bins:, gaps:)` 和 `Faker.creditCardNumber(options:)` 重载，按上游 `payment.go` 的算法在指定卡组织、BIN 前缀、目标长度和分组空格规则下生成 Luhn 合法卡号（向上进位跨过 BIN 时回退到原 BIN 以下寻找合法校验位）；`credit_card_data.cj` 收录上游 12 种卡组织的前缀、分组和长度数据（包括 `mir`）；无参 `creditCardNumber()` 委托给默认选项，`creditcardnumber` lookup 使用带选项的实现。
+- 同步上游 `brianvoe/gofakeit` 快照到 `eb47c6b`（2026-12-29）：用生成脚本更新词表（货币代码与名称更新、拼写修正、Minecraft/Word 等数据）；`BitcoinAddress` 长度上限改为 34 个字符（原范围 26–35，现 26–34，保留同种子结果）；`Teams` 对重复队名按首次出现去重，避免覆盖已有队伍和丢人；`Regex` 支持 `{n,m}` 完整上界（`{n,}` 等价 `a{n}a*`，最多额外 10 次），排除 ASCII 的宽字符类（如 `[^[:ascii:]]`）按实际码点区间生成并跳过 UTF-16 代理区，字符类预留长度按是否能命中 `allStr` 计算；`Phrase` 冠词按读音规则选择（hour/heir 等用 an，union/one 等用 a，空串返回空）；与上游一致的 `RandomMapKey` 空 map 行为已有测试覆盖。
+- 信用卡生成对齐上游：`creditCardType()` 从 11 个上游卡组织返回显示名；`creditCardNumber()` 无参版本委托给默认 `CreditCardOptions`（覆盖 12 种数据、随机长度/前缀/BIN，不再固定 16 位）；`creditCard()` 按所选卡组织生成对应长度卡号和 3/4 位安全码，`creditCardExp()` 使用当前年份 +1..+10；`creditCardCvv()` 改用 `digitN(3)`。
 - 测试目录与结构规范化：16 个测试文件从 `src/` 移到 `src/test/`，统一为 `package gofakeit4cj.test` 并通过 `import gofakeit4cj.*` 访问主包及子包可见的 internal 辅助；跨文件共享的测试转换器、格式 fixture 和 `testError`/`testUnwrap` 集中到 `src/test/shared_test.cj`。`scripts/gen_pick_tests.py` 和 `scripts/gen_template_funcs.py` 的输出路径与生成文件包头同步更新，`cjpm.toml` 打包排除 `src/test`，质量门禁与文档同步到新路径。
 - lookup 补上 `template`、`markdown`、`email_text`、`imagejpeg`、`imagepng`、`date`、`daterange`、`time`、`timerange`、`creditcardnumber` 的生成回调，369 条上游条目全部注册、没有跳过；并新增 `Info.getAny` 与 `json_value.cj` 的 `jsonNodeToAny`，`template` 的参数 `data` 会按整数/浮点/布尔/JSON/字符串规则解析。
 - `json_value.cj` 的值转换补上 `HashMap<String, Any>` 分支，`map` 的结果可以直接嵌进 JSON/XML/SQL/CSV 字段和模板占位符。
@@ -34,7 +36,7 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 - `generate` 模板之前遇到嵌套花括号会截错占位符边界，`{regex:...}` 里的 `#`/`?` 也会先被数字/字母替换掉；现在按上游 `generate.go` 的顺序先恢复正则区段，再按嵌套深度找结束花括号，并支持动态 lookup 名称。
 - `svg` lookup 的 `type` 参数选项之前被生成脚本误解析成字符串拆字数组，现在正确指向 `D_HTML_SVG` 的 6 个元素名。
 - `[]byte` 类型输出（例如把 `fixed_width` 表格塞进 CSV/XML）如果不是合法 JSON，不再直接抛解析错，而是按普通文本处理；JSON 值转换里的 `\/` 转义和十六进制转义分支补上了测试。
-- `lint_summary.py` 的 `expectedByToolchain` 支持 `major.minor.patch` 键：1.0.0、1.0.5、1.2.0 三个 cjlint 对 `G_VAR_02` 分别报 215、203、187 条（伴随测试目录整理的计数同步见上），三套工具链各记各的精确账。
+- `lint_summary.py` 的 `expectedByToolchain` 支持 `major.minor.patch` 键：1.0.0、1.0.5、1.2.0 三个 cjlint 对 `G_VAR_02` 分别报 221、209、192 条（随代码和测试结构变化同步），三套工具链各记各的精确账。
 
 ## Remove
 
@@ -42,10 +44,10 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 
 ## 质量数字
 
-- `cjpm test`：170 / 170 通过（27 个测试类，17 个测试文件：16 个用例文件加 `shared_test.cj`，位于 `src/test/`）。
-- 行覆盖率：全部文件 13374/13374 = 100.0%（1.2.0 上是 13329/13329；`src/macros` 编译期宏包按门禁口径排除），逻辑代码 8077/8077 = 100.0%（1.2.0 上是 8067/8067）。
+- `cjpm test`：171 / 171 通过（27 个测试类，17 个测试文件：16 个用例文件加 `shared_test.cj`，位于 `src/test/`）。
+- 行覆盖率：全部文件 13499/13499 = 100.0%（1.0.5 上是 13489/13489，1.2.0 上是 13454/13454；`src/macros` 编译期宏包按门禁口径排除），逻辑代码 8103/8103 = 100.0%（1.0.5/1.2.0 上是 8093/8093）。
 - 分支覆盖率（实验性指标）：Windows 1.0.0 上 ALL 65.6% / LOGIC 70.3%，Linux 1.0.5 与 1.2.0 上 72.8% / 77.6%。
-- `cjlint`：mandatory 0；建议项 515 条（1.0.0）/ 503 条（1.0.5）/ 504 条（1.2.0），都在 `scripts/cjlint_exemptions.json` 里按工具链登记了精确数量（`G_VAR_02` 分别是 215 / 203 / 187；1.2.0 对 `src/test` 包路径报的 17 条 `G_NAM_01` 按工具链单独登记）。
+- `cjlint`：mandatory 0；建议项 521 条（1.0.0）/ 509 条（1.0.5）/ 509 条（1.2.0），都在 `scripts/cjlint_exemptions.json` 里按工具链登记了精确数量（`G_VAR_02` 分别是 221 / 209 / 192；1.2.0 对 `src/test` 包路径报的 17 条 `G_NAM_01` 按工具链单独登记）。
 - `bash scripts/quality_gate.sh`：在 Cangjie 1.0.0（Windows x86_64）、1.0.5 LTS 和 1.2.0 STS（Linux x86_64，WSL Ubuntu 22.04）上都输出 `RESULT: PASS (all gates green)`。
 
 # [0.1.0] - 2026-12-28

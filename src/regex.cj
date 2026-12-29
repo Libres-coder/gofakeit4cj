@@ -1069,7 +1069,11 @@ func regexReserve(node: RegexNode): Int64 {
             }
             let end = regexCode(node.runes[node.runes.size - 1])
             if (end == 0x10FFFF) {
-                return 1
+                for (ch in regexAllChars()) {
+                    if (regexRangesContain(node.runes, regexCode(ch))) {
+                        return 1
+                    }
+                }
             }
             return regexRuneUtf8Len(end)
         case RgAnyCharNotNL => return 1
@@ -1113,51 +1117,69 @@ func regexRangesContain(ranges: Array<Rune>, code: Int64): Bool {
     return false
 }
 
+func regexRangeSize(lo: Int64, hi: Int64): Int64 {
+    var count = hi - lo + 1
+    let surrogateStart = 0xD800
+    let surrogateEnd = 0xE000
+    if (hi >= surrogateStart && lo < surrogateEnd) {
+        let start = if (lo > surrogateStart) { lo } else { surrogateStart }
+        let endExclusive = if (hi + 1 < surrogateEnd) { hi + 1 } else { surrogateEnd }
+        let surrogates = endExclusive - start
+        if (surrogates > 0) {
+            count = count - surrogates
+        }
+    }
+    return count
+}
+
 func regexGenerateClass(f: Faker, ranges: Array<Rune>): String {
     if (ranges.size == 0) {
         return ""
     }
-    var sum: Int64 = 0
-    var wide = false
     var i = 0
     while (i < ranges.size) {
-        let lo = regexCode(ranges[i])
         let hi = regexCode(ranges[i + 1])
         if (hi == 0x10FFFF) {
-            wide = true
+            let chars = ArrayList<Rune>()
+            for (ch in regexAllChars()) {
+                if (regexRangesContain(ranges, regexCode(ch))) {
+                    chars.add(ch)
+                }
+            }
+            if (chars.size > 0) {
+                return chars[f.nextIndex(chars.size)].toString()
+            }
             break
         }
-        sum += hi - lo + 1
         i += 2
     }
-    if (wide) {
-        let chars = ArrayList<Rune>()
-        for (ch in regexAllChars()) {
-            if (regexRangesContain(ranges, regexCode(ch))) {
-                chars.add(ch)
-            }
-        }
-        if (chars.size == 0) {
-            return ""
-        }
-        return chars[f.nextIndex(chars.size)].toString()
-    }
-    let r = f.nextIndex(sum)
-    var code = regexCode(ranges[0])
-    var remaining = r
+    var size: Int64 = 0
     var j = 0
     while (j < ranges.size) {
-        let lo = regexCode(ranges[j])
-        let hi = regexCode(ranges[j + 1])
-        let gap = hi - lo + 1
+        size += regexRangeSize(regexCode(ranges[j]), regexCode(ranges[j + 1]))
+        j += 2
+    }
+    if (size <= 0) {
+        return ""
+    }
+    var remaining = f.nextIndex(size)
+    var chosen: Int64 = 0
+    var k = 0
+    while (k < ranges.size) {
+        let lo = regexCode(ranges[k])
+        let hi = regexCode(ranges[k + 1])
+        let gap = regexRangeSize(lo, hi)
         if (remaining < gap) {
-            code = lo + remaining
+            chosen = lo + remaining
+            if (lo < 0xE000 && chosen >= 0xD800) {
+                chosen += 0xE000 - (if (lo > 0xD800) { lo } else { 0xD800 })
+            }
             break
         }
         remaining -= gap
-        j += 2
+        k += 2
     }
-    return regexRune(code).toString()
+    return regexRune(chosen).toString()
 }
 
 func regexGenerateAny(f: Faker): String {
@@ -1243,13 +1265,13 @@ func regexGenerateNode(f: Faker, node: RegexNode, limit: Int64): String {
             let count = f.number(0, 1)
             return regexGenerateRepeat(f, node.subs[0], 0, count, limit)
         case RgRepeat =>
-            var capped = node.maxRepeat
-            if (capped > 10) {
-                capped = 10
+            var most = node.maxRepeat
+            if (most < 0) {
+                most = node.minRepeat + 10
             }
             var extra = 0
-            if (capped > node.minRepeat) {
-                extra = f.nextIndex(capped - node.minRepeat + 1)
+            if (most > node.minRepeat) {
+                extra = f.nextIndex(most - node.minRepeat + 1)
             }
             return regexGenerateRepeat(f, node.subs[0], node.minRepeat, extra, limit)
         case RgConcat => return regexGenerateConcat(f, node.subs, limit)

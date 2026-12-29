@@ -3,12 +3,12 @@
   "exemptions": [
     {
       "rule": "G_VAR_02_min_scope",
-      "expected": 215,
+      "expected": 221,
       "expectedByToolchain": {
-        "1.0.5": 203,
-        "1.2": 187
+        "1.0.5": 209,
+        "1.2": 192
       },
-      "reason": "Mostly benign classes: (a) top-level immutable data tables (name/word/color/currency lists, Java/Go layout token tables and month/weekday names) intentionally package-wide; (b) local temporaries flagged by the heuristic where the variable is already declared at its first use (including test fixtures, format/lookup helpers, Go template parser/evaluator locals, image/JPEG/PNG encoders, date layout helpers, credit card generator and struct-fill helpers); (c) the global lookup registry map, its lazy-initialization flag and the credit card spec cache (mirroring upstream FuncLookups/init and data tables). cjlint's heuristic count for this rule varies by toolchain: Cangjie 1.0.0 reports 215 findings, 1.0.5 reports 203 and 1.2.0 reports 187; each is pinned via expectedByToolchain."
+      "reason": "Mostly benign classes: (a) top-level immutable data tables (name/word/color/currency lists, Java/Go layout token tables and month/weekday names) intentionally package-wide; (b) local temporaries flagged by the heuristic where the variable is already declared at its first use (including test fixtures, format/lookup helpers, Go template parser/evaluator locals, image/JPEG/PNG encoders, date layout helpers, credit card generator and struct-fill helpers); (c) the global lookup registry map, its lazy-initialization flag and the credit card spec cache (mirroring upstream FuncLookups/init and data tables). cjlint's heuristic count for this rule varies by toolchain: Cangjie 1.0.0 reports 221 findings, 1.0.5 reports 209 and 1.2.0 reports 192; each is pinned via expectedByToolchain."
     },
     {
       "rule": "G_ERR_01_exceptions_process_02",

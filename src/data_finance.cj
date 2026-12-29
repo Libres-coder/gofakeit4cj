@@ -13,7 +13,3 @@ let CURRENCY_NAMES: Array<String> = [
     "South Korean Won", "Indian Rupee", "Brazilian Real", "Mexican Peso", "Swedish Krona",
     "Norwegian Krone", "New Zealand Dollar", "South African Rand", "Turkish Lira", "Thai Baht"
 ]
-
-let CREDIT_CARD_TYPES: Array<String> = [
-    "Visa", "Mastercard", "American Express", "Discover", "JCB", "UnionPay"
-]

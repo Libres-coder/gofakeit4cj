@@ -1,6 +1,7 @@
 package gofakeit4cj
 
 import std.convert.Parsable
+import std.time.DateTime
 
 extend Faker {
     /// Returns a random ISO 4217 currency code, e.g. "CNY".
@@ -13,33 +14,18 @@ extend Faker {
         return CURRENCY_NAMES[nextIndex(CURRENCY_NAMES.size)]
     }
 
-    /// Returns a random credit card brand.
+    /// Returns a random credit card brand display name, e.g. "American Express".
     public func creditCardType(): String {
-        return CREDIT_CARD_TYPES[nextIndex(CREDIT_CARD_TYPES.size)]
+        let typeName = randomString(D_CREDIT_CARD_TYPES)
+        return creditCardSpecTable()[typeName].display
     }
 
-    /// Returns a random Luhn-valid 16-digit credit card number (for testing only).
+    /// Returns a random Luhn-valid credit card number.
+    ///
+    /// Equivalent to [creditCardNumber(options:)] with default options: all card
+    /// networks from `D_CREDIT_CARD_TYPES`, no fixed bin and no gaps.
     public func creditCardNumber(): String {
-        let digits = Array<Int64>(16, repeat: 0)
-        var sum = 0
-        for (i in 0..15) {
-            let d = number(0, 9)
-            digits[i] = d
-            var v = d
-            if (i % 2 == 0) {
-                v = v * 2
-                if (v > 9) {
-                    v = v - 9
-                }
-            }
-            sum = sum + v
-        }
-        digits[15] = (10 - (sum % 10)) % 10
-        let sb = StringBuilder(16)
-        for (i in 0..16) {
-            sb.append(digits[i].toString())
-        }
-        return sb.toString()
+        return creditCardNumber(CreditCardOptions())
     }
 
     /// Returns a random Luhn-valid credit card number using [options].
@@ -104,12 +90,13 @@ extend Faker {
 
     /// Returns a random 3-digit credit card CVV.
     public func creditCardCvv(): String {
-        return numerify("###")
+        return digitN(3)
     }
 
-    /// Returns a random credit card expiry date as "MM/YY" (years 2026 - 2035).
+    /// Returns a random credit card expiry date as "MM/YY", one to ten years from the current year.
     public func creditCardExp(): String {
-        return "${pad2(number(1, 12))}/${pad2(number(26, 35))}"
+        let currentYear = DateTime.now().year - 2000
+        return "${pad2(number(1, 12))}/${(currentYear + number(1, 10)).toString()}"
     }
 
     /// Returns a random 13-digit EAN-style barcode string.
