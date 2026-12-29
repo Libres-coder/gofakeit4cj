@@ -1,4 +1,6 @@
-package gofakeit4cj
+package gofakeit4cj.test
+
+import gofakeit4cj.*
 
 import std.collection.ArrayList
 import std.collection.HashMap
@@ -552,20 +554,4 @@ func testBadTag(f: Faker, kind: String, tag: String): Bool {
         let _ = fakeTagBool(f, tag)
     }
     return true
-}
-
-func testError<T>(action: () -> T): String {
-    try {
-        let _ = action()
-    } catch (e: IllegalArgumentException) {
-        return e.message
-    }
-    return ""
-}
-
-func testUnwrap<T>(value: ?T, fallback: T): T {
-    match (value) {
-        case Some(item) => return item
-        case None => return fallback
-    }
 }

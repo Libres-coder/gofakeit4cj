@@ -1,45 +1,12 @@
-package gofakeit4cj
+package gofakeit4cj.test
+
+import gofakeit4cj.*
 
 import std.collection.HashMap
 import std.unittest.*
 import std.unittest.testmacro.*
 
 // Tests for the lookup registry (src/lookup.cj).
-
-func testInfoOf(option: ?Info): Info {
-    return match (option) {
-        case Some(value) => value
-        case None => Info()
-    }
-}
-
-func testGenerateOf(info: Info): GenerateFunc {
-    return match (info.generate) {
-        case Some(value) => value
-        case None => {_f, _m, _i => "missing"}
-    }
-}
-
-func testAnyAsString(value: Any): String {
-    return match (value) {
-        case text: String => text
-        case _ => ""
-    }
-}
-
-func testAnyAsAddressInfo(value: Any): AddressInfo {
-    return match (value) {
-        case info: AddressInfo => info
-        case _ => AddressInfo("", "", "", "", "", "", "", 0.0, 0.0)
-    }
-}
-
-func testAnyAsField(value: Any): Field {
-    return match (value) {
-        case field: Field => field
-        case _ => Field()
-    }
-}
 
 @Test
 class LookupTest {

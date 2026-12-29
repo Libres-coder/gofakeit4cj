@@ -56,7 +56,7 @@ fi
 rm -rf cov_output cov_report
 # src/macros is a compile-time macro package (cpx executes it inside the compiler,
 # so it has no runtime coverage counters); cjcov excludes it. Its output is
-# exercised by the @FakeFill tests in src/struct_fake_test.cj.
+# exercised by the @FakeFill tests in src/test/struct_fake_test.cj.
 if cjpm test --coverage > /tmp/gf_cov.log 2>&1 && cjcov -r . -o cov_report --html-details -b -e "src/macros" > /tmp/gf_cjcov.log 2>&1; then
     if $PY scripts/coverage_summary.py cov_report/index.html --gate 90; then
         echo "[PASS] coverage gate (logic line coverage >= 90%)"

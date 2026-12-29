@@ -282,7 +282,9 @@ gofakeit4cj/
     ├── png_encoder.cj         # 8 位真彩色 PNG 编码器
     ├── struct_fake.cj         # 结构填充运行时与注解类型
     ├── macros/struct_fake.cj  # @FakeFill 派生宏（gofakeit4cj.macros）
-    └── *_test.cj              # 测试文件
+    └── test/                  # 测试包 gofakeit4cj.test
+        ├── *_test.cj          # 测试文件（16 个）
+        └── shared_test.cj     # 共享测试辅助与 fixture
 ```
 
 更完整的模块说明见 [docs/design.md](docs/design.md)。
@@ -293,10 +295,10 @@ gofakeit4cj/
 |---|---|
 | 上游函数对齐 | 382 / 382（100%），见 [docs/upstream-parity.md](docs/upstream-parity.md) |
 | 公开 API | 454 个公开函数/方法，497 个公开签名，33 个公开类型 |
-| 测试 | 170 个 `@TestCase` 全部通过（27 个测试类，16 个测试文件） |
+| 测试 | 170 个 `@TestCase` 全部通过（27 个测试类，17 个测试文件：16 个用例文件加 `shared_test.cj`；统一位于 `src/test/`，包名 `gofakeit4cj.test`） |
 | 行覆盖率 | 逻辑代码 8077/8077 = 100.0%；全部文件 13374/13374 = 100.0%（Cangjie 1.2.0 为 13329/13329，逻辑代码 8067/8067）；编译期宏包 `src/macros` 按门禁口径排除在运行时覆盖率统计之外 |
 | 分支覆盖率 | `cjcov` 实验性指标：Windows 1.0.0 上逻辑代码 70.3%、全部文件 65.6%；Linux 1.0.5/1.2.0 上 77.6% / 72.8% |
-| cjlint | mandatory 0；建议项 509 条（1.0.0）/ 495 条（1.0.5）/ 482 条（1.2.0），其中 `G_VAR_02` 分别为 226 / 212 / 199 条，均在豁免表中按工具链登记 |
+| cjlint | mandatory 0；建议项 515 条（1.0.0）/ 503 条（1.0.5）/ 504 条（1.2.0），其中 `G_VAR_02` 分别为 215 / 203 / 187 条，均在豁免表中按工具链登记（1.2.0 对 `src/test` 测试包路径额外报 17 条 `G_NAM_01`，已按工具链登记） |
 | 质量门禁 | `scripts/quality_gate.sh` 在 Windows Cangjie 1.0.0、Linux Cangjie 1.0.5 LTS 和 1.2.0 STS 上全部通过 |
 
 分支覆盖率是 `cjcov` 的实验性指标，不同平台统计结果不同，因此质量门禁仅对行覆盖率设置 90% 阈值。各文件覆盖率和测试分布见 [docs/coverage-report.md](docs/coverage-report.md)，门禁流程与豁免说明见 [docs/quality-gate.md](docs/quality-gate.md)。
@@ -333,6 +335,7 @@ python scripts/gen_lookup_builtin.py <gofakeit-clone>    # 重新生成内置 lo
 - **维护者**：Libres（GitCode：`Libres`，GitHub：`Libres-coder`）
 - **Issue 与 PR**：均可提交。提交 PR 前请在本地运行 `bash scripts/quality_gate.sh` 并确保全部检查通过。
 - **cjlint 豁免**：如新增豁免，请同步更新 `scripts/cjlint_exemptions.json` 中的计数并填写原因。
+- **测试位置**：测试统一写在 `src/test/*_test.cj`，包名 `gofakeit4cj.test`，通过 `import gofakeit4cj.*` 访问主包及子包可见的 internal 辅助函数；共享辅助放在 `src/test/shared_test.cj`。
 - **文档更新**：修改公开 API 后，请重新运行 `python scripts/gen_parity.py` 和 `python scripts/gen_api_doc.py`。
 - **提交信息**：请附带 `Signed-off-by: 姓名 <邮箱>`。
 

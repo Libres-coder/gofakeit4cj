@@ -178,7 +178,9 @@ def main():
     # Also generate a smoke test that invokes every generated zero-arg entry,
     # so the generated dispatch stays fully covered.
     test_lines = [
-        "package gofakeit4cj",
+        "package gofakeit4cj.test",
+        "",
+        "import gofakeit4cj.*",
         "",
         "import std.unittest.*",
         "import std.unittest.testmacro.*",
@@ -205,7 +207,7 @@ def main():
         "}",
         "",
     ]
-    test_out = os.path.join(PROJ, "src", "template_faker_funcs_test.cj")
+    test_out = os.path.join(PROJ, "src", "test", "template_faker_funcs_test.cj")
     open(test_out, "w", encoding="utf-8", newline="\n").write("\n".join(test_lines))
     print("mapped", len(entries), "functions in", len(chunks), "chunks ->", out)
     print("smoke test ->", test_out)

@@ -1,8 +1,8 @@
 # 覆盖率与测试报告
 
-- 统计时间：2026-12-29
+- 统计时间：2026-12-30
 - 主报告环境：Windows x86_64，Cangjie 1.0.0（cjnative），`cjpm test --coverage` + `cjcov -r . -o cov_report --html-details -b -e "src/macros"`
-- 测试规模：170 个 `@TestCase`，27 个测试类，16 个测试文件，全部通过（`FAILED: 0`，`ERROR: 0`）
+- 测试规模：170 个 `@TestCase`，27 个测试类，17 个测试文件（16 个用例文件加 `shared_test.cj`），全部通过（`FAILED: 0`，`ERROR: 0`）
 
 ## 汇总
 
@@ -11,7 +11,7 @@
 | ALL（全部文件） | 13374 / 13374 = **100.0%** | 9969 / 15208 = 65.6% |
 | LOGIC（逻辑代码，门禁口径） | 8077 / 8077 = **100.0%** | 7411 / 10542 = 70.3% |
 
-门禁要求 LOGIC 行覆盖率 ≥ 90%，现在是 100%；所有文件也是 100%，没有未覆盖行。分支数只做参考：`upstream_data.cj`、`lookup_builtin.cj` 里每个数组字面量都会记一次 50% 的数组初始化分支，把 ALL 的分支数字拉低了；而且不同平台、不同版本的统计方式也不一样，所以不拿分支卡门禁。`src/macros/struct_fake.cj` 是编译期执行的派生宏源码，`cjcov` 无法给宏展开过程插桩，门禁里用 `-e "src/macros"` 排除，宏生成结果由 `struct_fake_test.cj` 的 7 个用例端到端覆盖。
+门禁要求 LOGIC 行覆盖率 ≥ 90%，现在是 100%；所有文件也是 100%，没有未覆盖行。分支数只做参考：`upstream_data.cj`、`lookup_builtin.cj` 里每个数组字面量都会记一次 50% 的数组初始化分支，把 ALL 的分支数字拉低了；而且不同平台、不同版本的统计方式也不一样，所以不拿分支卡门禁。`src/macros/struct_fake.cj` 是编译期执行的派生宏源码，`cjcov` 无法给宏展开过程插桩，门禁里用 `-e "src/macros"` 排除，宏生成结果由 `src/test/struct_fake_test.cj` 的 7 个用例端到端覆盖。测试统一放在 `src/test/`（`package gofakeit4cj.test`），共享辅助与 fixture 在 `src/test/shared_test.cj`。
 
 ## 逐文件数字（Windows Cangjie 1.0.0）
 
@@ -30,17 +30,12 @@
 | `data_lorem.cj` | 3/3 | 100.0% | 3/6 = 50.0% |
 | `data_person.cj` | 9/9 | 100.0% | 9/18 = 50.0% |
 | `datetime.cj` | 107/107 | 100.0% | 130/214 = 60.7% |
-| `document_template_test.cj` | 616/616 | 100.0% | 125/192 = 65.1% |
-| `edge_test.cj` | 180/180 | 100.0% | 86/152 = 56.6% |
 | `email_text.cj` | 6/6 | 100.0% | 2/2 = 100.0% |
 | `faker.cj` | 52/52 | 100.0% | 29/34 = 85.3% |
 | `finance.cj` | 70/70 | 100.0% | 68/106 = 64.2% |
 | `fixed_width.cj` | 71/71 | 100.0% | 89/134 = 66.4% |
 | `format_common.cj` | 20/20 | 100.0% | 18/28 = 64.3% |
 | `format_options.cj` | 23/23 | 100.0% | 0/0 = 0.0% |
-| `format_test.cj` | 480/480 | 100.0% | 222/470 = 47.2% |
-| `gofakeit4cj_test.cj` | 262/262 | 100.0% | 93/154 = 60.4% |
-| `image_test.cj` | 326/326 | 100.0% | 263/490 = 53.7% |
 | `internet.cj` | 53/53 | 100.0% | 31/48 = 64.6% |
 | `isbn_options.cj` | 3/3 | 100.0% | 0/0 = 0.0% |
 | `jpeg_encoder.cj` | 315/315 | 100.0% | 418/762 = 54.9% |
@@ -48,12 +43,9 @@
 | `json_value.cj` | 531/531 | 100.0% | 458/610 = 75.1% |
 | `lookup.cj` | 85/85 | 100.0% | 20/20 = 100.0% |
 | `lookup_builtin.cj` | 390/390 | 100.0% | 787/1574 = 50.0% |
-| `lookup_complex_test.cj` | 703/703 | 100.0% | 201/374 = 53.7% |
-| `lookup_datetime_credit_test.cj` | 325/325 | 100.0% | 83/168 = 49.4% |
 | `lookup_datetime_layout.cj` | 548/548 | 100.0% | 633/838 = 75.5% |
 | `lookup_generators.cj` | 379/379 | 100.0% | 194/258 = 75.2% |
 | `lookup_getters.cj` | 132/132 | 100.0% | 159/256 = 62.1% |
-| `lookup_test.cj` | 158/158 | 100.0% | 27/48 = 56.2% |
 | `lorem.cj` | 28/28 | 100.0% | 31/44 = 70.5% |
 | `map.cj` | 55/55 | 100.0% | 39/52 = 75.0% |
 | `markdown.cj` | 6/6 | 100.0% | 2/2 = 100.0% |
@@ -61,33 +53,42 @@
 | `phone.cj` | 14/14 | 100.0% | 0/0 = 0.0% |
 | `png_encoder.cj` | 98/98 | 100.0% | 104/180 = 57.8% |
 | `regex.cj` | 853/853 | 100.0% | 902/1108 = 81.4% |
-| `regex_map_test.cj` | 563/563 | 100.0% | 349/558 = 62.5% |
 | `rgba_image.cj` | 59/59 | 100.0% | 92/136 = 67.6% |
 | `sql.cj` | 65/65 | 100.0% | 55/68 = 80.9% |
 | `string.cj` | 116/116 | 100.0% | 134/190 = 70.5% |
 | `struct_fake.cj` | 322/322 | 100.0% | 317/402 = 78.9% |
-| `struct_fake_test.cj` | 457/457 | 100.0% | 221/384 = 57.6% |
 | `svg_options.cj` | 5/5 | 100.0% | 0/0 = 0.0% |
 | `template_builtins.cj` | 155/155 | 100.0% | 141/164 = 86.0% |
 | `template_engine.cj` | 153/153 | 100.0% | 79/90 = 87.8% |
 | `template_faker_funcs.cj` | 408/408 | 100.0% | 20/20 = 100.0% |
-| `template_faker_funcs_test.cj` | 7/7 | 100.0% | 3/4 = 75.0% |
 | `template_faker_params.cj` | 213/213 | 100.0% | 153/154 = 99.4% |
 | `template_funcs.cj` | 59/59 | 100.0% | 65/82 = 79.3% |
 | `template_helpers.cj` | 312/312 | 100.0% | 212/282 = 75.2% |
 | `template_options.cj` | 5/5 | 100.0% | 0/0 = 0.0% |
 | `template_parser.cj` | 557/557 | 100.0% | 624/780 = 80.0% |
+| `document_template_test.cj` | 616/616 | 100.0% | 125/192 = 65.1% |
+| `edge_test.cj` | 180/180 | 100.0% | 86/152 = 56.6% |
+| `format_test.cj` | 399/399 | 100.0% | 216/458 = 47.2% |
+| `gofakeit4cj_test.cj` | 262/262 | 100.0% | 93/154 = 60.4% |
+| `image_test.cj` | 326/326 | 100.0% | 263/490 = 53.7% |
+| `lookup_complex_test.cj` | 703/703 | 100.0% | 201/374 = 53.7% |
+| `lookup_datetime_credit_test.cj` | 325/325 | 100.0% | 83/168 = 49.4% |
+| `lookup_test.cj` | 138/138 | 100.0% | 23/44 = 52.3% |
+| `regex_map_test.cj` | 556/556 | 100.0% | 349/558 = 62.5% |
+| `shared_test.cj` | 118/118 | 100.0% | 24/32 = 75.0% |
+| `struct_fake_test.cj` | 447/447 | 100.0% | 207/368 = 56.2% |
+| `template_faker_funcs_test.cj` | 7/7 | 100.0% | 3/4 = 75.0% |
+| `upstream_extra_test.cj` | 222/222 | 100.0% | 123/188 = 65.4% |
+| `upstream_more_test.cj` | 219/219 | 100.0% | 176/312 = 56.4% |
+| `upstream_pick_test.cj` | 165/165 | 100.0% | 0/0 = 0.0% |
+| `upstream_structs_test.cj` | 68/68 | 100.0% | 46/84 = 54.8% |
+| `upstream_template_test.cj` | 137/137 | 100.0% | 141/290 = 48.6% |
 | `upstream_data.cj` | 367/367 | 100.0% | 367/734 = 50.0% |
 | `upstream_extra.cj` | 161/161 | 100.0% | 178/284 = 62.7% |
-| `upstream_extra_test.cj` | 222/222 | 100.0% | 123/188 = 65.4% |
 | `upstream_more.cj` | 420/420 | 100.0% | 350/448 = 78.1% |
-| `upstream_more_test.cj` | 219/219 | 100.0% | 176/312 = 56.4% |
 | `upstream_pick.cj` | 312/312 | 100.0% | 0/0 = 0.0% |
-| `upstream_pick_test.cj` | 165/165 | 100.0% | 0/0 = 0.0% |
 | `upstream_structs.cj` | 121/121 | 100.0% | 18/30 = 60.0% |
-| `upstream_structs_test.cj` | 68/68 | 100.0% | 46/84 = 54.8% |
 | `upstream_template.cj` | 452/452 | 100.0% | 580/760 = 76.3% |
-| `upstream_template_test.cj` | 137/137 | 100.0% | 141/290 = 48.6% |
 | `xml.cj` | 99/99 | 100.0% | 88/98 = 89.8% |
 
 ## 三套工具链对照
@@ -129,5 +130,6 @@ python scripts/coverage_summary.py cov_report/index.html --gate 90
 | `document_template_test.cj` | 1 | 14 | Go `text/template` 子集控制流/变量/管道/内建函数/类型转换/错误分支、366 个零参和带参数 Faker 模板入口、Markdown 三种语言分支、EmailText 结构/确定性、`template`/`markdown`/`email_text` lookup 与 `Info.getAny` |
 | `image_test.cj` | 1 | 5 | RGBAImage 像素顺序/访问器/toString/尺寸校验、JPEG 与 Go 对齐的固定向量/65536 上限/0 尺寸、PNG 分块 CRC/stored deflate/Adler32/逐像素回读/多块大图、`imagejpeg`/`imagepng` lookup 校验与模板入口 |
 | `struct_fake_test.cj` | 1 | 7 | `@FakeFill` 生成类覆盖全部标量/数组/ArrayList/HashMap/嵌套类/可空/自定义 Fakeable 字段、跳过与 fakesize、递归深度、lookup 标签参数与错误、tag 解析/大小/分割辅助函数分支、structFill/sliceFill 全重载与异常路径 |
+| `shared_test.cj` | - | 0 | 测试包共享辅助与 fixture：`testInfoOf`/`testGenerateOf`/`testAnyAsString` 等转换器、格式生成器 fixture、`testError`/`testUnwrap`、`testAnyAsMap`/`testOptionalTokenParams` |
 | `lookup_datetime_credit_test.cj` | 1 | 7 | Java 时间模式转 Go layout、Go layout 格式化与解析全 token/时区/小数秒分支、`date`/`daterange`/`time`/`timerange` lookup 与回退/异常路径、`CreditCardOptions` 全卡组织/BIN/进位回退/分组与 `creditcardnumber` lookup |
 | `template_faker_funcs_test.cj` | 1 | 1 | 脚本生成，逐项调用全部 366 个零参 Faker 模板入口 |

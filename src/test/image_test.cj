@@ -1,4 +1,6 @@
-package gofakeit4cj
+package gofakeit4cj.test
+
+import gofakeit4cj.*
 
 import std.collection.ArrayList
 import std.unittest.*

@@ -3,12 +3,12 @@
   "exemptions": [
     {
       "rule": "G_VAR_02_min_scope",
-      "expected": 226,
+      "expected": 215,
       "expectedByToolchain": {
-        "1.0.5": 212,
-        "1.2": 199
+        "1.0.5": 203,
+        "1.2": 187
       },
-      "reason": "Mostly benign classes: (a) top-level immutable data tables (name/word/color/currency lists, Java/Go layout token tables and month/weekday names) intentionally package-wide; (b) local temporaries flagged by the heuristic where the variable is already declared at its first use (including test fixtures, format/lookup helpers, Go template parser/evaluator locals, image/JPEG/PNG encoders, date layout helpers, credit card generator and struct-fill helpers); (c) the global lookup registry map, its lazy-initialization flag and the credit card spec cache (mirroring upstream FuncLookups/init and data tables). cjlint's heuristic count for this rule varies by toolchain: Cangjie 1.0.0 reports 226 findings, 1.0.5 reports 212 and 1.2.0 reports 199; each is pinned via expectedByToolchain."
+      "reason": "Mostly benign classes: (a) top-level immutable data tables (name/word/color/currency lists, Java/Go layout token tables and month/weekday names) intentionally package-wide; (b) local temporaries flagged by the heuristic where the variable is already declared at its first use (including test fixtures, format/lookup helpers, Go template parser/evaluator locals, image/JPEG/PNG encoders, date layout helpers, credit card generator and struct-fill helpers); (c) the global lookup registry map, its lazy-initialization flag and the credit card spec cache (mirroring upstream FuncLookups/init and data tables). cjlint's heuristic count for this rule varies by toolchain: Cangjie 1.0.0 reports 215 findings, 1.0.5 reports 203 and 1.2.0 reports 187; each is pinned via expectedByToolchain."
     },
     {
       "rule": "G_ERR_01_exceptions_process_02",
@@ -27,8 +27,8 @@
     },
     {
       "rule": "G_PKG_01_avoid_wildcard",
-      "expected": 33,
-      "reason": "`import std.unittest.*` and `import std.unittest.testmacro.*` are the documented way to use @Test/@TestCase/@Expect/@Assert macros in test files (16 files x 2 imports), plus `import gofakeit4cj.macros.*` in the @FakeFill tests."
+      "expected": 50,
+      "reason": "`import std.unittest.*` and `import std.unittest.testmacro.*` are the documented way to use @Test/@TestCase/@Expect/@Assert macros in test files (16 files x 2 imports), `import gofakeit4cj.*` in all 17 files of the `src/test` test package, plus `import gofakeit4cj.macros.*` in the @FakeFill tests."
     },
     {
       "rule": "G_OTH_04_avoid_use_string_type_to_store_sensitive_data",
@@ -59,6 +59,14 @@
       "rule": "G_ITF_04_avoid_directly_using_interfaces_as_types_02",
       "expected": 66,
       "reason": "Functions returning Any implement the GenerateFunc callback contract (Faker, ?MapParams, Info) -> Any inherited from upstream lookup Info.Generate, lookup generator helpers (including imagejpeg/imagepng/date/daterange/time/timerange/creditcardnumber) and test generate helpers; template helpers/parser/evaluator also return dynamic Any because Go text/template values are untyped; Fakeable.fake and fakeLookupValue return Any because upstream Fakeable.Fake and lookup Generate are any-typed."
+    },
+    {
+      "rule": "G_NAM_01_Package_name_should_match_path",
+      "expected": 0,
+      "expectedByToolchain": {
+        "1.2": 17
+      },
+      "reason": "Cangjie 1.2.0 cjlint reports G.NAM.01 for the 17 files of package gofakeit4cj.test under src/test because it is invoked with `cjlint -f src` and resolves the package path relative to src instead of the module name in cjpm.toml. cjpm requires the module-qualified package name gofakeit4cj.test for src/test (the same layout used by Cangjie-TPC projects such as cjmustache); cjlint 1.0.0 and 1.0.5 do not report this finding."
     }
   ]
 }

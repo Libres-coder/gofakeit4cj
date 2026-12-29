@@ -37,15 +37,16 @@ Windows 的 Git Bash 和 Linux 都能用。如果 `cjc`、`cjpm` 已经在 PATH 
 - 冒出新规则 → 失败；
 - MANDATORY → 永远失败，豁免表里没有它的位置。
 
-目前登记 509 条（Cangjie 1.0.0；1.0.5 是 495 条，1.2.0 是 482 条，差别只在 `G_VAR_02`）：
+目前登记 515 条（Cangjie 1.0.0；1.0.5 是 503 条，1.2.0 是 504 条，版本差异来自 `G_VAR_02` 和 1.2.0 新增的 `G_NAM_01`）：
 
 | 规则 | 数量 | 为什么留着 |
 |---|---:|---|
-| `G_VAR_02_min_scope` | 226 | 一部分是故意放在包级的词表数组和日期/Go layout 字符串常量，一部分是 cjlint 启发式误报（变量在第一次使用时才声明，仍被建议再缩小作用域），还有 lookup 注册表的全局 map 和信用卡数据缓存；测试辅助函数、格式生成器、正则/Go 模板、图像编解码、日期布局、信用卡生成和结构填充辅助函数里的临时变量也会被这条规则点到 |
+| `G_VAR_02_min_scope` | 215 | 一部分是故意放在包级的词表数组和日期/Go layout 字符串常量，一部分是 cjlint 启发式误报（变量在第一次使用时才声明，仍被建议再缩小作用域），还有 lookup 注册表的全局 map 和信用卡数据缓存；测试辅助函数、格式生成器、正则/Go 模板、图像编解码、日期布局、信用卡生成和结构填充辅助函数里的临时变量也会被这条规则点到（测试移到 `src/test/` 后该规则的启发式计数有所变化） |
 | `G_ERR_01_exceptions_process_02` | 27 | `@Test` 类和方法是 `std.unittest` 宏展开的，测试代码允许把异常抛出来（27 个测试类） |
 | `G_NAM_03_identifier_naming_information` | 27 | 宏生成的 `TestPackageExtension_*` 名字，不是手写的（27 个测试类） |
 | `G_ITF_02_prefer_implement_interfaces_at_type_definition` | 34 | 27 个测试类由 `std.unittest` 宏生成的扩展接口，加上 7 个 `@FakeFill` 类由派生宏生成的 `FakeFillable` 扩展 |
-| `G_PKG_01_avoid_wildcard` | 33 | 测试文件里的 `import std.unittest.*` 和 `std.unittest.testmacro.*`（16 个测试文件 × 2），再加 `struct_fake_test.cj` 里的 `import gofakeit4cj.macros.*` |
+| `G_PKG_01_avoid_wildcard` | 50 | 测试文件里的 `import std.unittest.*` 和 `std.unittest.testmacro.*`（16 个含用例的测试文件 × 2），17 个 `src/test` 测试包文件里的 `import gofakeit4cj.*`，再加 `src/test/struct_fake_test.cj` 里的 `import gofakeit4cj.macros.*` |
+| `G_NAM_01_Package_name_should_match_path` | 0（1.2.0 为 17） | Cangjie 1.2.0 的 cjlint 在 `cjlint -f src` 下按 `src` 相对路径解析包名，对 `src/test/` 下的 `package gofakeit4cj.test` 报 17 条路径不匹配；cjpm 要求测试包使用模块限定的包名（与 cjmustache 等 TPC 项目一致），1.0.0/1.0.5 不报此规则，因此仅对 1.2 登记 17 条 |
 | `G_OTH_04_avoid_use_string_type_to_store_sensitive_data` | 1 | `PASSWORD_SYMBOLS` 是公开的密码字符集，不是密钥 |
 | `G_FUN_01_function_single_responsibility_information_0` | 9 | `Info` / `Param` 对应上游多字段元数据结构，`LayoutDateTime` 承载日期时间与时区字段；命名参数构造函数比先 new 再逐个赋值好读；`RGBAImage.setRGBA(x, y, r, g, b, a)` 和 JPEG `rgbaToYCbCr(image, p, blocks)` 沿用上游像素/编码调用形状；cjlint 从第 6 个参数起逐个数 |
 | `G_FUN_01_function_single_responsibility_information_1` | 20 | 平铺分发表和状态机：`tokenValue`（92 个模板 token）、`valueToJsonNode`（所有支持类型含 12 个 `*Info` 数据类）、`posixClassRanges`/`unicodePropRanges`/`parseClass`（RE2 字符类与解析）、`templateBuiltinCall`/`templateFormatPrintf`/`templateEvalStatements`/`templateFakerParamCall0`/`templateFakerParamCall1`（Go 模板函数分派与求值）、`templateScanQuotedString`/`templateScanNumber`/`templateTokenize`/`templateScanChunks`/`parseOperand`（Go 模板词法/语法扫描）、`jpegFdctRows`（IJG 整数 DCT 单趟保持舍入一致）、`creditCardNumber`（Luhn 递增/回退与分组）、`layoutParseZone` 和 `layoutParseLayout`（Go time layout 子集解析）以及测试里的 `testCheckPng`（按 PNG 头/IDAT/扫描线顺序校验），拆散反而不好维护 |
@@ -53,7 +54,7 @@ Windows 的 Git Bash 和 Linux 都能用。如果 `cjc`、`cjpm` 已经在 PATH 
 | `G_ITF_04_avoid_directly_using_interfaces_as_types_01` | 65 | `Any` 是仓颉里对应 Go `any` 的写法：`GenerateFunc` 回调契约、CSV/SQL 值写入、JSON 值转换、Go 模板子集里的动态值/参数/选项类型（模板解析器、求值器、辅助函数、内建函数）、结构填充里的泛型结果转换 `fakeAnyAs<T>(Any)`，以及测试里接收回调/Map/模板结果的辅助函数都会用到 |
 | `G_ITF_04_avoid_directly_using_interfaces_as_types_02` | 66 | `callLookupGenerate`、`lookup_generators.cj` 里 43 个带参数/校验的 lookup 生成回调（含 `imagejpeg`/`imagepng`、`date`/`daterange`/`time`/`timerange`、`creditcardnumber`）、Go 模板解析/求值/辅助函数的动态 `Any` 返回值、`Fakeable.fake`/`fakeLookupValue` 的返回值以及测试里的生成辅助函数；lookup 侧由上游 `Info.Generate` 的 `(any, error)` 契约决定，模板侧对应 Go `text/template` 的无类型值模型，`Fakeable` 对应上游 `Fake` 的 `any` 返回 |
 
-**工具链差异**：cjlint 对 `G_VAR_02` 的启发式计数随版本有细微差别：Cangjie 1.0.0 报 226 条（总建议项 509），1.0.5 报 212 条（总建议项 495），1.2.0 报 199 条（总建议项 482），其他规则数量都一样。所以 `lint_summary.py` 加了 `--toolchain-version`，按 `cjc --version` 输出先找 `major.minor.patch` 键（如 `1.0.5`）、再找 `major.minor` 键（如 `1.2`），没命中就用默认的 `expected`。每个工具链仍然要求自己的数字完全相等，只是允许各版本各记各的账。
+**工具链差异**：cjlint 对 `G_VAR_02` 的启发式计数随版本有细微差别：Cangjie 1.0.0 报 215 条（总建议项 515），1.0.5 报 203 条（总建议项 503），1.2.0 报 187 条（总建议项 504）；1.2.0 还额外对 `src/test/` 的 `gofakeit4cj.test` 包报 17 条 `G_NAM_01`，其余规则数量一致。所以 `lint_summary.py` 加了 `--toolchain-version`，按 `cjc --version` 输出先找 `major.minor.patch` 键（如 `1.0.5`）、再找 `major.minor` 键（如 `1.2`），没命中就用默认的 `expected`。每个工具链仍然要求自己的数字完全相等，只是允许各版本各记各的账。
 
 ## 三套工具链的实测结果
 
@@ -61,9 +62,9 @@ Windows 的 Git Bash 和 Linux 都能用。如果 `cjc`、`cjpm` 已经在 PATH 
 
 | 平台 | 工具链 | 构建 | 测试 | LOGIC 行覆盖 | ALL 行覆盖 | cjlint 建议项 | 结果 |
 |---|---|---|---|---|---|---|---|
-| Windows x86_64 | Cangjie 1.0.0 (cjnative) | PASS | 170/170 | 8077/8077 = 100.0% | 13374/13374 = 100.0% | 509（`G_VAR_02`=226） | PASS |
-| Linux x86_64（WSL Ubuntu 22.04） | Cangjie 1.0.5 LTS | PASS | 170/170 | 8067/8067 = 100.0% | 13364/13364 = 100.0% | 495（`G_VAR_02`=212） | PASS |
-| Linux x86_64（WSL Ubuntu 22.04） | Cangjie 1.2.0 STS | PASS | 170/170 | 8067/8067 = 100.0% | 13329/13329 = 100.0% | 482（`G_VAR_02`=199） | PASS |
+| Windows x86_64 | Cangjie 1.0.0 (cjnative) | PASS | 170/170 | 8077/8077 = 100.0% | 13374/13374 = 100.0% | 515（`G_VAR_02`=215） | PASS |
+| Linux x86_64（WSL Ubuntu 22.04） | Cangjie 1.0.5 LTS | PASS | 170/170 | 8067/8067 = 100.0% | 13364/13364 = 100.0% | 503（`G_VAR_02`=203） | PASS |
+| Linux x86_64（WSL Ubuntu 22.04） | Cangjie 1.2.0 STS | PASS | 170/170 | 8067/8067 = 100.0% | 13329/13329 = 100.0% | 504（`G_VAR_02`=187，`G_NAM_01`=17） | PASS |
 
 几个顺带验证过的事实：
 
@@ -82,8 +83,8 @@ Windows 的 Git Bash 和 Linux 都能用。如果 `cjc`、`cjpm` 已经在 PATH 
 - `scripts/lint_summary.py <cjlint_report.json> <cjlint_exemptions.json> [--toolchain-version "..."]`：校验 mandatory=0 并按工具链对账建议项。
 - `scripts/gen_parity.py <gofakeit-clone>`：重新生成 `docs/upstream-parity.md`，会检查每个映射目标真的存在于 `src/` 里。
 - `scripts/gen_api_doc.py`：重新生成 `docs/api.md`。
-- `scripts/parse_gofakeit_data.py`、`scripts/gen_cj_upstream.py`、`scripts/gen_pick_tests.py`：词表和 pick 方法的生成脚本。
+- `scripts/parse_gofakeit_data.py`、`scripts/gen_cj_upstream.py`、`scripts/gen_pick_tests.py`：词表和 pick 方法的生成脚本（pick 测试生成到 `src/test/upstream_pick_test.cj`）。
 - `scripts/gen_lookup_builtin.py <gofakeit-clone>`：解析上游 `AddFuncLookup` 元数据并重新生成 `src/lookup_builtin.cj`。
-- `scripts/gen_template_funcs.py <gofakeit-clone>`：生成零参 Faker 方法的 Go 模板分派 `src/template_faker_funcs.cj` 和逐项调用的 `src/template_faker_funcs_test.cj`。
+- `scripts/gen_template_funcs.py <gofakeit-clone>`：生成零参 Faker 方法的 Go 模板分派 `src/template_faker_funcs.cj` 和逐项调用的 `src/test/template_faker_funcs_test.cj`。
 
 门禁的参考基线是仓颉 TPC 里已有项目的做法（比如 `Cangjie-TPC/stats4cj` 的构建、测试、`cjcov`、lint 检查），只是把 lint 的豁免做成了带数字对账的登记表，防止豁免越积越多没人管。

@@ -1,4 +1,6 @@
-package gofakeit4cj
+package gofakeit4cj.test
+
+import gofakeit4cj.*
 
 import std.unittest.*
 import std.unittest.testmacro.*

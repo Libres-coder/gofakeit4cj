@@ -6,7 +6,7 @@ Usage:
 
 Prints line/branch coverage for all files and for "logic" files (production
 sources excluding the immutable data tables `src/data_*.cj` and all test files
-`src/*_test.cj`), and fails (exit code 1) when the logic line coverage is below
+`src/test/*_test.cj`), and fails (exit code 1) when the logic line coverage is below
 the gate threshold.
 """
 import argparse

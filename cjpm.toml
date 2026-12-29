@@ -13,7 +13,7 @@
   src-dir = ""
   output-type = "static"
   include = ["src", "LICENSE", "NOTICE", "README.OpenSource.md", "CHANGELOG.md"]
-  exclude = ["docs", "scripts", "examples", "target", "cov_output", "cov_report", "cjlint_report.json", "src/*_test.cj"]
+  exclude = ["docs", "scripts", "examples", "target", "cov_output", "cov_report", "cjlint_report.json", "src/test"]
   compile-option = "-Woff unused"
   override-compile-option = ""
   link-option = ""

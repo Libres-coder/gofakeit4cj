@@ -1,4 +1,6 @@
-package gofakeit4cj
+package gofakeit4cj.test
+
+import gofakeit4cj.*
 
 import std.collection.ArrayList
 import std.collection.HashMap
@@ -103,13 +105,6 @@ func testMapValueKind(value: Any): Int64 {
             }
             return 4
         case _ => return -1
-    }
-}
-
-func testAnyAsMap(value: Any): HashMap<String, Any> {
-    match (value) {
-        case map: HashMap<String, Any> => return map
-        case _ => return HashMap<String, Any>()
     }
 }
 
@@ -731,10 +726,4 @@ class RegexMapTest {
         @Expect(mapInfo.contentType, "application/json")
         @Expect(mapInfo.params.size, 0)
     }
-}
-
-func testOptionalTokenParams(kind: String, value: String): MapParams {
-    let params = newMapParams()
-    params.add(kind, value)
-    return params
 }
