@@ -3,12 +3,12 @@
   "exemptions": [
     {
       "rule": "G_VAR_02_min_scope",
-      "expected": 225,
+      "expected": 228,
       "expectedByToolchain": {
-        "1.0.5": 214,
-        "1.2": 201
+        "1.0.5": 218,
+        "1.2": 206
       },
-      "reason": "Mostly benign classes: (a) top-level immutable data tables (name/word/color/currency lists, Java/Go layout token tables and month/weekday names) intentionally package-wide; (b) local temporaries flagged by the heuristic where the variable is already declared at its first use (including test fixtures, format/lookup helpers, Go template parser/evaluator locals, image/JPEG/PNG encoders, date layout helpers, credit card generator, date-time fill helpers, struct-fill helpers and Go template definitions/slice/escaping helpers); (c) the global lookup registry map, its lazy-initialization flag and the credit card spec cache (mirroring upstream FuncLookups/init and data tables); (d) Go template break/continue flow constants. cjlint's heuristic count for this rule varies by toolchain: Cangjie 1.0.0 reports 225 findings, 1.0.5 reports 214 and 1.2.0 reports 201; each is pinned via expectedByToolchain."
+      "reason": "Mostly benign classes: (a) top-level immutable data tables (name/word/color/currency lists, Java/Go layout token tables and month/weekday names) intentionally package-wide; (b) local temporaries flagged by the heuristic where the variable is already declared at its first use (including test fixtures, format/lookup helpers, Go template parser/evaluator/printf-formatting locals, image/JPEG/PNG encoders, date layout helpers, credit card generator, date-time fill helpers, struct-fill helpers and Go template definitions/slice/escaping helpers); (c) the global lookup registry map, its lazy-initialization flag and the credit card spec cache (mirroring upstream FuncLookups/init and data tables); (d) Go template break/continue flow constants. cjlint's heuristic count for this rule varies by toolchain: Cangjie 1.0.0 reports 228 findings, 1.0.5 reports 218 and 1.2.0 reports 206; each is pinned via expectedByToolchain."
     },
     {
       "rule": "G_ERR_01_exceptions_process_02",
@@ -36,24 +36,29 @@
       "reason": "PASSWORD_SYMBOLS is a public character set (\"!@#$...\") used to generate fake passwords for tests; it is not a secret."
     },
     {
+      "rule": "G_EXP_02_not_accurate_float_operation_02",
+      "expected": 5,
+      "reason": "Go-compatible printf float formatting needs IEEE-754 comparisons and round-trip checks: detecting negative zero, zero-value handling, and verifying that the shortest formatted candidate parses back to the same Float64/Float32 bit value. Exact float equality is intentional here (the formatted text is verified against the original value); replacing it with an epsilon would break shortest-round-trip and negative-zero semantics."
+    },
+    {
       "rule": "G_FUN_01_function_single_responsibility_information_1",
-      "expected": 19,
-      "reason": "Flat tables and scanners: valueToJsonNode (all supported Any values and 12 info structs), posixClassRanges, unicodePropRanges, parseClass (RE2 parser), templateBuiltinCall, templateFormatPrintf, templateEvalStatements, templateFakerParamCall0/1 (parameterized Faker template dispatch), templateScanQuotedString, templateScanNumber, templateTokenize, templateScanChunks, parseOperand (Go template lexer/parser), jpegFdctRows (IJG integer DCT pass kept in one block to preserve exact rounding), creditCardNumber (Luhn increment/shift over bins and gaps), layoutParseZone and layoutParseLayout (Go time layout subset), and testCheckPng (sequential PNG header/IDAT/scanline verifier in tests). Splitting a flat dispatch or scanner state machine would scatter one table across functions."
+      "expected": 21,
+      "reason": "Flat tables and scanners: valueToJsonNode (all supported Any values and 12 info structs), posixClassRanges, unicodePropRanges, parseClass (RE2 parser), templateBuiltinCall, templateFormatPrintf, templateEvalStatements, templateFakerParamCall0/1 (parameterized Faker template dispatch), templateScanQuotedString, templateScanNumber, templateTokenize, templateScanChunks, parseOperand (Go template lexer/parser), templateFormatInteger and templateFormatFloat (Go fmt verb tables kept in one dispatch), jpegFdctRows (IJG integer DCT pass kept in one block to preserve exact rounding), creditCardNumber (Luhn increment/shift over bins and gaps), layoutParseZone and layoutParseLayout (Go time layout subset), and testCheckPng (sequential PNG header/IDAT/scanline verifier in tests). Splitting a flat dispatch or scanner state machine would scatter one table across functions."
     },
     {
       "rule": "G_FUN_01_function_single_responsibility_information_2",
-      "expected": 1,
-      "reason": "templateEvalStatements dispatches every template statement kind inside one loop so variable scoping, output order and dot propagation stay in one place."
+      "expected": 2,
+      "reason": "templateEvalStatements dispatches every template statement kind inside one loop so variable scoping, output order and dot propagation stay in one place; templateFormatPrintf parses flags, width, precision, verb and argument consumption in one format-string loop so marker ordering and argument indices stay synchronized."
     },
     {
       "rule": "G_FUN_01_function_single_responsibility_information_0",
-      "expected": 9,
-      "reason": "Info mirrors upstream's 10-field metadata struct (Display, Category, Description, Example, Output, Aliases, Keywords, ContentType, Params, Generate); the named-argument constructor keeps lookup registrations and tests readable, and cjlint counts each parameter beyond the fifth. LayoutDateTime carries the date/time/zone fields used by the Go layout formatter/parser; RGBAImage.setRGBA and the JPEG rgbaToYCbCr helper keep the upstream RGBA/JPEG call shapes (x, y, r, g, b, a and image, p, blocks)."
+      "expected": 11,
+      "reason": "Info mirrors upstream's 10-field metadata struct (Display, Category, Description, Example, Output, Aliases, Keywords, ContentType, Params, Generate); the named-argument constructor keeps lookup registrations and tests readable, and cjlint counts each parameter beyond the fifth. LayoutDateTime carries the date/time/zone fields used by the Go layout formatter/parser; RGBAImage.setRGBA and the JPEG rgbaToYCbCr helper keep the upstream RGBA/JPEG call shapes (x, y, r, g, b, a and image, p, blocks). templateFormatInteger keeps sign/magnitude/raw-bits/type/verb/spec together for Go fmt's integer verbs, and templateFormatFloatGeneral carries value/bit-size/precision/sharp/upper flags for %g formatting."
     },
     {
       "rule": "G_ITF_04_avoid_directly_using_interfaces_as_types_01",
-      "expected": 68,
-      "reason": "Any is Cangjie's equivalent of Go's any. It is the parameter type of the GenerateFunc callback contract (value writing in csv.cj and sql.cj, JSON value conversion in json_value.cj), the dynamic template value/argument/option types in the Go-template subset (template_options.cj, template_helpers.cj, template_parser.cj, template_engine.cj, template_builtins.cj), the struct-fill cast helper fakeAnyAs<T>(Any), and test helpers that inspect callback/map/template results."
+      "expected": 73,
+      "reason": "Any is Cangjie's equivalent of Go's any. It is the parameter type of the GenerateFunc callback contract (value writing in csv.cj and sql.cj, JSON value conversion in json_value.cj), the dynamic template value/argument/option types in the Go-template subset (template_options.cj, template_helpers.cj, template_parser.cj, template_engine.cj, template_builtins.cj, template_format.cj), the struct-fill cast helper fakeAnyAs<T>(Any), and test helpers that inspect callback/map/template results."
     },
     {
       "rule": "G_ITF_04_avoid_directly_using_interfaces_as_types_02",

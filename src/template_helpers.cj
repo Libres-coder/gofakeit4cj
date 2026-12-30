@@ -116,6 +116,8 @@ func templateFormat(value: Any): String {
                 return "true"
             }
             return "false"
+        case number: Float64 => return templateFormatFloatDefault(number, 64)
+        case number: Float32 => return templateFormatFloatDefault(Float64(number), 32)
         case _: Unit => return "<no value>"
         case map: HashMap<String, Any> => return templateFormatMap(map)
         case image: RGBAImage => return image.toString()
@@ -196,97 +198,6 @@ func templateToDate(text: String): String {
         let now = DateTime.now()
         return "${pad4(now.year)}-${pad2(now.month.toInteger())}-${pad2(now.dayOfMonth)}"
     }
-}
-
-/// Quotes a string like Go's `%q` verb.
-func templateQuote(text: String): String {
-    let sb = StringBuilder(text.size + 2)
-    sb.append("\"")
-    for (c in text.runes()) {
-        if (c == r'"') {
-            sb.append("\\\"")
-        } else if (c == r'\\') {
-            sb.append("\\\\")
-        } else if (c == r'\n') {
-            sb.append("\\n")
-        } else if (c == r'\t') {
-            sb.append("\\t")
-        } else if (c == r'\r') {
-            sb.append("\\r")
-        } else {
-            sb.append(c)
-        }
-    }
-    sb.append("\"")
-    return sb.toString()
-}
-
-func templateFormatFloat(value: Float64): String {
-    return formatJsonFloat(value)
-}
-
-func templateFormatPrintf(args: Array<Any>): String {
-    if (args.size == 0) {
-        return ""
-    }
-    let format = templateRequireString(args[0], "printf", 0)
-    let runes = format.toRuneArray()
-    let sb = StringBuilder()
-    var argIndex = 1
-    var i = 0
-    while (i < runes.size) {
-        if (runes[i] != r'%' || i + 1 >= runes.size) {
-            sb.append(runes[i])
-            i++
-            continue
-        }
-        if (runes[i + 1] == r'%') {
-            sb.append("%")
-            i += 2
-            continue
-        }
-        var j = i + 1
-        while (j < runes.size && (runes[j] == r'-' || runes[j] == r'+' || runes[j] == r' ' || runes[j] == r'0' || runes[j] == r'#')) {
-            j++
-        }
-        while (j < runes.size && runes[j] >= r'0' && runes[j] <= r'9') {
-            j++
-        }
-        if (j < runes.size && runes[j] == r'.') {
-            j++
-            while (j < runes.size && runes[j] >= r'0' && runes[j] <= r'9') {
-                j++
-            }
-        }
-        if (j >= runes.size) {
-            sb.append(runes[i])
-            i++
-            continue
-        }
-        let verb = runes[j]
-        if (argIndex >= args.size) {
-            sb.append(templateRunesText(runes, i, j + 1))
-            i = j + 1
-            continue
-        }
-        let value = args[argIndex]
-        argIndex++
-        if (verb == r'q') {
-            sb.append(templateQuote(templateToString(value)))
-        } else if (verb == r'd') {
-            sb.append(templateToInt(value).toString())
-        } else if (verb == r's') {
-            sb.append(templateToString(value))
-        } else if (verb == r'f') {
-            sb.append(templateFormatFloat(templateToFloat(value)))
-        } else if (verb == r'v') {
-            sb.append(templateFormat(value))
-        } else {
-            sb.append(templateFormat(value))
-        }
-        i = j + 1
-    }
-    return sb.toString()
 }
 
 func templateRunesText(runes: Array<Rune>, from: Int64, to: Int64): String {
