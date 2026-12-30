@@ -78,7 +78,10 @@ func regexIsAsciiLetter(c: Rune): Bool {
 }
 
 func regexIsAsciiAlnum(c: Rune): Bool {
-    return regexIsAsciiLetter(c) || regexIsDigit(c)
+    if (regexIsAsciiLetter(c)) {
+        return true
+    }
+    return regexIsDigit(c)
 }
 
 func regexIsNameChar(c: Rune): Bool {
@@ -499,7 +502,11 @@ class RegexParser {
     func tryParseRepeatBounds(): Option<(Int64, Int64)> {
         let saved = pos
         pos++
-        if (pos >= src.size || !regexIsDigit(src[pos])) {
+        if (pos >= src.size) {
+            pos = saved
+            return None
+        }
+        if (!regexIsDigit(src[pos])) {
             pos = saved
             return None
         }
@@ -523,7 +530,11 @@ class RegexParser {
             validateRepeatBounds(minVal, -1)
             return Some((minVal, -1))
         }
-        if (pos >= src.size || !regexIsDigit(src[pos])) {
+        if (pos >= src.size) {
+            pos = saved
+            return None
+        }
+        if (!regexIsDigit(src[pos])) {
             pos = saved
             return None
         }
@@ -539,7 +550,10 @@ class RegexParser {
 
     func parseRepeatNumber(): Int64 {
         var value: Int64 = 0
-        while (pos < src.size && regexIsDigit(src[pos])) {
+        while (pos < src.size) {
+            if (!regexIsDigit(src[pos])) {
+                break
+            }
             if (value <= 1000) {
                 value = value * 10 + regexCode(src[pos]) - 48
             }

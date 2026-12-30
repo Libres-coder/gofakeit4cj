@@ -13,7 +13,7 @@ Windows 的 Git Bash 和 Linux 都能用。如果 `cjc`、`cjpm` 已经在 PATH 
 | # | 检查项 | 实际执行的命令 | 通过条件 |
 |---|---|---|---|
 | 1 | 构建 | `cjpm clean && cjpm build` | 编译链接通过 |
-| 2 | 单元测试 | `cjpm test` | `FAILED: 0`、`ERROR: 0`（现在是 173 个 `@TestCase`） |
+| 2 | 单元测试 | `cjpm test` | `FAILED: 0`、`ERROR: 0`（现在是 176 个 `@TestCase`） |
 | 3 | 覆盖率 | `cjpm test --coverage` + `cjcov -r . -o cov_report --html-details -b -e "src/macros"` | 逻辑代码行覆盖率 ≥ 90%（现在 100.0%） |
 | 4 | 静态检查 | `cjlint -f src -e "upstream_data.cj" -o cjlint_report.json` | MANDATORY 为 0，SUGGESTIONS 与登记表按规则逐条精确对账 |
 
@@ -37,11 +37,11 @@ Windows 的 Git Bash 和 Linux 都能用。如果 `cjc`、`cjpm` 已经在 PATH 
 - 冒出新规则 → 失败；
 - MANDATORY → 永远失败，豁免表里没有它的位置。
 
-目前登记 516 条（Cangjie 1.0.0；1.0.5 是 506 条，1.2.0 是 510 条，1.0.x 的差异来自 `G_VAR_02`，1.2.0 还多出 17 条 `G_NAM_01`）：
+目前登记 529 条（Cangjie 1.0.0；1.0.5 是 518 条，1.2.0 是 523 条，1.0.x 的差异来自 `G_VAR_02`，1.2.0 还多出 17 条 `G_NAM_01`）：
 
 | 规则 | 数量 | 为什么留着 |
 |---|---:|---|
-| `G_VAR_02_min_scope` | 216 | 一部分是故意放在包级的词表数组和日期/Go layout 字符串常量，一部分是 cjlint 启发式误报（变量在第一次使用时才声明，仍被建议再缩小作用域），还有 lookup 注册表的全局 map 和信用卡数据缓存；测试辅助函数、格式生成器、正则/Go 模板、图像编解码、日期布局、信用卡生成、日期时间填充和结构填充辅助函数里的临时变量也会被这条规则点到（测试移到 `src/test/` 后该规则的启发式计数有所变化） |
+| `G_VAR_02_min_scope` | 222 | 一部分是故意放在包级的词表数组和日期/Go layout 字符串常量，一部分是 cjlint 启发式误报（变量在第一次使用时才声明，仍被建议再缩小作用域），还有 lookup 注册表的全局 map 和信用卡数据缓存；测试辅助函数、格式生成器、正则/Go 模板、图像编解码、日期布局、信用卡生成、日期时间填充、结构填充与 Go 模板定义/slice/转义辅助函数里的临时变量也会被这条规则点到（测试移到 `src/test/` 后该规则的启发式计数有所变化） |
 | `G_ERR_01_exceptions_process_02` | 27 | `@Test` 类和方法是 `std.unittest` 宏展开的，测试代码允许把异常抛出来（27 个测试类） |
 | `G_NAM_03_identifier_naming_information` | 27 | 宏生成的 `TestPackageExtension_*` 名字，不是手写的（27 个测试类） |
 | `G_ITF_02_prefer_implement_interfaces_at_type_definition` | 35 | 27 个测试类由 `std.unittest` 宏生成的扩展接口，加上 8 个 `@FakeFill` 类由派生宏生成的 `FakeFillable` 扩展 |
@@ -51,10 +51,10 @@ Windows 的 Git Bash 和 Linux 都能用。如果 `cjc`、`cjpm` 已经在 PATH 
 | `G_FUN_01_function_single_responsibility_information_0` | 9 | `Info` / `Param` 对应上游多字段元数据结构，`LayoutDateTime` 承载日期时间与时区字段；命名参数构造函数比先 new 再逐个赋值好读；`RGBAImage.setRGBA(x, y, r, g, b, a)` 和 JPEG `rgbaToYCbCr(image, p, blocks)` 沿用上游像素/编码调用形状；cjlint 从第 6 个参数起逐个数 |
 | `G_FUN_01_function_single_responsibility_information_1` | 19 | 平铺分发表和状态机：`valueToJsonNode`（所有支持类型含 12 个 `*Info` 数据类）、`posixClassRanges`/`unicodePropRanges`/`parseClass`（RE2 字符类与解析）、`templateBuiltinCall`/`templateFormatPrintf`/`templateEvalStatements`/`templateFakerParamCall0`/`templateFakerParamCall1`（Go 模板函数分派与求值）、`templateScanQuotedString`/`templateScanNumber`/`templateTokenize`/`templateScanChunks`/`parseOperand`（Go 模板词法/语法扫描）、`jpegFdctRows`（IJG 整数 DCT 单趟保持舍入一致）、`creditCardNumber`（Luhn 递增/回退与分组）、`layoutParseZone` 和 `layoutParseLayout`（Go time layout 子集解析）以及测试里的 `testCheckPng`（按 PNG 头/IDAT/扫描线顺序校验），拆散反而不好维护 |
 | `G_FUN_01_function_single_responsibility_information_2` | 1 | `templateEvalStatements` 在一个循环里分派所有模板语句类型，保持变量作用域、输出顺序和点值传递在一处 |
-| `G_ITF_04_avoid_directly_using_interfaces_as_types_01` | 65 | `Any` 是仓颉里对应 Go `any` 的写法：`GenerateFunc` 回调契约、CSV/SQL 值写入、JSON 值转换、Go 模板子集里的动态值/参数/选项类型（模板解析器、求值器、辅助函数、内建函数）、结构填充里的泛型结果转换 `fakeAnyAs<T>(Any)`，以及测试里接收回调/Map/模板结果的辅助函数都会用到 |
-| `G_ITF_04_avoid_directly_using_interfaces_as_types_02` | 66 | `callLookupGenerate`、`lookup_generators.cj` 里 43 个带参数/校验的 lookup 生成回调（含 `imagejpeg`/`imagepng`、`date`/`daterange`/`time`/`timerange`、`creditcardnumber`）、Go 模板解析/求值/辅助函数的动态 `Any` 返回值、`Fakeable.fake`/`fakeLookupValue` 的返回值以及测试里的生成辅助函数；lookup 侧由上游 `Info.Generate` 的 `(any, error)` 契约决定，模板侧对应 Go `text/template` 的无类型值模型，`Fakeable` 对应上游 `Fake` 的 `any` 返回 |
+| `G_ITF_04_avoid_directly_using_interfaces_as_types_01` | 68 | `Any` 是仓颉里对应 Go `any` 的写法：`GenerateFunc` 回调契约、CSV/SQL 值写入、JSON 值转换、Go 模板子集里的动态值/参数/选项类型（模板解析器、求值器、辅助函数、内建函数）、结构填充里的泛型结果转换 `fakeAnyAs<T>(Any)`、Go 模板 `slice`/转义内建函数接收的动态参数，以及测试里接收回调/Map/模板结果的辅助函数都会用到 |
+| `G_ITF_04_avoid_directly_using_interfaces_as_types_02` | 70 | `callLookupGenerate`、`lookup_generators.cj` 里 43 个带参数/校验的 lookup 生成回调（含 `imagejpeg`/`imagepng`、`date`/`daterange`/`time`/`timerange`、`creditcardnumber`）、Go 模板解析/求值/辅助函数与 `slice` 内建函数的动态 `Any` 返回值、`Fakeable.fake`/`fakeLookupValue` 的返回值以及测试里的生成辅助函数；lookup 侧由上游 `Info.Generate` 的 `(any, error)` 契约决定，模板侧对应 Go `text/template` 的无类型值模型，`Fakeable` 对应上游 `Fake` 的 `any` 返回 |
 
-**工具链差异**：cjlint 对 `G_VAR_02` 的启发式计数随版本有细微差别：Cangjie 1.0.0 报 216 条（总建议项 516），1.0.5 报 206 条（总建议项 506），1.2.0 报 193 条（总建议项 510）；1.2.0 还额外对 `src/test/` 的 `gofakeit4cj.test` 包报 17 条 `G_NAM_01`，其余规则数量一致。所以 `lint_summary.py` 加了 `--toolchain-version`，按 `cjc --version` 输出先找 `major.minor.patch` 键（如 `1.0.5`）、再找 `major.minor` 键（如 `1.2`），没命中就用默认的 `expected`。每个工具链仍然要求自己的数字完全相等，只是允许各版本各记各的账。
+**工具链差异**：cjlint 对 `G_VAR_02` 的启发式计数随版本有细微差别：Cangjie 1.0.0 报 222 条（总建议项 529），1.0.5 报 211 条（总建议项 518），1.2.0 报 199 条（总建议项 523）；1.2.0 还额外对 `src/test/` 的 `gofakeit4cj.test` 包报 17 条 `G_NAM_01`，其余规则数量一致。所以 `lint_summary.py` 加了 `--toolchain-version`，按 `cjc --version` 输出先找 `major.minor.patch` 键（如 `1.0.5`）、再找 `major.minor` 键（如 `1.2`），没命中就用默认的 `expected`。每个工具链仍然要求自己的数字完全相等，只是允许各版本各记各的账。
 
 ## 三套工具链的实测结果
 
@@ -62,15 +62,15 @@ Windows 的 Git Bash 和 Linux 都能用。如果 `cjc`、`cjpm` 已经在 PATH 
 
 | 平台 | 工具链 | 构建 | 测试 | LOGIC 行覆盖 | ALL 行覆盖 | cjlint 建议项 | 结果 |
 |---|---|---|---|---|---|---|---|
-| Windows x86_64 | Cangjie 1.0.0 (cjnative) | PASS | 173/173 | 8096/8096 = 100.0% | 13652/13652 = 100.0% | 516（`G_VAR_02`=216） | PASS |
-| Linux x86_64（WSL Ubuntu 22.04） | Cangjie 1.0.5 LTS | PASS | 173/173 | 8086/8086 = 100.0% | 13642/13642 = 100.0% | 506（`G_VAR_02`=206） | PASS |
-| Linux x86_64（WSL Ubuntu 22.04） | Cangjie 1.2.0 STS | PASS | 173/173 | 8086/8086 = 100.0% | 13606/13606 = 100.0% | 510（`G_VAR_02`=193，`G_NAM_01`=17） | PASS |
+| Windows x86_64 | Cangjie 1.0.0 (cjnative) | PASS | 176/176 | 8385/8385 = 100.0% | 14044/14044 = 100.0% | 529（`G_VAR_02`=222） | PASS |
+| Linux x86_64（WSL Ubuntu 22.04） | Cangjie 1.0.5 LTS | PASS | 176/176 | 8374/8374 = 100.0% | 14033/14033 = 100.0% | 518（`G_VAR_02`=211） | PASS |
+| Linux x86_64（WSL Ubuntu 22.04） | Cangjie 1.2.0 STS | PASS | 176/176 | 8374/8374 = 100.0% | 13997/13997 = 100.0% | 523（`G_VAR_02`=199，`G_NAM_01`=17） | PASS |
 
 几个顺带验证过的事实：
 
-- 1.2.0 的 `cjcov` 统计的 ALL 总行数是 13606，1.0.5 是 13642（Windows 13652），逻辑代码 Windows 是 8096 行、1.0.5/1.2.0 是 8086 行，覆盖率都是 100%；`src/macros` 是编译期宏包，按上面的口径排除在覆盖率之外。
-- 分支覆盖率（实验性）：Linux 1.0.5 和 1.2.0 上都是 ALL 72.4% / LOGIC 77.2%，Windows 1.0.0 上 ALL 65.3% / LOGIC 69.9%。
-- 固定种子 `Faker(42u64)` 的 `examples/demo` 输出，在 Windows 1.0.0 和 Linux 1.2.0 上逐行对比过，26 行完全一致；Phase B 改完格式生成器、Phase 4c 改完正则/Map 模板、Phase 4d 加上 Go 模板引擎、Phase 4e 加上 EmailText、Phase 4f 加上图像编码与结构填充、补齐 lookup 日期/信用卡回调后又各跑了一遍，输出没有变化；同步上游 `eb47c6b` 并修正信用卡生成后示例输出的 `creditCard` 行有更新，README 样例已同步；本轮新增 `DateTime` 字段支持和 `generate` lookup 统一后，示例输出仍保持 26 行不变。
+- 1.2.0 的 `cjcov` 统计的 ALL 总行数是 13997，1.0.5 是 14033（Windows 14044），逻辑代码 Windows 是 8385 行、1.0.5/1.2.0 是 8374 行，覆盖率都是 100%；`src/macros` 是编译期宏包，按上面的口径排除在覆盖率之外。
+- 分支覆盖率（实验性）：Linux 1.0.5 和 1.2.0 上都是 ALL 72.8% / LOGIC 77.5%，Windows 1.0.0 上 ALL 65.6% / LOGIC 70.3%。
+- 固定种子 `Faker(42u64)` 的 `examples/demo` 输出，在 Windows 1.0.0 和 Linux 1.2.0 上逐行对比过，26 行完全一致；Phase B 改完格式生成器、Phase 4c 改完正则/Map 模板、Phase 4d 加上 Go 模板引擎、Phase 4e 加上 EmailText、Phase 4f 加上图像编码与结构填充、补齐 lookup 日期/信用卡回调后又各跑了一遍，输出没有变化；同步上游 `eb47c6b` 并修正信用卡生成后示例输出的 `creditCard` 行有更新，README 样例已同步；新增 `DateTime` 字段支持、`generate` lookup 统一及文档模板引擎补齐后，示例输出仍保持 26 行不变。
 - `scripts/install_sdk.sh` 在 WSL 里实际装过 1.0.5 和 1.2.0，下载后的 sha256 校验和归档解压都正常。
 
 ## 持续集成

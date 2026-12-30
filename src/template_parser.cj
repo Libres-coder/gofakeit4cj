@@ -1,13 +1,15 @@
 package gofakeit4cj
 
 import std.collection.ArrayList
+import std.collection.HashMap
 import std.convert.Parsable
 
 // Parser for the Go text/template subset supported by Faker.template.
 // Supports actions {{...}}, comments, whitespace trimming, variables,
-// if/else/end, range/else/end, with/else/end, pipelines, string/int/float/
-// bool/nil literals, field access, and parenthesized sub-pipelines.
+// if/else/end, range/else/end, with/else/end, define/template/block,
+// pipelines, literals, field access, and parenthesized sub-pipelines.
 
+let TEMPLATE_ROOT_NAME: String = "CodeRun"
 let TK_IDENT: Int64 = 0
 let TK_DOT: Int64 = 1
 let TK_VAR: Int64 = 2
@@ -66,6 +68,30 @@ class TemplateOutputStmt <: TemplateStmt {
 
     init(pipeline!: TemplatePipeline) {
         this.pipeline = pipeline
+    }
+}
+
+class TemplateNoopStmt <: TemplateStmt {
+    init() {}
+}
+
+class TemplateInvokeStmt <: TemplateStmt {
+    let name: String
+    let pipeline: ?TemplatePipeline
+
+    init(name!: String, pipeline!: ?TemplatePipeline) {
+        this.name = name
+        this.pipeline = pipeline
+    }
+}
+
+class TemplateSet {
+    let root: ArrayList<TemplateStmt>
+    let definitions: HashMap<String, ArrayList<TemplateStmt>>
+
+    init(root!: ArrayList<TemplateStmt>, definitions!: HashMap<String, ArrayList<TemplateStmt>>) {
+        this.root = root
+        this.definitions = definitions
     }
 }
 
@@ -405,8 +431,10 @@ func templateScanNumber(runes: Array<Rune>, start: Int64): (String, Int64, Bool)
             throw IllegalArgumentException("template: invalid number")
         }
     }
-    if (i < runes.size && templateIsIdentPart(runes[i])) {
-        throw IllegalArgumentException("template: invalid number")
+    if (i < runes.size) {
+        if (templateIsIdentPart(runes[i])) {
+            throw IllegalArgumentException("template: invalid number")
+        }
     }
     return (templateRunesText(runes, begin, i), i, isFloat)
 }
@@ -463,7 +491,10 @@ func templateTokenize(content: String): Array<TemplateToken> {
             i++
         } else if (c == r'$') {
             var j = i + 1
-            while (j < runes.size && templateIsIdentPart(runes[j])) {
+            while (j < runes.size) {
+                if (!templateIsIdentPart(runes[j])) {
+                    break
+                }
                 j++
             }
             tokens.add(TemplateToken(kind: TK_VAR, text: templateRunesText(runes, i, j)))
@@ -478,7 +509,10 @@ func templateTokenize(content: String): Array<TemplateToken> {
             i = next
         } else if (templateIsIdentStart(c)) {
             var j = i + 1
-            while (j < runes.size && templateIsIdentPart(runes[j])) {
+            while (j < runes.size) {
+                if (!templateIsIdentPart(runes[j])) {
+                    break
+                }
                 j++
             }
             tokens.add(TemplateToken(kind: TK_IDENT, text: templateRunesText(runes, i, j)))
@@ -655,13 +689,15 @@ class TemplateExprParser {
             throw IllegalArgumentException("template: missing value for command")
         }
         let first = tokens[pos]
-        if (first.kind == TK_IDENT && !templateIsLiteralWord(first.text)) {
-            pos++
-            let args = ArrayList<TemplateExpr>()
-            while (pos < end && tokens[pos].kind != TK_PIPE && tokens[pos].kind != TK_RPAREN) {
-                args.add(parseOperand())
+        if (first.kind == TK_IDENT) {
+            if (!templateIsLiteralWord(first.text)) {
+                pos++
+                let args = ArrayList<TemplateExpr>()
+                while (pos < end && tokens[pos].kind != TK_PIPE && tokens[pos].kind != TK_RPAREN) {
+                    args.add(parseOperand())
+                }
+                return TemplateCommand(funcName: Some(first.text), args: args.toArray())
             }
-            return TemplateCommand(funcName: Some(first.text), args: args.toArray())
         }
         let expr = parseOperand()
         if (pos < end && tokens[pos].kind != TK_PIPE && tokens[pos].kind != TK_RPAREN) {
@@ -762,8 +798,16 @@ func templateParsePipeline(tokens: Array<TemplateToken>, start: Int64): Template
     return parser.parsePipeline()
 }
 
+func templateIsStopToken(tokens: Array<TemplateToken>, stops: Array<String>): Bool {
+    if (tokens[0].kind != TK_IDENT) {
+        return false
+    }
+    return templateStrInArray(tokens[0].text, stops)
+}
+
 class TemplateParser {
     let chunks: ArrayList<TemplateChunk>
+    let definitions = HashMap<String, ArrayList<TemplateStmt>>()
     var pos: Int64 = 0
     var stopKeyword: String = ""
     var stopTokens: Array<TemplateToken> = Array<TemplateToken>()
@@ -772,14 +816,15 @@ class TemplateParser {
         this.chunks = chunks
     }
 
-    func parseAll(): ArrayList<TemplateStmt> {
-        return parseBlock(Array<String>())
+    func parseAll(): TemplateSet {
+        let root = parseBlock(Array<String>(), true)
+        return TemplateSet(root: root, definitions: definitions)
     }
 
     /// Parses statements until one of [stops] actions or the end of input.
     ///
     /// @throws IllegalArgumentException when a block is not terminated or an action is malformed
-    func parseBlock(stops: Array<String>): ArrayList<TemplateStmt> {
+    func parseBlock(stops: Array<String>, allowDefine: Bool): ArrayList<TemplateStmt> {
         let stmts = ArrayList<TemplateStmt>()
         while (pos < chunks.size) {
             match (chunks[pos]) {
@@ -794,14 +839,14 @@ class TemplateParser {
                         pos++
                         continue
                     }
-                    if (tokens[0].kind == TK_IDENT && templateStrInArray(tokens[0].text, stops)) {
+                    if (templateIsStopToken(tokens, stops)) {
                         stopKeyword = tokens[0].text
                         stopTokens = tokens
                         pos++
                         return stmts
                     }
                     pos++
-                    stmts.add(parseAction(tokens))
+                    stmts.add(parseAction(tokens, allowDefine))
                 case _ => throw IllegalArgumentException("template: unknown chunk")
             }
         }
@@ -809,6 +854,74 @@ class TemplateParser {
             throw IllegalArgumentException("template: unexpected EOF; missing end")
         }
         return stmts
+    }
+
+    /// @throws IllegalArgumentException when a define/block/template clause name is malformed
+    func clauseName(tokens: Array<TemplateToken>, keyword: String): String {
+        if (tokens.size < 2) {
+            throw IllegalArgumentException("template: missing value for ${keyword} clause")
+        }
+        if (tokens[1].kind != TK_STRING) {
+            var display = tokens[1].text
+            if (tokens[1].kind == TK_DOT && tokens.size > 2 && tokens[2].kind == TK_IDENT) {
+                display = "." + tokens[2].text
+            }
+            throw IllegalArgumentException("template: unexpected \"${display}\" in ${keyword} clause")
+        }
+        return tokens[1].text
+    }
+
+    /// @throws IllegalArgumentException when the name is already defined (including the root template)
+    func registerDefinition(name: String, body: ArrayList<TemplateStmt>): Unit {
+        if (name == TEMPLATE_ROOT_NAME || definitions.contains(name)) {
+            throw IllegalArgumentException("template: multiple definition of template \"${name}\"")
+        }
+        definitions.add(name, body)
+    }
+
+    /// @throws IllegalArgumentException when define is nested or its body is malformed
+    func parseDefine(tokens: Array<TemplateToken>, allowDefine: Bool): TemplateStmt {
+        if (!allowDefine) {
+            throw IllegalArgumentException("template: unexpected <define> in command")
+        }
+        let name = clauseName(tokens, "define")
+        if (tokens.size > 2) {
+            throw IllegalArgumentException("template: unexpected \"${tokens[2].text}\" in define clause")
+        }
+        let body = parseBlock(["end"], false)
+        if (stopTokens.size != 1) {
+            throw IllegalArgumentException("template: unexpected tokens after end")
+        }
+        registerDefinition(name, body)
+        return TemplateNoopStmt()
+    }
+
+    /// @throws IllegalArgumentException when the block clause or body is malformed
+    func parseBlockAction(tokens: Array<TemplateToken>): TemplateStmt {
+        let name = clauseName(tokens, "block")
+        if (tokens.size < 3) {
+            throw IllegalArgumentException("template: missing value for block clause")
+        }
+        let pipeline = templateParsePipeline(tokens, 2)
+        let body = parseBlock(["end"], false)
+        if (stopTokens.size != 1) {
+            throw IllegalArgumentException("template: unexpected tokens after end")
+        }
+        registerDefinition(name, body)
+        return TemplateInvokeStmt(name: name, pipeline: Some(pipeline))
+    }
+
+    /// @throws IllegalArgumentException when the template clause is malformed
+    func parseTemplateAction(tokens: Array<TemplateToken>): TemplateStmt {
+        let name = clauseName(tokens, "template")
+        if (tokens.size == 2) {
+            return TemplateInvokeStmt(name: name, pipeline: None)
+        }
+        if (tokens[2].kind == TK_PIPE) {
+            throw IllegalArgumentException("template: unexpected \"|\" in template clause")
+        }
+        let pipeline = templateParsePipeline(tokens, 2)
+        return TemplateInvokeStmt(name: name, pipeline: Some(pipeline))
     }
 
     /// Parses optional `$var :=` / `$var =` prefix starting at [start].
@@ -822,7 +935,7 @@ class TemplateParser {
     }
 
     /// @throws IllegalArgumentException when an action is malformed or unsupported
-    func parseAction(tokens: Array<TemplateToken>): TemplateStmt {
+    func parseAction(tokens: Array<TemplateToken>, allowDefine: Bool): TemplateStmt {
         let first = tokens[0]
         if (first.kind == TK_IDENT) {
             if (first.text == "if") {
@@ -837,8 +950,14 @@ class TemplateParser {
             if (first.text == "else" || first.text == "end") {
                 throw IllegalArgumentException("template: unexpected ${first.text}")
             }
-            if (first.text == "define" || first.text == "template" || first.text == "block") {
-                throw IllegalArgumentException("template: unsupported action ${first.text}")
+            if (first.text == "define") {
+                return parseDefine(tokens, allowDefine)
+            }
+            if (first.text == "block") {
+                return parseBlockAction(tokens)
+            }
+            if (first.text == "template") {
+                return parseTemplateAction(tokens)
             }
         }
         if (first.kind == TK_VAR && tokens.size > 1 && (tokens[1].kind == TK_DECLARE || tokens[1].kind == TK_ASSIGN)) {
@@ -852,7 +971,7 @@ class TemplateParser {
     func parseIf(tokens: Array<TemplateToken>, start: Int64): TemplateIfStmt {
         let prefix = parseOptionalVarPrefix(tokens, start)
         let cond = templateParsePipeline(tokens, prefix[2])
-        let thenBody = parseBlock(["else", "end"])
+        let thenBody = parseBlock(["else", "end"], false)
         let keyword = stopKeyword
         let elseBody = ArrayList<TemplateStmt>()
         if (keyword == "else") {
@@ -860,7 +979,7 @@ class TemplateParser {
             if (elseTokens.size >= 2 && elseTokens[1].kind == TK_IDENT && elseTokens[1].text == "if") {
                 elseBody.add(parseIf(elseTokens, 2))
             } else if (elseTokens.size == 1) {
-                for (stmt in parseBlock(["end"])) {
+                for (stmt in parseBlock(["end"], false)) {
                     elseBody.add(stmt)
                 }
             } else {
@@ -876,14 +995,14 @@ class TemplateParser {
     func parseWith(tokens: Array<TemplateToken>, start: Int64): TemplateWithStmt {
         let prefix = parseOptionalVarPrefix(tokens, start)
         let pipeline = templateParsePipeline(tokens, prefix[2])
-        let body = parseBlock(["else", "end"])
+        let body = parseBlock(["else", "end"], false)
         let keyword = stopKeyword
         let elseBody = ArrayList<TemplateStmt>()
         if (keyword == "else") {
             if (stopTokens.size != 1) {
                 throw IllegalArgumentException("template: unexpected tokens after else")
             }
-            for (stmt in parseBlock(["end"])) {
+            for (stmt in parseBlock(["end"], false)) {
                 elseBody.add(stmt)
             }
         } else if (stopTokens.size != 1) {
@@ -909,14 +1028,14 @@ class TemplateParser {
             start = 5
         }
         let pipeline = templateParsePipeline(tokens, start)
-        let body = parseBlock(["else", "end"])
+        let body = parseBlock(["else", "end"], false)
         let keyword = stopKeyword
         let elseBody = ArrayList<TemplateStmt>()
         if (keyword == "else") {
             if (stopTokens.size != 1) {
                 throw IllegalArgumentException("template: unexpected tokens after else")
             }
-            for (stmt in parseBlock(["end"])) {
+            for (stmt in parseBlock(["end"], false)) {
                 elseBody.add(stmt)
             }
         } else if (stopTokens.size != 1) {
@@ -926,10 +1045,10 @@ class TemplateParser {
     }
 }
 
-/// Parses a template string into a statement list.
+/// Parses a template string into root statements and named template definitions.
 ///
 /// @throws IllegalArgumentException when the template syntax is invalid
-func templateParse(source: String): ArrayList<TemplateStmt> {
+func templateParse(source: String): TemplateSet {
     let parser = TemplateParser(chunks: templateScanChunks(source))
     return parser.parseAll()
 }

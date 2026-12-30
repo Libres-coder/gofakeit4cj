@@ -543,6 +543,7 @@ class RegexMapTest {
         @Expect(f.regex("a{2x}"), "a{2x}")
         @Expect(f.regex("a{2,x}"), "a{2,x}")
         @Expect(f.regex("a{2,3"), "a{2,3")
+        @Expect(f.regex("a{2,"), "a{2,")
         @Expect(f.regex("a{,3}"), "a{,3}")
         @Expect(f.regex("(?m:^a$)"), "a")
         @Expect(f.regex("(?s:.)").toRuneArray().size, 1)

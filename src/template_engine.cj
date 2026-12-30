@@ -47,15 +47,20 @@ class TemplateScope {
     }
 }
 
+let TEMPLATE_MAX_DEPTH: Int64 = 1000
+
 class TemplateEvalState {
     let faker: Faker
     let root: Any
     let funcs: HashMap<String, TemplateFunc>
+    let templates: HashMap<String, ArrayList<TemplateStmt>>
+    var depth: Int64 = 0
 
-    init(faker!: Faker, root!: Any, funcs!: HashMap<String, TemplateFunc>) {
+    init(faker!: Faker, root!: Any, funcs!: HashMap<String, TemplateFunc>, templates!: HashMap<String, ArrayList<TemplateStmt>> = HashMap<String, ArrayList<TemplateStmt>>()) {
         this.faker = faker
         this.root = root
         this.funcs = funcs
+        this.templates = templates
     }
 }
 
@@ -158,11 +163,36 @@ func templateAssignVar(target: TemplateScope, name: String, declare: Bool, value
     }
 }
 
+/// Executes a named template definition in a fresh scope with `$` bound to [dot].
+///
+/// @throws IllegalArgumentException when the template is missing or the recursion limit is exceeded
+func templateExecuteNamed(state: TemplateEvalState, name: String, dot: Any, out: StringBuilder): Unit {
+    if (state.depth >= TEMPLATE_MAX_DEPTH) {
+        throw IllegalArgumentException("template: exceeded maximum template depth (${TEMPLATE_MAX_DEPTH})")
+    }
+    let stmts = match (state.templates.get(name)) {
+        case Some(value) => value
+        case None => throw IllegalArgumentException("template: template \"${name}\" not defined")
+    }
+    state.depth++
+    let scope = TemplateScope(parent: None)
+    scope.define("$", dot)
+    templateEvalStatements(stmts, dot, scope, state, out)
+    state.depth--
+}
+
 /// @throws IllegalArgumentException when a statement is malformed or its expression fails
 func templateEvalStatements(stmts: ArrayList<TemplateStmt>, dot: Any, scope: TemplateScope, state: TemplateEvalState, out: StringBuilder): Unit {
     for (stmt in stmts) {
         match (stmt) {
             case textStmt: TemplateTextStmt => out.append(textStmt.text)
+            case _: TemplateNoopStmt => ()
+            case invokeStmt: TemplateInvokeStmt =>
+                let callDot = match (invokeStmt.pipeline) {
+                    case Some(pipeline) => templateEvalPipeline(pipeline, dot, scope, state)
+                    case None => ()
+                }
+                templateExecuteNamed(state, invokeStmt.name, callDot, out)
             case outputStmt: TemplateOutputStmt =>
                 let value = templateEvalPipeline(outputStmt.pipeline, dot, scope, state)
                 out.append(templateFormat(value))
@@ -240,12 +270,12 @@ func templateRender(f: Faker, source: String, root: Any, funcs: HashMap<String, 
     if (source.size == 0) {
         throw IllegalArgumentException("template parameter is empty")
     }
-    let stmts = templateParse(source)
-    let state = TemplateEvalState(faker: f, root: root, funcs: funcs)
+    let parsed = templateParse(source)
+    let state = TemplateEvalState(faker: f, root: root, funcs: funcs, templates: parsed.definitions)
     let scope = TemplateScope(parent: None)
     scope.define("$", root)
     let sb = StringBuilder()
-    templateEvalStatements(stmts, root, scope, state, sb)
+    templateEvalStatements(parsed.root, root, scope, state, sb)
     return templateReplaceBackslashN(sb.toString())
 }
 

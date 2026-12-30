@@ -1,9 +1,32 @@
 package gofakeit4cj
 
 import std.collection.ArrayList
+import std.unicode.UnicodeRuneExtension
 
 // Helper functions mirrored from upstream templateFuncMap: ToUpper, ToLower,
 // IntRange, ToInt, ToFloat, ToString, ToDate and the Slice* constructors.
+
+/// Converts ASCII and Unicode letters to upper case using per-rune simple mapping (like Go `strings.ToUpper`).
+func templateUpperText(text: String): String {
+    let sb = StringBuilder()
+    for (c in text.runes()) {
+        sb.append(c.toUpperCase())
+    }
+    return sb.toString()
+}
+
+/// Converts ASCII and Unicode letters to lower case using per-rune simple mapping (like Go `strings.ToLower`).
+func templateLowerText(text: String): String {
+    let sb = StringBuilder()
+    for (c in text.runes()) {
+        if (c == r'İ') {
+            sb.append(r'i')
+        } else {
+            sb.append(c.toLowerCase())
+        }
+    }
+    return sb.toString()
+}
 
 func templateRangeArray(start: Int64, end: Int64): Array<Int64> {
     let values = ArrayList<Int64>()
@@ -53,11 +76,11 @@ func templateSliceFloat32s(name: String, args: Array<Any>): Array<Float32> {
 func templateHelperCall(name: String, args: Array<Any>): ?Any {
     if (name == "ToUpper") {
         templateRequireExactArgs(name, args, 1)
-        return Some(templateRequireString(args[0], name, 0).toAsciiUpper())
+        return Some(templateUpperText(templateRequireString(args[0], name, 0)))
     }
     if (name == "ToLower") {
         templateRequireExactArgs(name, args, 1)
-        return Some(templateRequireString(args[0], name, 0).toAsciiLower())
+        return Some(templateLowerText(templateRequireString(args[0], name, 0)))
     }
     if (name == "ToInt") {
         templateRequireExactArgs(name, args, 1)

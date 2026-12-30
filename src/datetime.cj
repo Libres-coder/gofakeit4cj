@@ -114,7 +114,10 @@ func parseDateToDays(value: String): Int64 {
     let y = Int64.parse(parts[0])
     let m = Int64.parse(parts[1])
     let d = Int64.parse(parts[2])
-    if (m < 1 || m > 12 || d < 1 || d > daysInMonthOf(y, m)) {
+    if (m < 1 || m > 12 || d < 1) {
+        throw IllegalArgumentException("invalid calendar date: ${value}")
+    }
+    if (d > daysInMonthOf(y, m)) {
         throw IllegalArgumentException("invalid calendar date: ${value}")
     }
     return daysFromCivil(y, m, d)

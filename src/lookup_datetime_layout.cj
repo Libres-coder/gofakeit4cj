@@ -597,15 +597,22 @@ func layoutParseLayout(layout: String, value: String): ?LayoutDateTime {
     if (yday > 0) {
         var remaining = yday
         var month: Int64 = 1
-        while (month <= 12 && remaining > daysInMonthOf(dt.year, month)) {
-            remaining = remaining - daysInMonthOf(dt.year, month)
+        while (month <= 12) {
+            let days = daysInMonthOf(dt.year, month)
+            if (remaining <= days) {
+                break
+            }
+            remaining = remaining - days
             month = month + 1
         }
         if (month > 12) { return None }
         dt.month = month
         dt.day = remaining
     }
-    if (dt.month < 1 || dt.month > 12 || dt.day < 1 || dt.day > daysInMonthOf(dt.year, dt.month)) {
+    if (dt.month < 1 || dt.month > 12 || dt.day < 1) {
+        return None
+    }
+    if (dt.day > daysInMonthOf(dt.year, dt.month)) {
         return None
     }
     if (dt.hour > 23 || dt.minute > 59 || dt.second > 59) {

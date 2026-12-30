@@ -3,12 +3,12 @@
   "exemptions": [
     {
       "rule": "G_VAR_02_min_scope",
-      "expected": 216,
+      "expected": 222,
       "expectedByToolchain": {
-        "1.0.5": 206,
-        "1.2": 193
+        "1.0.5": 211,
+        "1.2": 199
       },
-      "reason": "Mostly benign classes: (a) top-level immutable data tables (name/word/color/currency lists, Java/Go layout token tables and month/weekday names) intentionally package-wide; (b) local temporaries flagged by the heuristic where the variable is already declared at its first use (including test fixtures, format/lookup helpers, Go template parser/evaluator locals, image/JPEG/PNG encoders, date layout helpers, credit card generator, date-time fill helpers and struct-fill helpers); (c) the global lookup registry map, its lazy-initialization flag and the credit card spec cache (mirroring upstream FuncLookups/init and data tables). cjlint's heuristic count for this rule varies by toolchain: Cangjie 1.0.0 reports 216 findings, 1.0.5 reports 206 and 1.2.0 reports 193; each is pinned via expectedByToolchain."
+      "reason": "Mostly benign classes: (a) top-level immutable data tables (name/word/color/currency lists, Java/Go layout token tables and month/weekday names) intentionally package-wide; (b) local temporaries flagged by the heuristic where the variable is already declared at its first use (including test fixtures, format/lookup helpers, Go template parser/evaluator locals, image/JPEG/PNG encoders, date layout helpers, credit card generator, date-time fill helpers, struct-fill helpers and Go template definitions/slice/escaping helpers); (c) the global lookup registry map, its lazy-initialization flag and the credit card spec cache (mirroring upstream FuncLookups/init and data tables). cjlint's heuristic count for this rule varies by toolchain: Cangjie 1.0.0 reports 222 findings, 1.0.5 reports 211 and 1.2.0 reports 199; each is pinned via expectedByToolchain."
     },
     {
       "rule": "G_ERR_01_exceptions_process_02",
@@ -52,12 +52,12 @@
     },
     {
       "rule": "G_ITF_04_avoid_directly_using_interfaces_as_types_01",
-      "expected": 65,
+      "expected": 68,
       "reason": "Any is Cangjie's equivalent of Go's any. It is the parameter type of the GenerateFunc callback contract (value writing in csv.cj and sql.cj, JSON value conversion in json_value.cj), the dynamic template value/argument/option types in the Go-template subset (template_options.cj, template_helpers.cj, template_parser.cj, template_engine.cj, template_builtins.cj), the struct-fill cast helper fakeAnyAs<T>(Any), and test helpers that inspect callback/map/template results."
     },
     {
       "rule": "G_ITF_04_avoid_directly_using_interfaces_as_types_02",
-      "expected": 66,
+      "expected": 70,
       "reason": "Functions returning Any implement the GenerateFunc callback contract (Faker, ?MapParams, Info) -> Any inherited from upstream lookup Info.Generate, lookup generator helpers (including imagejpeg/imagepng/date/daterange/time/timerange/creditcardnumber) and test generate helpers; template helpers/parser/evaluator also return dynamic Any because Go text/template values are untyped; Fakeable.fake and fakeLookupValue return Any because upstream Fakeable.Fake and lookup Generate are any-typed."
     },
     {

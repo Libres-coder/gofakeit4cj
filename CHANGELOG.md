@@ -12,6 +12,7 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 - Map 生成器：`Faker.map()` 按上游 `mapFunc` 生成 3–10 项的 `HashMap<String, Any>`，值类型在 `String`（lorem/bs/职位/姓名/地址）、`Int64`、`Float32`、`Array<String>` 和单键嵌套 `HashMap<String, Any>` 之间等概率分布，键值抽取顺序与上游一致。
 - `generate` 模板引擎对齐上游 `generate.go` 的新行为：`{regex:...}` 区段里的 `#`/`?` 不再被提前替换，占位符支持嵌套花括号，所有占位符统一通过 `getFuncLookup` 解析（覆盖模板数据里的 92 个 token，单字符串参数保留整串，多参数用支持 `[a,b]` 列表的分割器拆分，空参数回退到默认值）。
 - 文档模板引擎：`Faker.template(template, options:)` 实现 Go `text/template` 的子集，支持动作、注释、`{{-`/`-}}` 空白裁剪、`$var :=`/`=` 变量、`if`/`else if`/`else`/`end`、`range`/`with`、管道、括号子管道、字符串/数字/布尔/nil 字面量、`.`/`.Data`/`$var.Field` 字段链，以及 `eq`/`ne`/`lt`/`le`/`gt`/`ge`/`not`/`and`/`or`/`len`/`index`/`print`/`printf`/`println` 内建函数和上游 `templateFuncMap` 的 `ToUpper`/`ToLower`/`IntRange`/`ToInt`/`ToFloat`/`ToString`/`ToDate`/`SliceAny`/`SliceString`/`SliceUInt`/`SliceInt`/`SliceF32`；`TemplateOptions` 用 `funcs: HashMap<String, TemplateFunc>` 传自定义函数、`data` 传 `.Data`。
+- 文档模板引擎补齐：`template()` 支持 `define "name"`、`template "name" [pipeline]`、`block "name" pipeline`（解析期收集定义，禁止与根模板名 `CodeRun` 或已有定义重名，调用模板使用独立 `$`/变量作用域并绑定传入 dot，`define` 仅限顶层、`block` 可嵌套，递归深度上限 1000）；新增 Go 内建 `slice`（字符串按字节切片并校验 UTF-8，数组/切片支持 0–3 个索引及越界/反向边界/非整数/类型错误）和 `html`/`js`/`urlquery` 转义（转义规则与 Go `text/template` 对齐，`js` 非打印 Unicode 用控制/格式/私有区范围近似 `unicode.IsPrint`）；`ToUpper`/`ToLower` 改为仓颉标准库 Unicode 简单大小写映射（覆盖非 ASCII，`İ` 小写特判与 Go 一致）。
 - Faker 模板函数分派：`scripts/gen_template_funcs.py` 生成 366 个零参 Faker 方法的模板入口（`src/template_faker_funcs.cj`）和覆盖全部入口的冒烟测试（`src/test/template_faker_funcs_test.cj`）；带参数方法在 `template_faker_params.cj` 手写，覆盖 `Dice`/`Weighted`/`Password`/`Paragraph`/`Regex`/`DateRange` 以及 `CSV`/`JSON`/`XML`/`FixedWidth`/`Svg`/`Markdown` 等带 `nil` 选项的入口。
 - Markdown 生成器：`Faker.markdown(options:)` 用同一套模板求值器渲染内嵌的上游 `templateMarkdown`，`MarkdownOptions` 与上游一样是空类。
 - EmailText 生成器：`Faker.emailText(options:)` 用同一套模板求值器渲染内嵌的上游 `templateEmail`（三次 `Paragraph`、随机问候/正文/落款和 `FirstName`/`LastName`/`Email`/`PhoneFormatted` 签名），`EmailOptions` 与上游一样是空类，模板入口 `{{EmailText}}`/`{{EmailText nil}}` 可用。
@@ -39,7 +40,7 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 - `generate` 模板之前遇到嵌套花括号会截错占位符边界，`{regex:...}` 里的 `#`/`?` 也会先被数字/字母替换掉；现在按上游 `generate.go` 的顺序先恢复正则区段，再按嵌套深度找结束花括号，并支持动态 lookup 名称。
 - `svg` lookup 的 `type` 参数选项之前被生成脚本误解析成字符串拆字数组，现在正确指向 `D_HTML_SVG` 的 6 个元素名。
 - `[]byte` 类型输出（例如把 `fixed_width` 表格塞进 CSV/XML）如果不是合法 JSON，不再直接抛解析错，而是按普通文本处理；JSON 值转换里的 `\/` 转义和十六进制转义分支补上了测试。
-- `lint_summary.py` 的 `expectedByToolchain` 支持 `major.minor.patch` 键：1.0.0、1.0.5、1.2.0 三个 cjlint 对 `G_VAR_02` 分别报 216、206、193 条（随代码和测试结构变化同步），三套工具链各记各的精确账。
+- `lint_summary.py` 的 `expectedByToolchain` 支持 `major.minor.patch` 键：1.0.0、1.0.5、1.2.0 三个 cjlint 对 `G_VAR_02` 分别报 222、211、199 条（随代码和测试结构变化同步），三套工具链各记各的精确账。
 
 ## Remove
 
@@ -47,10 +48,10 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 
 ## 质量数字
 
-- `cjpm test`：173 / 173 通过（27 个测试类，17 个测试文件：16 个用例文件加 `shared_test.cj`，位于 `src/test/`）。
-- 行覆盖率：全部文件 13652/13652 = 100.0%（1.0.5 上是 13642/13642，1.2.0 上是 13606/13606；`src/macros` 编译期宏包按门禁口径排除），逻辑代码 8096/8096 = 100.0%（1.0.5/1.2.0 上是 8086/8086）。
-- 分支覆盖率（实验性指标）：Windows 1.0.0 上 ALL 65.3% / LOGIC 69.9%，Linux 1.0.5 与 1.2.0 上 72.4% / 77.2%。
-- `cjlint`：mandatory 0；建议项 516 条（1.0.0）/ 506 条（1.0.5）/ 510 条（1.2.0），都在 `scripts/cjlint_exemptions.json` 里按工具链登记了精确数量（`G_VAR_02` 分别是 216 / 206 / 193；1.2.0 对 `src/test` 包路径报的 17 条 `G_NAM_01` 按工具链单独登记）。
+- `cjpm test`：176 / 176 通过（27 个测试类，17 个测试文件：16 个用例文件加 `shared_test.cj`，位于 `src/test/`）。
+- 行覆盖率：全部文件 14044/14044 = 100.0%（1.0.5 上是 14033/14033，1.2.0 上是 13997/13997；`src/macros` 编译期宏包按门禁口径排除），逻辑代码 8385/8385 = 100.0%（1.0.5/1.2.0 上是 8374/8374）。
+- 分支覆盖率（实验性指标）：Windows 1.0.0 上 ALL 65.6% / LOGIC 70.3%，Linux 1.0.5 与 1.2.0 上 72.8% / 77.5%。
+- `cjlint`：mandatory 0；建议项 529 条（1.0.0）/ 518 条（1.0.5）/ 523 条（1.2.0），都在 `scripts/cjlint_exemptions.json` 里按工具链登记了精确数量（`G_VAR_02` 分别是 222 / 211 / 199；1.2.0 对 `src/test` 包路径报的 17 条 `G_NAM_01` 按工具链单独登记）。
 - `bash scripts/quality_gate.sh`：在 Cangjie 1.0.0（Windows x86_64）、1.0.5 LTS 和 1.2.0 STS（Linux x86_64，WSL Ubuntu 22.04）上都输出 `RESULT: PASS (all gates green)`。
 
 # [0.1.0] - 2026-12-28

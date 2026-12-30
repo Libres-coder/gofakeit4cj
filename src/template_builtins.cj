@@ -2,9 +2,12 @@ package gofakeit4cj
 
 import std.collection.ArrayList
 import std.collection.HashMap
+import std.unicode.UnicodeRuneExtension
 
 // Built-in Go text/template functions: comparisons, logical operators, len,
-// index, print/printf/println.
+// index, slice, print/printf/println and html/js/urlquery escaping.
+
+let TEMPLATE_HEX_DIGITS: Array<String> = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F"]
 
 func templateIsNilValue(value: Any): Bool {
     match (value) {
@@ -173,6 +176,251 @@ func templateRequireExactArgs(name: String, args: Array<Any>, expected: Int64): 
     }
 }
 
+/// Escapes text like Go `template.HTMLEscapeString`.
+func templateHtmlEscape(text: String): String {
+    let sb = StringBuilder()
+    for (c in text.runes()) {
+        if (c == Rune(UInt32(0))) {
+            sb.append(Rune(UInt32(0xFFFD)))
+        } else if (c == r'"') {
+            sb.append("&#34;")
+        } else if (c == r'\'') {
+            sb.append("&#39;")
+        } else if (c == r'&') {
+            sb.append("&amp;")
+        } else if (c == r'<') {
+            sb.append("&lt;")
+        } else if (c == r'>') {
+            sb.append("&gt;")
+        } else {
+            sb.append(c)
+        }
+    }
+    return sb.toString()
+}
+
+func templateUnicodeEscape(code: Int64): String {
+    var value = code
+    var hex = ""
+    if (value == 0) {
+        hex = "0"
+    } else {
+        while (value > 0) {
+            hex = TEMPLATE_HEX_DIGITS[value % 16] + hex
+            value = value / 16
+        }
+    }
+    while (hex.size < 4) {
+        hex = "0" + hex
+    }
+    return "\\u" + hex
+}
+
+func templateJsPrintable(c: Rune): Bool {
+    let code = Int64(UInt32(c))
+    if (code <= 0x9F) {
+        return false
+    }
+    if (c.isWhiteSpace()) {
+        return false
+    }
+    if (code == 0xAD) {
+        return false
+    }
+    if (code >= 0x200B && code <= 0x200F) {
+        return false
+    }
+    if (code >= 0x202A && code <= 0x202E) {
+        return false
+    }
+    if (code >= 0x2060 && code <= 0x206F) {
+        return false
+    }
+    if (code == 0xFEFF) {
+        return false
+    }
+    if (code >= 0xFFF9 && code <= 0xFFFB) {
+        return false
+    }
+    if (code >= 0xE000 && code <= 0xF8FF) {
+        return false
+    }
+    if (code >= 0xE0000 && code <= 0xE007F) {
+        return false
+    }
+    if (code >= 0xF0000 && code <= 0xFFFFD) {
+        return false
+    }
+    if (code >= 0x100000 && code <= 0x10FFFD) {
+        return false
+    }
+    return true
+}
+
+/// Escapes text like Go `template.JSEscapeString` (byte-oriented ASCII plus non-printable Unicode).
+func templateJsEscape(text: String): String {
+    let sb = StringBuilder()
+    for (c in text.runes()) {
+        let code = Int64(UInt32(c))
+        if (c == r'\\') {
+            sb.append("\\\\")
+        } else if (c == r'\'') {
+            sb.append("\\'")
+        } else if (c == r'"') {
+            sb.append("\\\"")
+        } else if (c == r'<') {
+            sb.append("\\u003C")
+        } else if (c == r'>') {
+            sb.append("\\u003E")
+        } else if (c == r'&') {
+            sb.append("\\u0026")
+        } else if (c == r'=') {
+            sb.append("\\u003D")
+        } else if (code < 0x20) {
+            sb.append(templateUnicodeEscape(code))
+        } else if (code < 0x80 || templateJsPrintable(c)) {
+            sb.append(c)
+        } else {
+            sb.append(templateUnicodeEscape(code))
+        }
+    }
+    return sb.toString()
+}
+
+/// Escapes text like Go `url.QueryEscape`.
+func templateUrlQueryEscape(text: String): String {
+    let bytes = text.toArray()
+    let sb = StringBuilder()
+    for (b in bytes) {
+        let code = Int64(b)
+        if ((b >= b'A' && b <= b'Z') || (b >= b'a' && b <= b'z') || (b >= b'0' && b <= b'9') || b == b'-' || b == b'_' || b == b'.' || b == b'~') {
+            sb.append(Rune(UInt32(b)))
+        } else if (b == b' ') {
+            sb.append("+")
+        } else {
+            sb.append("%")
+            sb.append(TEMPLATE_HEX_DIGITS[code / 16])
+            sb.append(TEMPLATE_HEX_DIGITS[code % 16])
+        }
+    }
+    return sb.toString()
+}
+
+func templateSliceTypeName(value: Any): String {
+    match (value) {
+        case _: String => return "string"
+        case _: Bool => return "bool"
+        case _: Float64 => return "float64"
+        case _: Float32 => return "float32"
+        case _: HashMap<String, Any> => return "map"
+        case _ => return "value"
+    }
+}
+
+/// @throws IllegalArgumentException when [value] is not an integer, is nil, or exceeds Int64
+func templateSliceIndex(value: Any): Int64 {
+    match (value) {
+        case number: Int64 => return number
+        case number: Int32 => return Int64(number)
+        case number: Int16 => return Int64(number)
+        case number: Int8 => return Int64(number)
+        case number: UInt64 =>
+            if (number > UInt64(Int64.Max)) {
+                throw IllegalArgumentException("template: index out of range: ${number}")
+            }
+            return Int64(number)
+        case number: UInt32 => return Int64(number)
+        case number: UInt16 => return Int64(number)
+        case number: UInt8 => return Int64(number)
+        case _: Unit => throw IllegalArgumentException("template: cannot index slice/array with nil")
+        case _ => throw IllegalArgumentException("template: cannot index slice/array with type ${templateSliceTypeName(value)}")
+    }
+}
+
+func templateSliceIndexArgs(args: Array<Any>): Array<Int64> {
+    let indexes = ArrayList<Int64>()
+    for (i in 1..args.size) {
+        indexes.add(templateSliceIndex(args[i]))
+    }
+    return indexes.toArray()
+}
+
+/// @throws IllegalArgumentException when an index is out of range or the slice bounds are reversed
+func templateSliceBounds(length: Int64, indexes: Array<Int64>): (Int64, Int64) {
+    var low: Int64 = 0
+    var high: Int64 = length
+    var max: Int64 = length
+    for (i in 0..indexes.size) {
+        let value = indexes[i]
+        if (value < 0 || value > length) {
+            throw IllegalArgumentException("template: index out of range: ${value}")
+        }
+        if (i == 0) {
+            low = value
+        } else if (i == 1) {
+            high = value
+        } else {
+            max = value
+        }
+    }
+    if (low > high) {
+        throw IllegalArgumentException("template: invalid slice index: ${low} > ${high}")
+    }
+    if (indexes.size == 3 && high > max) {
+        throw IllegalArgumentException("template: invalid slice index: ${high} > ${max}")
+    }
+    return (low, high)
+}
+
+/// @throws IllegalArgumentException when the selected bytes are not valid UTF-8
+func templateSliceText(text: String, low: Int64, high: Int64): String {
+    let bytes = text.toArray()
+    try {
+        return String.fromUtf8(bytes[low..high])
+    } catch (e: Exception) {
+        throw IllegalArgumentException("template: slice result is not valid UTF-8")
+    }
+}
+
+func templateSliceArray(items: Array<Any>, low: Int64, high: Int64): Array<Any> {
+    let out = ArrayList<Any>()
+    for (i in low..high) {
+        out.add(items[i])
+    }
+    return out.toArray()
+}
+
+/// Implements the Go `slice` built-in: slices a string (byte indexes), array or slice.
+///
+/// @throws IllegalArgumentException when arguments or indexes are invalid
+func templateSliceBuiltin(args: Array<Any>): Any {
+    templateRequireMinArgs("slice", args, 1)
+    let item = args[0]
+    if (templateIsNilValue(item)) {
+        throw IllegalArgumentException("template: slice of untyped nil")
+    }
+    if (args.size > 4) {
+        throw IllegalArgumentException("template: too many slice indexes: ${args.size - 1}")
+    }
+    match (item) {
+        case text: String =>
+            if (args.size == 4) {
+                throw IllegalArgumentException("template: cannot 3-index slice a string")
+            }
+            let indexes = templateSliceIndexArgs(args)
+            let bounds = templateSliceBounds(Int64(text.size), indexes)
+            return templateSliceText(text, bounds[0], bounds[1])
+        case _ => ()
+    }
+    match (templateArrayItems(item)) {
+        case Some(items) =>
+            let indexes = templateSliceIndexArgs(args)
+            let bounds = templateSliceBounds(Int64(items.size), indexes)
+            return templateSliceArray(items, bounds[0], bounds[1])
+        case None => throw IllegalArgumentException("template: can't slice item of type ${templateSliceTypeName(item)}")
+    }
+}
+
 /// Dispatches Go text/template built-in functions; returns None for unknown names.
 ///
 /// @throws IllegalArgumentException when a builtin receives invalid arguments
@@ -240,6 +488,18 @@ func templateBuiltinCall(name: String, args: Array<Any>): ?Any {
             current = templateIndexValue(current, args[i])
         }
         return Some(current)
+    }
+    if (name == "slice") {
+        return Some(templateSliceBuiltin(args))
+    }
+    if (name == "html") {
+        return Some(templateHtmlEscape(templatePrintValues(args, false)))
+    }
+    if (name == "js") {
+        return Some(templateJsEscape(templatePrintValues(args, false)))
+    }
+    if (name == "urlquery") {
+        return Some(templateUrlQueryEscape(templatePrintValues(args, false)))
     }
     if (name == "print") {
         return Some(templatePrintValues(args, false))
