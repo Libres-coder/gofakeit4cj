@@ -4,6 +4,8 @@ import gofakeit4cj.*
 
 import std.collection.ArrayList
 import std.collection.HashMap
+import std.time.DateTime
+import std.time.TimeZone
 import std.unittest.*
 import std.unittest.testmacro.*
 import gofakeit4cj.macros.*
@@ -99,6 +101,28 @@ public class TestFakeableHolder {
 @FakeFill
 public class TestWrongFakeHolder {
     public var custom: TestWrongFake = TestWrongFake()
+
+    public init() {}
+}
+
+@FakeFill
+public class TestDateTimeHolder {
+    public var plain: DateTime = DateTime.now()
+    @FakeField["{date}"] public var tagged: DateTime = DateTime.now()
+    @FakeField["{number:1900,1950}-12-05"] @FakeFormat["2006-01-02"] public var goFormat: DateTime = DateTime.now()
+    @FakeField["{number:1900,1950}-12-05"] @FakeFormat["yyyy-MM-dd"] public var javaFormat: DateTime = DateTime.now()
+    @FakeField["{daterange:1970-01-01,2000-12-31,2006-01-02}"] @FakeFormat["yyyy-MM-dd"] public var ranged: DateTime = DateTime.now()
+    public var maybe: ?DateTime = None
+    @FakeField["{t_time_fixed}"] public var custom: DateTime = DateTime.now()
+    @FakeField["{t_time_fixed}"] public var maybeTagged: ?DateTime = None
+    @FakeSize["2"] @FakeField["{date}"] public var dates: Array<DateTime> = []
+    @FakeSize["2"] @FakeField["{number:2000,2005}-03-04"] @FakeFormat["yyyy-MM-dd"] public var list: ArrayList<DateTime> = ArrayList<DateTime>()
+    @FakeSize["2"] public var map: HashMap<String, DateTime> = HashMap<String, DateTime>()
+    @FakeField["{t_time_unpadded}"] @FakeFormat["2006-01-02"] public var unpadded: DateTime = DateTime.now()
+    @FakeField["{t_time_trailing}"] @FakeFormat["2006-01-02"] public var trimmed: DateTime = DateTime.now()
+    @FakeField["{t_time_monotonic}"] @FakeFormat["2006-01-02 15:04:05"] public var monotonic: DateTime = DateTime.now()
+    @FakeField["{t_time_dupzone}"] public var dupZone: DateTime = DateTime.now()
+    @FakeField["{t_time_zoned}"] @FakeFormat["2006-01-02T15:04:05Z07:00"] public var zoned: DateTime = DateTime.now()
 
     public init() {}
 }
@@ -353,7 +377,8 @@ class StructFakeTest {
         @Expect(fakeParseSize(f, " 4 "), 4)
         let ranged = fakeParseSize(f, "2, 5")
         @Assert(ranged >= 2 && ranged <= 5)
-        @Expect(fakeSizeFromTag(f, "", 0) >= 1 && fakeSizeFromTag(f, "", 0) <= 10, true)
+        let defaultSize = fakeSizeFromTag(f, "", 0)
+        @Expect(defaultSize >= 1 && defaultSize <= 10, true)
         @Expect(fakeSizeFromTag(f, "", 7), 7)
         @Expect(fakeSizeFromTag(f, "3", 7), 3)
         @Expect(fakeSizeFromTag(f, "9", 7), 7)
@@ -454,6 +479,130 @@ class StructFakeTest {
     }
 
     @TestCase
+    func testDateTimeFields(): Unit {
+        registerStructFakeTestLookups()
+        let f = Faker(9530)
+        let holder = f.structFill(TestDateTimeHolder())
+        @Assert(holder.plain.year >= 1970 && holder.plain.year <= 2037)
+        @Assert(holder.tagged.hour >= 0 && holder.tagged.hour <= 23)
+        @Expect(holder.tagged.year >= 1970, true)
+        @Assert(holder.goFormat.year >= 1900 && holder.goFormat.year <= 1950)
+        @Expect(holder.goFormat.month.toInteger(), 12)
+        @Expect(holder.goFormat.dayOfMonth, 5)
+        @Expect(holder.goFormat.hour, 0)
+        @Assert(holder.javaFormat.year >= 1900 && holder.javaFormat.year <= 1950)
+        @Expect(holder.javaFormat.month.toInteger(), 12)
+        @Expect(holder.javaFormat.dayOfMonth, 5)
+        @Assert(holder.ranged.year >= 1970 && holder.ranged.year <= 2000)
+        @Expect(holder.maybe.isSome(), true)
+        @Expect(holder.maybeTagged.isSome(), true)
+        let expectedFixed = DateTime.of(year: 2021, month: 11, dayOfMonth: 26, hour: 15, minute: 22, second: 0, timeZone: TimeZone.UTC)
+        @Expect(holder.custom.toUnixTimeStamp().toSeconds(), expectedFixed.toUnixTimeStamp().toSeconds())
+        let maybeFixed = testUnwrap<DateTime>(holder.maybeTagged, DateTime.now())
+        @Expect(maybeFixed.toUnixTimeStamp().toSeconds(), expectedFixed.toUnixTimeStamp().toSeconds())
+        @Expect(holder.dates.size, 2)
+        for (item in holder.dates) {
+            @Assert(item.year >= 1970 && item.year <= 2037)
+        }
+        @Expect(holder.list.size, 2)
+        for (item in holder.list) {
+            @Assert(item.year >= 2000 && item.year <= 2005)
+            @Expect(item.month.toInteger(), 3)
+            @Expect(item.dayOfMonth, 4)
+        }
+        @Expect(holder.map.size, 2)
+        for (pair in holder.map) {
+            @Assert(pair[1].year >= 1970 && pair[1].year <= 2037)
+        }
+        @Expect(holder.unpadded.year, 2021)
+        @Expect(holder.unpadded.month.toInteger(), 3)
+        @Expect(holder.unpadded.dayOfMonth, 4)
+        @Expect(holder.trimmed.year, 2021)
+        @Expect(holder.trimmed.month.toInteger(), 3)
+        @Expect(holder.trimmed.dayOfMonth, 4)
+        @Expect(holder.monotonic.year, 2021)
+        @Expect(holder.monotonic.hour, 15)
+        @Expect(holder.monotonic.minute, 22)
+        @Expect(holder.dupZone.year, 2021)
+        @Expect(holder.dupZone.hour, 15)
+        @Expect(holder.dupZone.minute, 22)
+        let expectedZone = DateTime.of(year: 2021, month: 11, dayOfMonth: 26, hour: 9, minute: 37, second: 0, timeZone: TimeZone.UTC)
+        @Expect(holder.dupZone.toUnixTimeStamp().toSeconds(), expectedZone.toUnixTimeStamp().toSeconds())
+        @Expect(holder.zoned.year, 2021)
+        @Expect(holder.zoned.hour, 15)
+        @Expect(holder.zoned.minute, 22)
+        let expectedZoned = DateTime.of(year: 2021, month: 11, dayOfMonth: 26, hour: 9, minute: 52, second: 0, timeZone: TimeZone.UTC)
+        @Expect(holder.zoned.toUnixTimeStamp().toSeconds(), expectedZoned.toUnixTimeStamp().toSeconds())
+        let again = Faker(9530).structFill(TestDateTimeHolder())
+        @Expect(again.plain.toUnixTimeStamp().toSeconds(), holder.plain.toUnixTimeStamp().toSeconds())
+        @Expect(again.unpadded.toUnixTimeStamp().toSeconds(), holder.unpadded.toUnixTimeStamp().toSeconds())
+        @Expect(again.dates.size, holder.dates.size)
+        @Expect(again.dates[0].toUnixTimeStamp().toSeconds(), holder.dates[0].toUnixTimeStamp().toSeconds())
+    }
+
+    @TestCase
+    func testDateTimeHelpers(): Unit {
+        registerStructFakeTestLookups()
+        @Expect(FakeFormat("2006-01-02").value, "2006-01-02")
+        let zero = fakeDateTimeFromLayout(LayoutDateTime(year: 2024, month: 3, day: 5, hour: 6, minute: 7, second: 8, nano: 9))
+        @Expect(zero.year, 2024)
+        @Expect(zero.nanosecond, 9)
+        @Expect(zero.toString().endsWith("Z"), true)
+        let offset = fakeDateTimeFromLayout(LayoutDateTime(year: 2024, month: 3, day: 5, hour: 6, minute: 7, second: 8, nano: 9, offset: 19800))
+        @Expect(offset.hour, 6)
+        @Expect(offset.toString().contains("+05:30"), true)
+        @Expect(fakeUnpaddedLayout("2006-01-02"), Some("2006-1-2"))
+        @Expect(fakeUnpaddedLayout("2006-1-2").isNone(), true)
+        @Expect(fakeUnpaddedLayout("2006-09").isNone(), true)
+        @Expect(fakeUnpaddedLayout("20060102").isNone(), true)
+        @Expect(fakeUnpaddedLayout("0102").isNone(), true)
+        @Expect(fakeUnpaddedLayout("2006-0").isNone(), true)
+        let tail = "0".toArray()
+        @Expect(fakeSeparatedZeroPad(tail, 0), false)
+        let letter = "x1".toArray()
+        @Expect(fakeSeparatedZeroPad(letter, 0), false)
+        let zeroNext = "00".toArray()
+        @Expect(fakeSeparatedZeroPad(zeroNext, 0), false)
+        let bigNext = "06".toArray()
+        @Expect(fakeSeparatedZeroPad(bigNext, 0), false)
+        let gluedPrev = "001".toArray()
+        @Expect(fakeSeparatedZeroPad(gluedPrev, 1), false)
+        let gluedNext = "0102".toArray()
+        @Expect(fakeSeparatedZeroPad(gluedNext, 0), false)
+        let exact = testUnwrap<LayoutDateTime>(fakeParseStructDateTime("2006-01-02", "2021-03-04"), LayoutDateTime(year: -1))
+        @Expect(exact.year, 2021)
+        let short = testUnwrap<LayoutDateTime>(fakeParseStructDateTime("2006-01-02", "2021-3-4"), LayoutDateTime(year: -1))
+        @Expect(short.month, 3)
+        @Expect(short.day, 4)
+        let prefix = testUnwrap<LayoutDateTime>(fakeParseStructDateTime("2006-01-02", "2021-03-04T12:00"), LayoutDateTime(year: -1))
+        @Expect(prefix.year, 2021)
+        let literalLayout = testUnwrap<LayoutDateTime>(fakeParseStructDateTime("2006-1-2", "2021-3-4xyz"), LayoutDateTime(year: -1))
+        @Expect(literalLayout.day, 4)
+        @Expect(fakeParseStructDateTime("2006-01-02", "2021-3-4-extra").isNone(), true)
+        @Expect(fakeParseStructDateTime("2006-1-2", "bad-value-extra").isNone(), true)
+        @Expect(fakeParseStructDateTime("2006-01-02", "bad").isNone(), true)
+        let dup = fakeTrimDuplicateZone("2021-11-26 15:22:00 +0545 +0545")
+        @Expect(dup[0], "2021-11-26 15:22:00 +0545")
+        @Expect(dup[1], "2006-01-02 15:04:05.999999999 -0700")
+        let shortText = fakeTrimDuplicateZone("abc")
+        @Expect(shortText[0], "abc")
+        @Expect(shortText[1], "2006-01-02 15:04:05.999999999 -0700 MST")
+        let normalText = fakeTrimDuplicateZone("2021-11-26 15:22:00 +0000 UTC")
+        @Expect(normalText[0], "2021-11-26 15:22:00 +0000 UTC")
+        @Expect(normalText[1], "2006-01-02 15:04:05.999999999 -0700 MST")
+        let a = fakeTagDateTime(Faker(9540), "", "")
+        let b = fakeTagDateTime(Faker(9540), "", "")
+        @Expect(a.toUnixTimeStamp().toSeconds(), b.toUnixTimeStamp().toSeconds())
+        @Expect(a.nanosecond, b.nanosecond)
+        let javaTime = fakeTagDateTime(Faker(9541), "{number:1900,1950}-12-05", "yyyy-MM-dd")
+        @Assert(javaTime.year >= 1900 && javaTime.year <= 1950)
+        @Expect(javaTime.month.toInteger(), 12)
+        @Expect(javaTime.dayOfMonth, 5)
+        let parseError = testError({ => fakeTagDateTime(Faker(9542), "{t_time_bad}", "") })
+        @Expect(parseError.contains("cannot parse date"), true)
+    }
+
+    @TestCase
     func testSliceFillOverloads(): Unit {
         let f = Faker(9521)
         let s0 = f.sliceFill(Array<String>())
@@ -461,6 +610,13 @@ class StructFakeTest {
         @Expect(s0[0].size > 0, true)
         let s1 = f.sliceFill(Array<String>(2, repeat: ""))
         @Expect(s1.size, 2)
+        let dt0 = f.sliceFill(Array<DateTime>())
+        @Assert(dt0.size >= 1 && dt0.size <= 10)
+        @Assert(dt0[0].year >= 1970 && dt0[0].year <= 2037)
+        let dt1 = Faker(9523).sliceFill(Array<DateTime>(2, repeat: DateTime.now()))
+        let dt2 = Faker(9523).sliceFill(Array<DateTime>(2, repeat: DateTime.now()))
+        @Expect(dt1.size, 2)
+        @Expect(dt1[0].toUnixTimeStamp().toSeconds(), dt2[0].toUnixTimeStamp().toSeconds())
         @Expect(f.sliceFill(Array<Int8>()).size >= 1, true)
         @Expect(f.sliceFill(Array<Int16>()).size >= 1, true)
         @Expect(f.sliceFill(Array<Int32>()).size >= 1, true)
@@ -519,6 +675,13 @@ func registerStructFakeTestLookups(): Unit {
         })
     ))
     addFuncLookup("t_test_nogen", Info(display: "Test NoGen", output: "string"))
+    addFuncLookup("t_time_fixed", Info(output: "string", generate: Some({_f, _m, _i => "2021-11-26 15:22:00 +0000 UTC"})))
+    addFuncLookup("t_time_unpadded", Info(output: "string", generate: Some({_f, _m, _i => "2021-3-4"})))
+    addFuncLookup("t_time_trailing", Info(output: "string", generate: Some({_f, _m, _i => "2021-03-04T12:30:00Z"})))
+    addFuncLookup("t_time_monotonic", Info(output: "string", generate: Some({_f, _m, _i => "2021-11-26 15:22:00 m=+0.123456789"})))
+    addFuncLookup("t_time_dupzone", Info(output: "string", generate: Some({_f, _m, _i => "2021-11-26 15:22:00 +0545 +0545"})))
+    addFuncLookup("t_time_zoned", Info(output: "string", generate: Some({_f, _m, _i => "2021-11-26T15:22:00+05:30"})))
+    addFuncLookup("t_time_bad", Info(output: "string", generate: Some({_f, _m, _i => "not a time"})))
 }
 
 func testBadTag(f: Faker, kind: String, tag: String): Bool {

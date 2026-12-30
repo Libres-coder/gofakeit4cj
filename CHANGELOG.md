@@ -10,13 +10,15 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 
 - 正则生成器：`Faker.regex(pattern)` 用自写的 RE2/Perl 子集递归下降解析器和 AST 生成器实现，按上游 `generate.go` 的保留量（`regexReserve`）和长度上限逐节点生成，支持字面量、字符类（范围、取反、Perl 类、POSIX 类、`\p{...}`/`\P{...}`）、`.`、锚点、`\b`/`\B`、捕获/非捕获/命名分组、`* + ? {m,n}`（含非贪婪）、内联与分组作用域 `i/m/s/U` 标志；非法或未支持的模式返回 `"Could not parse regex string"`。
 - Map 生成器：`Faker.map()` 按上游 `mapFunc` 生成 3–10 项的 `HashMap<String, Any>`，值类型在 `String`（lorem/bs/职位/姓名/地址）、`Int64`、`Float32`、`Array<String>` 和单键嵌套 `HashMap<String, Any>` 之间等概率分布，键值抽取顺序与上游一致。
-- `generate` 模板引擎对齐上游 `generate.go` 的新行为：`{regex:...}` 区段里的 `#`/`?` 不再被提前替换，占位符支持嵌套花括号，静态 92 个 token 之外的名称会回退到 `getFuncLookup` 动态调用（多参数按逗号拆分，单字符串参数保留整串）。
+- `generate` 模板引擎对齐上游 `generate.go` 的新行为：`{regex:...}` 区段里的 `#`/`?` 不再被提前替换，占位符支持嵌套花括号，所有占位符统一通过 `getFuncLookup` 解析（覆盖模板数据里的 92 个 token，单字符串参数保留整串，多参数用支持 `[a,b]` 列表的分割器拆分，空参数回退到默认值）。
 - 文档模板引擎：`Faker.template(template, options:)` 实现 Go `text/template` 的子集，支持动作、注释、`{{-`/`-}}` 空白裁剪、`$var :=`/`=` 变量、`if`/`else if`/`else`/`end`、`range`/`with`、管道、括号子管道、字符串/数字/布尔/nil 字面量、`.`/`.Data`/`$var.Field` 字段链，以及 `eq`/`ne`/`lt`/`le`/`gt`/`ge`/`not`/`and`/`or`/`len`/`index`/`print`/`printf`/`println` 内建函数和上游 `templateFuncMap` 的 `ToUpper`/`ToLower`/`IntRange`/`ToInt`/`ToFloat`/`ToString`/`ToDate`/`SliceAny`/`SliceString`/`SliceUInt`/`SliceInt`/`SliceF32`；`TemplateOptions` 用 `funcs: HashMap<String, TemplateFunc>` 传自定义函数、`data` 传 `.Data`。
 - Faker 模板函数分派：`scripts/gen_template_funcs.py` 生成 366 个零参 Faker 方法的模板入口（`src/template_faker_funcs.cj`）和覆盖全部入口的冒烟测试（`src/test/template_faker_funcs_test.cj`）；带参数方法在 `template_faker_params.cj` 手写，覆盖 `Dice`/`Weighted`/`Password`/`Paragraph`/`Regex`/`DateRange` 以及 `CSV`/`JSON`/`XML`/`FixedWidth`/`Svg`/`Markdown` 等带 `nil` 选项的入口。
 - Markdown 生成器：`Faker.markdown(options:)` 用同一套模板求值器渲染内嵌的上游 `templateMarkdown`，`MarkdownOptions` 与上游一样是空类。
 - EmailText 生成器：`Faker.emailText(options:)` 用同一套模板求值器渲染内嵌的上游 `templateEmail`（三次 `Paragraph`、随机问候/正文/落款和 `FirstName`/`LastName`/`Email`/`PhoneFormatted` 签名），`EmailOptions` 与上游一样是空类，模板入口 `{{EmailText}}`/`{{EmailText nil}}` 可用。
 - 图像生成器：`Faker.image(width, height)` 返回 `RGBAImage`（`width`/`height`/`stride`/`pixels`、`rgbaAt`、`setRGBA` 和仿 Go `fmt.Sprint(*image.RGBA)` 的 `toString()`），按上游 x 外层、y 内层顺序生成不透明 RGBA；`imageJpeg(width, height)` 返回 `Array<Byte>`，移植 Go 标准库 `image/jpeg` 的默认质量 75、4:2:0 和整数 DCT（IJG jfdctint 算法），固定像素下与 Go 输出逐字节一致；`imagePng(width, height)` 返回 `Array<Byte>`，输出 8 位真彩色 PNG（stored deflate、过滤 0、CRC32/Adler32），解码像素与图像一致；`imagejpeg`/`imagepng` lookup 校验宽高 10–999 并返回字节数组，模板入口 `{{Image}}`/`{{ImageJpeg}}`/`{{ImagePng}}` 可用。JPEG 移植的 Go/BSD 与 IJG 声明写进 `NOTICE`。
-- 结构填充：新增编译期宏包 `src/macros/struct_fake.cj`（`macro package gofakeit4cj.macros`）和 `@FakeFill` 派生宏，配合主包注解 `@FakeField["..."]`/`@FakeSize["3"|"2,6"]`；`Faker.structFill(target)` 填充标注类的 public var 字段，支持 String、各宽度整数/无符号/浮点、Bool、Array/ArrayList/HashMap（含嵌套）、嵌套类、可空类/标量、自定义 `Fakeable` 和 lookup 标签字段，递归深度由 `Faker.recursiveDepth`（默认 10）控制；`Faker.sliceFill(values)` 对 12 种内置元素类型数组提供重载，类/自定义元素通过 `sliceFill(values, factory)` 创建并填充；`struct_fake.cj` 里提供 `Fakeable`/`FakeFillable` 接口、注解类和公开辅助函数（tag 解析、大小解析、lookup 参数分割等）。
+- 结构填充：新增编译期宏包 `src/macros/struct_fake.cj`（`macro package gofakeit4cj.macros`）和 `@FakeFill` 派生宏，配合主包注解 `@FakeField["..."]`/`@FakeSize["3"|"2,6"]`/`@FakeFormat["..."]`；`Faker.structFill(target)` 填充标注类的 public var 字段，支持 String、各宽度整数/无符号/浮点、Bool、DateTime、Array/ArrayList/HashMap（含嵌套）、嵌套类、可空类/标量、自定义 `Fakeable` 和 lookup 标签字段，递归深度由 `Faker.recursiveDepth`（默认 10）控制；`Faker.sliceFill(values)` 对 13 种内置元素类型数组提供重载（含 DateTime），类/自定义元素通过 `sliceFill(values, factory)` 创建并填充；`struct_fake.cj` 里提供 `Fakeable`/`FakeFillable` 接口、注解类和公开辅助函数（tag 解析、大小解析、lookup 参数分割等）。
+- 结构填充支持 `DateTime`：`@FakeFill` 现在识别 `std.time.DateTime` 字段（含 `?DateTime`、数组、`ArrayList` 和 map 值），并新增 `@FakeFormat` 注解对应上游的 `format` 标签（可写 Go layout 或 Java 时间模式，如 `yyyy-MM-dd`）。`fakeTagDateTime` 按上游 `rTime` 实现：无标签生成 1970–2037 年的随机 UTC 时间，`{date}` 按 RFC3339 解析，未指定格式时按 Go `time.Time.String()` 布局解析，去掉单调时钟后缀 ` m=`，处理无时区名时重复的偏移，并在严格解析失败时依次尝试单/双位数字段和按布局长度截断前缀；解析结果用固定偏移 `TimeZone` 构造 `DateTime`。`sliceFill` 增加 `Array<DateTime>` 重载。
+- Generate 占位符解析统一走 lookup 注册表：移除了静态 92 token 的 `tokenValue` 分发表，`generate()` 对所有 `{token}` 调用 `getFuncLookup` 和对应 `Generate`，随机数改由当前 `Faker` 实例产生（固定种子可复现）；参数解析改用支持 `[a,b]` 列表的 `fakeLookupSplit`，空参数回退到 lookup 默认值，`{date}` 等内置 token 的输出与 lookup 一致。
 - 日期/时间 lookup 与 Go layout 支持：新增 `lookup_datetime_layout.cj`，实现 Java 时间模式到 Go time layout 的转换（`yyyy-MM-dd`、`MM/dd/yyyy HH:mm:ss`、`hh:mm a`、`ZZ`、`zz:zz` 等）、Go layout 子集格式化（年/月/日/星期/12/24 小时/AM-PM/年内日/小数秒/时区）和解析；`date` lookup 支持 `ANSIC`、`UnixDate`、`RubyDate`、`RFC822`/`RFC822Z`/`RFC850`/`RFC1123`/`RFC1123Z`/`RFC3339`/`RFC3339Nano` 以及自定义 Go/Java layout；`daterange` 解析起止日期后在闭区间内随机并按指定格式输出；`time` 和 `timerange` 支持 Java 时间模式，`timerange` 解析失败时回退到上游默认的 `00:00:00`–`23:59:59.999999999`。
 - 信用卡选项：新增公开类型 `CreditCardOptions(types:, bins:, gaps:)` 和 `Faker.creditCardNumber(options:)` 重载，按上游 `payment.go` 的算法在指定卡组织、BIN 前缀、目标长度和分组空格规则下生成 Luhn 合法卡号（向上进位跨过 BIN 时回退到原 BIN 以下寻找合法校验位）；`credit_card_data.cj` 收录上游 12 种卡组织的前缀、分组和长度数据（包括 `mir`）；无参 `creditCardNumber()` 委托给默认选项，`creditcardnumber` lookup 使用带选项的实现。
 - 同步上游 `brianvoe/gofakeit` 快照到 `eb47c6b`（2026-12-29）：用生成脚本更新词表（货币代码与名称更新、拼写修正、Minecraft/Word 等数据）；`BitcoinAddress` 长度上限改为 34 个字符（原范围 26–35，现 26–34，保留同种子结果）；`Teams` 对重复队名按首次出现去重，避免覆盖已有队伍和丢人；`Regex` 支持 `{n,m}` 完整上界（`{n,}` 等价 `a{n}a*`，最多额外 10 次），排除 ASCII 的宽字符类（如 `[^[:ascii:]]`）按实际码点区间生成并跳过 UTF-16 代理区，字符类预留长度按是否能命中 `allStr` 计算；`Phrase` 冠词按读音规则选择（hour/heir 等用 an，union/one 等用 a，空串返回空）；与上游一致的 `RandomMapKey` 空 map 行为已有测试覆盖。
@@ -33,10 +35,11 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 
 ## Bugfix
 
+- `generate("{number}")` 之前走静态分发表的默认区间 0–100，现在按上游 `number` lookup 的默认参数取 int32 全范围（-2147483648..2147483647）；固定种子下 `generate()` 的随机序列也改由该 `Faker` 实例决定，不再使用全局生成函数。
 - `generate` 模板之前遇到嵌套花括号会截错占位符边界，`{regex:...}` 里的 `#`/`?` 也会先被数字/字母替换掉；现在按上游 `generate.go` 的顺序先恢复正则区段，再按嵌套深度找结束花括号，并支持动态 lookup 名称。
 - `svg` lookup 的 `type` 参数选项之前被生成脚本误解析成字符串拆字数组，现在正确指向 `D_HTML_SVG` 的 6 个元素名。
 - `[]byte` 类型输出（例如把 `fixed_width` 表格塞进 CSV/XML）如果不是合法 JSON，不再直接抛解析错，而是按普通文本处理；JSON 值转换里的 `\/` 转义和十六进制转义分支补上了测试。
-- `lint_summary.py` 的 `expectedByToolchain` 支持 `major.minor.patch` 键：1.0.0、1.0.5、1.2.0 三个 cjlint 对 `G_VAR_02` 分别报 221、209、192 条（随代码和测试结构变化同步），三套工具链各记各的精确账。
+- `lint_summary.py` 的 `expectedByToolchain` 支持 `major.minor.patch` 键：1.0.0、1.0.5、1.2.0 三个 cjlint 对 `G_VAR_02` 分别报 216、206、193 条（随代码和测试结构变化同步），三套工具链各记各的精确账。
 
 ## Remove
 
@@ -44,10 +47,10 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 
 ## 质量数字
 
-- `cjpm test`：171 / 171 通过（27 个测试类，17 个测试文件：16 个用例文件加 `shared_test.cj`，位于 `src/test/`）。
-- 行覆盖率：全部文件 13499/13499 = 100.0%（1.0.5 上是 13489/13489，1.2.0 上是 13454/13454；`src/macros` 编译期宏包按门禁口径排除），逻辑代码 8103/8103 = 100.0%（1.0.5/1.2.0 上是 8093/8093）。
-- 分支覆盖率（实验性指标）：Windows 1.0.0 上 ALL 65.6% / LOGIC 70.3%，Linux 1.0.5 与 1.2.0 上 72.8% / 77.6%。
-- `cjlint`：mandatory 0；建议项 521 条（1.0.0）/ 509 条（1.0.5）/ 509 条（1.2.0），都在 `scripts/cjlint_exemptions.json` 里按工具链登记了精确数量（`G_VAR_02` 分别是 221 / 209 / 192；1.2.0 对 `src/test` 包路径报的 17 条 `G_NAM_01` 按工具链单独登记）。
+- `cjpm test`：173 / 173 通过（27 个测试类，17 个测试文件：16 个用例文件加 `shared_test.cj`，位于 `src/test/`）。
+- 行覆盖率：全部文件 13652/13652 = 100.0%（1.0.5 上是 13642/13642，1.2.0 上是 13606/13606；`src/macros` 编译期宏包按门禁口径排除），逻辑代码 8096/8096 = 100.0%（1.0.5/1.2.0 上是 8086/8086）。
+- 分支覆盖率（实验性指标）：Windows 1.0.0 上 ALL 65.3% / LOGIC 69.9%，Linux 1.0.5 与 1.2.0 上 72.4% / 77.2%。
+- `cjlint`：mandatory 0；建议项 516 条（1.0.0）/ 506 条（1.0.5）/ 510 条（1.2.0），都在 `scripts/cjlint_exemptions.json` 里按工具链登记了精确数量（`G_VAR_02` 分别是 216 / 206 / 193；1.2.0 对 `src/test` 包路径报的 17 条 `G_NAM_01` 按工具链单独登记）。
 - `bash scripts/quality_gate.sh`：在 Cangjie 1.0.0（Windows x86_64）、1.0.5 LTS 和 1.2.0 STS（Linux x86_64，WSL Ubuntu 22.04）上都输出 `RESULT: PASS (all gates green)`。
 
 # [0.1.0] - 2026-12-28

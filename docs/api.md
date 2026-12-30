@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_api_doc.py` 自动生成，列出 `src/` 中全部 `public` 类型与函数签名。
 > 语义与上游 gofakeit 的逐函数对应关系见 [upstream-parity.md](upstream-parity.md)。
 
-- 公开类型：**33** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**497** 个
+- 公开类型：**34** 个（含 `Faker` 类本体）；公开函数/构造/重载签名：**499** 个
 
 
 ## address.cj — 地址
@@ -380,10 +380,10 @@
 
 ## struct_fake.cj — 结构化填充与 @FakeFill 运行时（Fakeable / FakeFillable / 注解 / 辅助函数）
 
-类型：`class FakeField`、`class FakeSize`、`interface Fakeable`、`interface FakeFillable`
+类型：`class FakeField`、`class FakeSize`、`class FakeFormat`、`interface Fakeable`、`interface FakeFillable`
 
 <details open>
-<summary>struct_fake.cj 公开函数（38）</summary>
+<summary>struct_fake.cj 公开函数（40）</summary>
 
 - `fakeAnyAs<T>(value: Any): T`
 - `fakeLookupValueAs<T>(faker: Faker, tag: String): T`
@@ -399,6 +399,7 @@
 - `fakeTagFloat32(faker: Faker, tag: String): Float32`
 - `fakeTagFloat64(faker: Faker, tag: String): Float64`
 - `fakeTagBool(faker: Faker, tag: String): Bool`
+- `fakeTagDateTime(faker: Faker, tag: String, format: String): DateTime`
 - `fakeParseSize(faker: Faker, tag: String): Int64`
 - `fakeSizeFromTag(faker: Faker, tag: String, currentSize: Int64): Int64`
 - `fakeMapSizeFromTag(faker: Faker, tag: String): Int64`
@@ -422,6 +423,7 @@
 - `sliceFill(values: Array<Float32>): Array<Float32>`
 - `sliceFill(values: Array<Float64>): Array<Float64>`
 - `sliceFill(values: Array<Bool>): Array<Bool>`
+- `sliceFill(values: Array<DateTime>): Array<DateTime>`
 - `sliceFill<T>(values: Array<T>, factory: (Faker) -> T): Array<T>`
 
 </details>
@@ -750,7 +752,7 @@
 
 </details>
 
-## upstream_template.cj — 模板引擎（92 token）与文本 / 错误 / 产品 / 支付 / 加权采样
+## upstream_template.cj — 模板引擎（generate lookup）与文本 / 错误 / 产品 / 支付 / 加权采样
 
 <details open>
 <summary>upstream_template.cj 公开函数（36）</summary>

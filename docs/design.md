@@ -18,7 +18,7 @@ Faker (faker.cj)
 ├── upstream_data.cj       脚本生成的词表（233 个数组）
 ├── upstream_pick.cj       脚本生成的 156 个 pick 方法
 ├── upstream_more.cj       数值/平台/UA/游戏/语言/短语等
-├── upstream_template.cj   92 token 模板引擎与文本/错误/产品/支付
+├── upstream_template.cj   generate lookup 模板与文本/错误/产品/支付
 ├── upstream_structs.cj    12 个 *Info 数据类及工厂方法
 ├── upstream_extra.cj      洗牌、map 抽样、分类、组队、ISBN、时间、Svg、支付字符串
 ├── isbn_options.cj        ISBNOptions
@@ -49,7 +49,7 @@ Faker (faker.cj)
 ├── rgba_image.cj          RGBAImage 与 Faker.image / imageJpeg / imagePng
 ├── jpeg_encoder.cj        Go image/jpeg 对齐的 JPEG 编码器（质量 75、4:2:0、整数 DCT）
 ├── png_encoder.cj         8 位真彩色 PNG 编码器（stored deflate）
-├── struct_fake.cj         Fakeable/FakeFillable、FakeField/FakeSize 与 structFill/sliceFill 运行时
+├── struct_fake.cj         Fakeable/FakeFillable、FakeField/FakeSize/FakeFormat 与 structFill/sliceFill 运行时
 ├── macros/struct_fake.cj  @FakeFill 派生宏（macro package gofakeit4cj.macros）
 ```
 
@@ -92,12 +92,10 @@ gofakeit_data.json
 
 `generate(dataVal)` 对应上游的 `Generate`。处理顺序是先把 `#` 换成随机数字、`?` 换成随机字母，再扫描 `{...}`：
 
-- `{token}` 和 `{token:a,b}` 两种形式都支持，`tokenValue(name, params)` 里是一张平铺的分发表，覆盖 92 个 token；
-- `number:1,10` 会解析成区间参数；
+- `{token}` 和 `{token:a,b}` 两种形式都支持，所有 token 都通过 `getFuncLookup` 找到注册表条目并调用其 `Generate`，覆盖上游模板数据里的 92 个 token，也能解析 `{regex:...}`、`{map}` 等动态 lookup；
+- 参数解析对应上游 `generateFuncs`：单字符串参数直接传整个参数串，多参数用 `fakeLookupSplit` 按逗号拆分并支持 `[a,b]` 列表（列表元素逐项加入对应参数），空参数时 mapParams 为 None 使用参数默认值，例如 `{number}` 按上游 `number` 的 int32 全范围生成；
 - 不认识的 token 原样保留，包括大括号，跟上游一致；
-- `generateFuncsOnly` 只处理花括号部分，不做 `#`/`?` 替换。
-
-`tokenValue` 故意写成一个长函数：92 个 token 各占一行 `if (name == "...") return Some(...)`，如果拆成很多小函数反而不好查漏了哪个 token。
+- `generateFuncsOnly` 只处理花括号部分，不做 `#`/`?` 替换；随机数来自当前 `Faker` 实例，固定种子可复现。
 
 ## 6. 数据类与选项类
 
@@ -162,7 +160,7 @@ gofakeit_data.json
 - AST 节点操作和上游 `syntax.Regexp` 对齐：`RgLiteral`、`RgCharClass`、`RgAnyChar(NotNL)`、锚点/词边界、`RgCapture`、`RgStar`/`RgPlus`/`RgQuest`/`RgRepeat`、`RgConcat`、`RgAlternate`。生成时的长度预算也照上游的做法：`limit = max(模式字节数 * 100, 最短匹配字节数)`，`regexReserve` 计算每个子表达式需要预留的字节，拼接和重复时按剩余预算分配，避免嵌套重复（如 `(((a+)+)+)+`）生成超出上限或匹配失败的串；`*`/`+` 的重复次数只抽一次（0–10 / 1–10），`{n,m}` 在完整 `[n,m]` 范围抽取（`{n,}` 等价 `a{n}a*`，最多额外 10 次），总长仍受长度预算约束。
 - 字符类用排好序、合并过的码点区间表示；取反类和非 ASCII 大区间会把范围补到 `0x10FFFF`，生成时先从上游 `allStr`（大小写字母 + 数字 + 标点 + 空格）里筛符合范围的字符；如果 `allStr` 里没有能匹配的字符（例如 `[^[:ascii:]]`），再按码点区间大小均匀抽取并跳过 UTF-16 代理区 `[0xD800, 0xE000)`，字符类的最短字节预留也只有在区间能命中 `allStr` 时才按 1 字节算。`(?i)` 对字符类做 ASCII 大小写展开；`\p{...}` 支持常见 Unicode 类别（`L/Lu/Ll/Lt/Lm/Lo/M/N/Nd/Nl/No/P/S/Z/Zs/ASCII`）和一批文字（Latin、Greek、Cyrillic、Han、Hiragana、Katakana、Arabic、Hebrew、Hangul、Devanagari、Thai），生成时从保证属于该类别的示例区间里取字符，取反类仍从 `allStr` 里筛掉正例，所以输出始终能通过 RE2 的匹配检查。
 - `map.cj` 对应上游 `mapFunc`：一次抽 3–10 个条目，每个 value 随机是 `String`（lorem 词、bs 词、职位、姓名或“街道, 城市, 州 邮编”）、`Int64`（1–10000000）、`Float32`（1–1000000，不含右端点）、`Array<String>`（3–10 个词）或单键嵌套 `HashMap<String, Any>`（值只取前四种）。键用 `word()`，重复键按 `HashMap` 规则覆盖。`valueToJsonNode` 补了 `HashMap<String, Any>` 分支，所以 `map` lookup 的结果可以直接嵌进 JSON/XML/SQL/CSV 字段。
-- `generate` 模板引擎顺带对齐了上游 `generate.go` 的新行为：先把 `#`/`?` 替换成数字/字母（不改变字符数），再把 `{regex:...}` 区段从原串恢复回来，这样正则模式里的 `#`/`?` 不会被提前替换；查找占位符时用 `closingBraceAt` 配对嵌套花括号，静态 92 个 token 之外的名称回退到 `getFuncLookup` 动态调用（单字符串参数直接传整个参数串，多参数按逗号拆分），于是 `{regex:...}`、`{generate:{regex:...} ## ?}` 和 `{map}` 都能直接在模板里用。
+- `generate` 模板引擎按上游 `generate.go` 处理：先把 `#`/`?` 替换成数字/字母（不改变字符数），再把 `{regex:...}` 区段从原串恢复回来，这样正则模式里的 `#`/`?` 不会被提前替换；查找占位符时用 `closingBraceAt` 配对嵌套花括号，所有 token 统一通过 `getFuncLookup` 调用对应 `Generate`（单字符串参数传整串，多参数用支持 `[a,b]` 列表的 `fakeLookupSplit` 拆分），因此 `{regex:...}`、`{generate:{regex:...} ## ?}`、`{map}` 都能直接在模板里用。
 
 ## 11. 文档模板引擎（Template / Markdown）
 
@@ -190,10 +188,10 @@ Template 和 Markdown 共用一套按 Go `text/template` 子集写的解析器/�
 
 上游 `Struct`/`Slice` 靠 Go 的字段反射和 `fake`/`fakesize` 结构标签工作，仓颉没有这套运行时机制：标准库 `std.reflect` 在 1.0.0 上对 String、Array 这类值类型字段只读，跨 1.0.x 行为也不一致。因此这边把“按标签填字段”做成编译期派生宏加运行时辅助函数的组合，覆盖 1.0.0、1.0.5、1.2.0 三套工具链，库本身仍然零第三方依赖。
 
-- 宏包在 `src/macros/struct_fake.cj`（`macro package gofakeit4cj.macros`），导出 `@FakeFill` 注解宏。用户给类加上 `@FakeFill`，在 `public var` 字段前挂 `@FakeField["{firstname}"]`、`@FakeField["skip"]`/`["-"]` 或 `@FakeSize["3"]`/`["2,6"]`（注解类 `FakeField`/`FakeSize` 在主包里）。宏解析类声明里的字段名、类型和注解，生成一个 `extend 类名 <: FakeFillable { public func fakeFill(faker, depth) }`，里面直接写出每个字段的赋值表达式；嵌套类、数组、`ArrayList`、`HashMap`、可空字段都会递归生成对应调用。宏源码是编译期执行的，`cjcov` 不统计它，质量门禁里用 `-e "src/macros"` 排除，生成代码的正确性由 `src/test/struct_fake_test.cj` 的端到端测试覆盖。
-- 运行时在 `src/struct_fake.cj`：`Fakeable`（对应上游同名接口，`fake(faker): Any`）表示自定义取值类型，`FakeFillable`（`fakeFill(faker, depth)`）表示能原地填充的类；`structFill(target)` 优先走 `Fakeable` 换新值，其次调用 `FakeFillable` 原地填充；`sliceFill` 给 String/Int8/16/32/64/UInt8/16/32/64/Float32/64/Bool 十二种数组提供重载，类或自定义元素通过 `sliceFill(values, factory)` 创建后填充。数组/字典长度遵循上游规则：空数组随机 1–10，非空保留原长度或 `@FakeSize` 较小值，范围写法随机取值，`HashMap` 固定按 `@FakeSize`/随机 1–10。
-- 字段取值规则对应上游 `rString`/`rInt`/`rUint`/`rFloat`/`rBool`/`rSlice`/`rMap`/`rCustom`/`rPointer`：字符串走 `generate(tag)`（空标签生成 4–10 个随机字母），整数/浮点按 `generate` 结果解析并检查范围（越界抛 `IllegalArgumentException`），布尔认 Go `strconv.ParseBool` 的取值，带标签的类/Map 字段走 lookup 注册表（参数分割支持 `[a,b]` 列表，错误文案沿用上游），没有标签的类字段要求实现 `FakeFillable` 或 `Fakeable`。递归深度由 `Faker.recursiveDepth`（默认 10，对应上游全局 `RecursiveDepth`）控制，超过深度时保留原值/保持 `None`。
-- 与 Go 版本的差异：目标必须是类且字段是 `public var`（跳过 `let` 和私有字段）；嵌套类需要公开无参构造函数；泛型类不支持；不支持 Go 的 `encoding/json.RawMessage`/`json.Number` 和时间字段的 `format` 标签。`structFill` 返回填好的对象，`sliceFill` 返回新数组，出错抛 `IllegalArgumentException`。宏包和主库在同一个 cjpm 模块下，使用方加 `import gofakeit4cj.macros.*` 即可用 `@FakeFill`。
+- 宏包在 `src/macros/struct_fake.cj`（`macro package gofakeit4cj.macros`），导出 `@FakeFill` 注解宏。用户给类加上 `@FakeFill`，在 `public var` 字段前挂 `@FakeField["{firstname}"]`、`@FakeField["skip"]`/`["-"]`、`@FakeSize["3"]`/`["2,6"]` 或 `@FakeFormat["yyyy-MM-dd"]`（注解类 `FakeField`/`FakeSize`/`FakeFormat` 在主包里）。宏解析类声明里的字段名、类型和注解，生成一个 `extend 类名 <: FakeFillable { public func fakeFill(faker, depth) }`，里面直接写出每个字段的赋值表达式；嵌套类、数组、`ArrayList`、`HashMap`、可空字段和 `DateTime` 字段都会递归生成对应调用，`@FakeField`/`@FakeFormat` 会传到数组/列表元素和可空字段；map 的 `DateTime` 值元素按无标签生成，整个 map 带 `@FakeField` 时按 lookup 填充。宏源码是编译期执行的，`cjcov` 不统计它，质量门禁里用 `-e "src/macros"` 排除，生成代码的正确性由 `src/test/struct_fake_test.cj` 的端到端测试覆盖。
+- 运行时在 `src/struct_fake.cj`：`Fakeable`（对应上游同名接口，`fake(faker): Any`）表示自定义取值类型，`FakeFillable`（`fakeFill(faker, depth)`）表示能原地填充的类；`structFill(target)` 优先走 `Fakeable` 换新值，其次调用 `FakeFillable` 原地填充；`sliceFill` 给 String/Int8/16/32/64/UInt8/16/32/64/Float32/64/Bool/DateTime 十三种数组提供重载，类或自定义元素通过 `sliceFill(values, factory)` 创建后填充。数组/字典长度遵循上游规则：空数组随机 1–10，非空保留原长度或 `@FakeSize` 较小值，范围写法随机取值，`HashMap` 固定按 `@FakeSize`/随机 1–10。
+- 字段取值规则对应上游 `rString`/`rInt`/`rUint`/`rFloat`/`rBool`/`rTime`/`rSlice`/`rMap`/`rCustom`/`rPointer`：字符串走 `generate(tag)`（空标签生成 4–10 个随机字母），整数/浮点按 `generate` 结果解析并检查范围（越界抛 `IllegalArgumentException`），布尔认 Go `strconv.ParseBool` 的取值，`DateTime` 走 `fakeTagDateTime`（无标签按上游 `date(f)` 的顺序生成 1970–2037 年随机 UTC 时间；带标签时调用 `generate`，去掉 ` m=` 单调时钟后缀，优先用 `@FakeFormat` 经 Java 模式转换后的 layout 解析，`{date}` 用 RFC3339，其余用 Go `time.Time.String()` 布局并处理无时区名时重复的偏移；严格解析失败后改写被分隔符隔开的 `01`–`05` 为单/双位形式重试，再按原 layout 长度截断前缀重试，最后用固定偏移 `TimeZone` 构造 `DateTime`），带标签的类/Map 字段走 lookup 注册表（参数分割支持 `[a,b]` 列表，错误文案沿用上游），没有标签的类字段要求实现 `FakeFillable` 或 `Fakeable`。递归深度由 `Faker.recursiveDepth`（默认 10，对应上游全局 `RecursiveDepth`）控制，超过深度时保留原值/保持 `None`。
+- 与 Go 版本的差异：目标必须是类且字段是 `public var`（跳过 `let` 和私有字段）；嵌套类需要公开无参构造函数；泛型类不支持；不支持 Go 的 `encoding/json.RawMessage`/`json.Number`；`DateTime` 解析保留时区偏移但不保留 Go `time.Time` 的 Location 名称（使用 `TimeZone("UTC", Duration.second * offset)` 或 UTC）。`structFill` 返回填好的对象，`sliceFill` 返回新数组，出错抛 `IllegalArgumentException`。宏包和主库在同一个 cjpm 模块下，使用方加 `import gofakeit4cj.macros.*` 即可用 `@FakeFill`。
 
 ## 14. 加新函数时的流程
 

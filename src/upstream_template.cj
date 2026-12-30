@@ -61,113 +61,6 @@ extend Faker {
     // Template engine (`Generate`)
     // ------------------------------------------------------------------
 
-    /// Resolves one `{token}` name (plus optional `:params`) to a generated value.
-    /// Returns None when the token is unknown so the caller can keep the braces.
-    func tokenValue(name: String, params: String): Option<String> {
-        if (name == "adjectivedescriptive") { return Some(adjectiveDescriptive()) }
-        if (name == "adjective") { return Some(adjective()) }
-        if (name == "adverbdegree") { return Some(adverbDegree()) }
-        if (name == "adverbfrequencydefinite") { return Some(adverbFrequencyDefinite()) }
-        if (name == "adverbfrequencyindefinite") { return Some(adverbFrequencyIndefinite()) }
-        if (name == "adverbmanner") { return Some(adverbManner()) }
-        if (name == "adverbtimedefinite") { return Some(adverbTimeDefinite()) }
-        if (name == "adverbtimeindefinite") { return Some(adverbTimeIndefinite()) }
-        if (name == "adverb") { return Some(adverb()) }
-        if (name == "animaltype") { return Some(animalType()) }
-        if (name == "animal") { return Some(animal()) }
-        if (name == "appversion") { return Some(appVersion()) }
-        if (name == "beerhop") { return Some(beerHop()) }
-        if (name == "beerstyle") { return Some(beerStyle()) }
-        if (name == "beeryeast") { return Some(beerYeast()) }
-        if (name == "blurb") { return Some(blurb()) }
-        if (name == "bookauthor") { return Some(bookAuthor()) }
-        if (name == "bookgenre") { return Some(bookGenre()) }
-        if (name == "booktitle") { return Some(bookTitle()) }
-        if (name == "buzzword") { return Some(buzzWord()) }
-        if (name == "carfueltype") { return Some(carFuelType()) }
-        if (name == "carmaker") { return Some(carMaker()) }
-        if (name == "carmodel") { return Some(carModel()) }
-        if (name == "celebrityactor") { return Some(celebrityActor()) }
-        if (name == "celebritybusiness") { return Some(celebrityBusiness()) }
-        if (name == "celebritysport") { return Some(celebritySport()) }
-        if (name == "city") { return Some(city()) }
-        if (name == "color") { return Some(color()) }
-        if (name == "company") { return Some(company()) }
-        if (name == "connectivecasual") { return Some(connectiveCasual()) }
-        if (name == "connectivecomparative") { return Some(connectiveComparative()) }
-        if (name == "connectiveexamplify") { return Some(connectiveExamplify()) }
-        if (name == "connectivelisting") { return Some(connectiveListing()) }
-        if (name == "connectivetime") { return Some(connectiveTime()) }
-        if (name == "connectivecomplaint") { return Some(connectiveComplaint()) }
-        if (name == "country") { return Some(country()) }
-        if (name == "date") { return Some(date()) }
-        if (name == "emoji") { return Some(emoji()) }
-        if (name == "emojicategory") { return Some(emojiCategory()) }
-        if (name == "emojitag") { return Some(emojiTag()) }
-        if (name == "errorobject") { return Some(errorObject()) }
-        if (name == "firstname") { return Some(firstName()) }
-        if (name == "gamertag") { return Some(gamertag()) }
-        if (name == "hackerabbreviation") { return Some(hackerAbbreviation()) }
-        if (name == "hackeradjective") { return Some(hackerAdjective()) }
-        if (name == "hackeringverb") { return Some(hackeringVerb()) }
-        if (name == "hackernoun") { return Some(hackerNoun()) }
-        if (name == "hackerverb") { return Some(hackerVerb()) }
-        if (name == "hipsterword") { return Some(hipsterWord()) }
-        if (name == "hobby") { return Some(hobby()) }
-        if (name == "httpmethod") { return Some(httpMethod()) }
-        if (name == "inputname") { return Some(inputName()) }
-        if (name == "interjection") { return Some(interjection()) }
-        if (name == "jobtitle") { return Some(jobTitle()) }
-        if (name == "language") { return Some(language()) }
-        if (name == "lastname") { return Some(lastName()) }
-        if (name == "letter") { return Some(letter()) }
-        if (name == "moviegenre") { return Some(movieGenre()) }
-        if (name == "nounabstract") { return Some(nounAbstract()) }
-        if (name == "nouncommon") { return Some(nounCommon()) }
-        if (name == "nounconcrete") { return Some(nounConcrete()) }
-        if (name == "noun") { return Some(noun()) }
-        if (name == "number") {
-            let parts = params.split(",")
-            if (parts.size == 2) {
-                let lo = Int64.parse(parts[0])
-                let hi = Int64.parse(parts[1])
-                return Some(number(lo, hi).toString())
-            }
-            return Some(number(0, 100).toString())
-        }
-        if (name == "petname") { return Some(petName()) }
-        if (name == "prepositioncompound") { return Some(prepositionCompound()) }
-        if (name == "prepositiondouble") { return Some(prepositionDouble()) }
-        if (name == "prepositionsimple") { return Some(prepositionSimple()) }
-        if (name == "productaudience") { return Some(joinStrings(productAudience(), " and ")) }
-        if (name == "productbenefit") { return Some(productBenefit()) }
-        if (name == "productcategory") { return Some(productCategory()) }
-        if (name == "productdimension") { return Some(productDimension()) }
-        if (name == "productfeature") { return Some(productFeature()) }
-        if (name == "productmaterial") { return Some(productMaterial()) }
-        if (name == "productname") { return Some(productName()) }
-        if (name == "productsuffix") { return Some(productSuffix()) }
-        if (name == "productusecase") { return Some(productUseCase()) }
-        if (name == "programminglanguage") { return Some(programmingLanguage()) }
-        if (name == "pronoundemonstrative") { return Some(pronounDemonstrative()) }
-        if (name == "pronounindefinite") { return Some(pronounIndefinite()) }
-        if (name == "pronounpersonal") { return Some(pronounPersonal()) }
-        if (name == "pronounpossessive") { return Some(pronounPossessive()) }
-        if (name == "pronounrelative") { return Some(pronounRelative()) }
-        if (name == "safecolor") { return Some(safeColor()) }
-        if (name == "school") { return Some(D_SCHOOL_NAME[nextIndex(D_SCHOOL_NAME.size)]) }
-        if (name == "songgenre") { return Some(songGenre()) }
-        if (name == "time") { return Some(timeString()) }
-        if (name == "uuid") { return Some(uuid()) }
-        if (name == "verbaction") { return Some(verbAction()) }
-        if (name == "verbhelping") { return Some(verbHelping()) }
-        if (name == "verbintransitive") { return Some(verbIntransitive()) }
-        if (name == "verblinking") { return Some(verbLinking()) }
-        if (name == "verbtransitive") { return Some(verbTransitive()) }
-        if (name == "verb") { return Some(verb()) }
-        return None
-    }
-
     /// Replaces `{token}` placeholders only (keeps `#` and `?` untouched).
     func generateFuncsOnly(dataVal: String): String {
         let runes = dataVal.toRuneArray()
@@ -200,10 +93,7 @@ extend Faker {
                 name = runesToString(runes, i + 1, colon)
                 params = runesToString(runes, colon + 1, close)
             }
-            let resolved = match (tokenValue(name, params)) {
-                case Some(value) => Some(value)
-                case None => resolveLookupToken(this, name, params)
-            }
+            let resolved = resolveLookupToken(this, name, params)
             match (resolved) {
                 case Some(value) => sb.append(value)
                 case None => sb.append("{${inner}}")
@@ -715,25 +605,42 @@ func restoreRegexParams(replaced: String, original: String): String {
     return sb.toString()
 }
 
+func addGenerateParamValues(values: MapParams, parts: Array<String>, info: Info): Unit {
+    let count = if (parts.size < info.params.size) { parts.size } else { info.params.size }
+    for (i in 0..count) {
+        if (parts[i].startsWith("[")) {
+            let inner = fakeTrimSquareBrackets(parts[i])
+            for (item in fakeLookupSplit(inner)) {
+                values.add(info.params[i].field, item)
+            }
+        } else {
+            values.add(info.params[i].field, parts[i])
+        }
+    }
+}
+
+func generateMapParams(info: Info, params: String): ?MapParams {
+    if (info.params.size == 0 || params == "") {
+        return None
+    }
+    let values = newMapParams()
+    if (info.params.size == 1 && info.params[0].paramType == "string") {
+        values.add(info.params[0].field, params)
+    } else {
+        addGenerateParamValues(values, fakeLookupSplit(params), info)
+    }
+    if (values.size() == 0) {
+        return None
+    }
+    return Some(values)
+}
+
 func resolveLookupToken(f: Faker, name: String, params: String): Option<String> {
     let info = match (getFuncLookup(name)) {
         case Some(value) => value
         case None => return None
     }
-    var mapParams: ?MapParams = None
-    if (info.params.size > 0 && params != "") {
-        let values = newMapParams()
-        if (info.params.size == 1 && info.params[0].paramType == "string") {
-            values.add(info.params[0].field, params)
-        } else {
-            let parts = params.split(",")
-            let count = if (parts.size < info.params.size) { parts.size } else { info.params.size }
-            for (i in 0..count) {
-                values.add(info.params[i].field, parts[i])
-            }
-        }
-        mapParams = Some(values)
-    }
+    let mapParams = generateMapParams(info, params)
     match (info.generate) {
         case Some(generator) =>
             let value = generator(f, mapParams, info)

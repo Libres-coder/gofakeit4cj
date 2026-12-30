@@ -25,7 +25,7 @@ DOMAIN = {
     "finance.cj": "金融（货币、信用卡、条形码）",
     "business.cj": "商业（公司、商品）",
     "upstream_more.cj": "上游扩展方法（数值 / 平台 / UA / 游戏 / 语言 / 短语等）",
-    "upstream_template.cj": "模板引擎（92 token）与文本 / 错误 / 产品 / 支付 / 加权采样",
+    "upstream_template.cj": "模板引擎（generate lookup）与文本 / 错误 / 产品 / 支付 / 加权采样",
     "upstream_structs.cj": "结构体数据类（*Info）与工厂方法",
     "upstream_pick.cj": "上游词表 pick 方法（脚本生成，156 个）",
     "upstream_extra.cj": "补充上游函数（泛型洗牌 / map 采样 / 分类索引 / 队伍均分 / ISBN）",

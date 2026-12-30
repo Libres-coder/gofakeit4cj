@@ -24,15 +24,15 @@ gofakeit4cj 用于生成单元测试、演示数据和数据库种子数据所�
 ## 功能概览
 
 - **上游函数对齐**：382 / 382 个上游包级函数已实现，逐项说明见 [docs/upstream-parity.md](docs/upstream-parity.md)。
-- **公开 API**：454 个公开函数/方法、497 个公开签名、33 个公开类型，完整索引见 [docs/api.md](docs/api.md)。
+- **公开 API**：455 个公开函数/方法、499 个公开签名、34 个公开类型，完整索引见 [docs/api.md](docs/api.md)。
 - **lookup 注册表**：支持内置函数元数据的注册、查询和随机选择；上游 369 条内置条目已全部注册，其中 46 条带参数校验或生成回调（43 个回调函数加 3 个内联 lambda），含 `date`、`daterange`、`time`、`timerange` 和 `creditcardnumber`。
 - **数据格式生成器**：`csv`、`json`、`xml`、`sql`、`fixedWidth`，支持 `Field` 字段列表、`autoincrement`、嵌套 JSON 字段、随机选项、缩进、分隔符和表头配置。
 - **正则与 Map**：`regex(pattern)` 按 RE2/Perl 子集语法生成匹配字符串，非法模式返回 `"Could not parse regex string"`；`map()` 生成 `HashMap<String, Any>`。
 - **文档模板**：`template(text, options:)` 实现 Go `text/template` 子集，`markdown()` 和 `emailText()` 分别渲染上游 `templateMarkdown`、`templateEmail`；另有 366 个零参 Faker 模板入口及常用带参数入口。
 - **图像生成**：`image()` 返回 `RGBAImage`；`imageJpeg()` 和 `imagePng()` 返回 `Array<Byte>`。JPEG 编码器移植自 Go 标准库 `image/jpeg`，PNG 编码器输出 8 位真彩色 PNG。
-- **结构填充**：通过 `@FakeFill` 派生宏和 `@FakeField`、`@FakeSize` 注解实现 `structFill()`，并提供 `sliceFill()` 和 `recursiveDepth`。
+- **结构填充**：通过 `@FakeFill` 派生宏和 `@FakeField`、`@FakeSize`、`@FakeFormat` 注解实现 `structFill()`，支持 `std.time.DateTime` 字段的时间解析，并提供 `sliceFill()` 和 `recursiveDepth`。
 - **词表数据**：从上游 `data/*.go` 生成 233 个数组、21563 条字符串，以及 156 个直接生成的简单 `getRandValue` 方法。
-- **Generate 模板引擎**：`generate()` 支持 92 个 `{token}` 及 `{number:1,10}` 等带参数形式，保留上游的 `#`、`?` 替换规则。
+- **Generate 模板引擎**：`generate()` 通过 lookup 注册表解析 `{token}`，覆盖上游模板数据里的 92 个 token 及 `{number:1,10}` 等带参数形式，支持 `[a,b]` 列表参数，保留上游的 `#`、`?` 替换规则。
 
 ## 环境要求
 
@@ -167,32 +167,35 @@ main() {
 ```cangjie
 import gofakeit4cj.*
 import gofakeit4cj.macros.*
+import std.time.DateTime
 
 @FakeFill
 public class Profile {
     @FakeField["{firstname}"] public var name: String = ""
     @FakeField["{number:1,10}"] public var level: Int64 = 0
     @FakeSize["3"] public var tags: Array<String> = []
+    @FakeField["{number:2000,2025}-01-15"] @FakeFormat["yyyy-MM-dd"] public var joined: DateTime = DateTime.now()
     public init() {}
 }
 
 main() {
     let f = Faker(42u64)
     let profile = f.structFill(Profile())
-    println("${profile.name} ${profile.level} ${profile.tags.size}")
+    println("${profile.name} ${profile.level} ${profile.tags.size} ${profile.joined}")
 
     let nums = f.sliceFill(Array<Int64>())
     println(nums.size)
 }
 ```
 
-支持的字段类型包括 `String`、各宽度整数/无符号整数/浮点数、`Bool`、`Array`、`ArrayList`、`HashMap`（含嵌套）、嵌套类、`Option` 类型、自定义 `Fakeable` 以及 lookup 标签字段。注解规则：
+支持的字段类型包括 `String`、各宽度整数/无符号整数/浮点数、`Bool`、`DateTime`、`Array`、`ArrayList`、`HashMap`（含嵌套）、嵌套类、`Option` 类型、自定义 `Fakeable` 以及 lookup 标签字段。注解规则：
 
 - `@FakeField["{firstname}"]`：按 Generate 模板或 lookup 名称生成字段值。
 - `@FakeField["skip"]` 或 `@FakeField["-"]`：跳过该字段。
 - `@FakeSize["3"]` 或 `@FakeSize["2,6"]`：指定数组、列表或 map 的长度或范围。
+- `@FakeFormat["2006-01-02"]` 或 `@FakeFormat["yyyy-MM-dd"]`：设置 `DateTime` 字段解析文本时使用的 Go layout 或 Java 时间模式，对应上游的 `format` 标签；未设置时 `{date}` 按 RFC3339 解析，其他标签按 Go `time.Time.String()` 布局解析。`@FakeField` 与 `@FakeFormat` 会传给数组、列表和可空 `?DateTime` 字段；map 的 `DateTime` 值元素默认无标签生成，整个 map 带 `@FakeField` 时按 lookup 填充。
 
-递归填充深度由 `Faker.recursiveDepth` 控制，默认值为 10。`sliceFill(values)` 提供 12 种内置元素类型的数组重载；类或自定义元素可使用 `sliceFill(values, factory)`。
+递归填充深度由 `Faker.recursiveDepth` 控制，默认值为 10。`sliceFill(values)` 提供 13 种内置元素类型的数组重载（包含 `DateTime`）；类或自定义元素可使用 `sliceFill(values, factory)`。
 
 ### 模板、正则与 Map
 
@@ -250,7 +253,7 @@ main() {
 - `PastDate`、`FutureDate` 上游返回 Go `time.Time`，这里返回 `std.time.DateTime`，时间范围为当前本地时间往前或往后 1–12 小时。
 - `CreditCardNumber` 上游接受 `*CreditCardOptions`；本库提供 `creditCardNumber(options: CreditCardOptions)` 实现 `Types`/`Bins`/`Gaps`（字段名 `types`/`bins`/`gaps`），无参 `creditCardNumber()` 委托给默认选项（等价于上游传 `nil`）。`creditCardType()` 返回 11 种卡组织的显示名，`creditCard()` 按所选卡组织生成对应长度卡号和安全码，`creditCardExp()` 使用当前年份 +1 到 +10 年。
 - `Image` 返回 `RGBAImage`，而非 Go `*image.RGBA`；`imageJpeg`、`imagePng` 返回 `Array<Byte>`。JPEG 在固定像素下与 Go 输出逐字节一致；PNG 解码像素一致，压缩字节流与 Go 不同。负尺寸、超大尺寸、65536 像素边长上限和零尺寸回退行为与上游一致。
-- `Struct`、`Slice` 使用 `@FakeFill` 派生宏和 `@FakeField`、`@FakeSize` 注解代替 Go 结构标签：目标必须为类且字段为 `public var`，嵌套类需要公开无参构造函数，不支持泛型类、`encoding/json.RawMessage`、`json.Number` 和时间字段的 `format` 标签。`structFill` 返回填充后的对象，`sliceFill` 返回新数组，出错时抛出 `IllegalArgumentException`。
+- `Struct`、`Slice` 使用 `@FakeFill` 派生宏和 `@FakeField`、`@FakeSize`、`@FakeFormat` 注解代替 Go 结构标签：目标必须为类且字段为 `public var`，嵌套类需要公开无参构造函数，不支持泛型类、`encoding/json.RawMessage`、`json.Number`。`DateTime` 字段按上游 `rTime` 语义处理：无标签生成 1970–2037 的随机 UTC 时间，`{date}` 按 RFC3339 解析，带 `@FakeFormat` 时按 Java 时间模式或 Go layout 解析，否则按 Go `time.Time.String()` 布局解析，并兼容单/双位数字段和多余尾部文本。解析结果保留时区偏移，但不保留 Go `time.Time` 的 Location 名称（使用固定偏移时区）；`?DateTime` 对应上游 `*time.Time`。`structFill` 返回填充后的对象，`sliceFill` 返回新数组，出错时抛出 `IllegalArgumentException`。
 - `ShuffleAnySlice(v any)` 在上游基于反射；这里提供泛型 `shuffleAnySlice<T>(values: Array<T>)`，原地打乱并返回同一数组。
 
 ## 项目结构
@@ -294,11 +297,11 @@ gofakeit4cj/
 | 项目 | 结果 |
 |---|---|
 | 上游函数对齐 | 382 / 382（100%），见 [docs/upstream-parity.md](docs/upstream-parity.md) |
-| 公开 API | 454 个公开函数/方法，497 个公开签名，33 个公开类型 |
-| 测试 | 171 个 `@TestCase` 全部通过（27 个测试类，17 个测试文件：16 个用例文件加 `shared_test.cj`；统一位于 `src/test/`，包名 `gofakeit4cj.test`） |
-| 行覆盖率 | 逻辑代码 8103/8103 = 100.0%；全部文件 13499/13499 = 100.0%（Cangjie 1.0.5 为 13489/13489、8093/8093；1.2.0 为 13454/13454、8093/8093）；编译期宏包 `src/macros` 按门禁口径排除在运行时覆盖率统计之外 |
-| 分支覆盖率 | `cjcov` 实验性指标：Windows 1.0.0 上逻辑代码 70.3%、全部文件 65.6%；Linux 1.0.5/1.2.0 上 77.6% / 72.8% |
-| cjlint | mandatory 0；建议项 521 条（1.0.0）/ 509 条（1.0.5）/ 509 条（1.2.0），其中 `G_VAR_02` 分别为 221 / 209 / 192 条，均在豁免表中按工具链登记（1.2.0 对 `src/test` 测试包路径额外报 17 条 `G_NAM_01`，已按工具链登记） |
+| 公开 API | 455 个公开函数/方法，499 个公开签名，34 个公开类型 |
+| 测试 | 173 个 `@TestCase` 全部通过（27 个测试类，17 个测试文件：16 个用例文件加 `shared_test.cj`；统一位于 `src/test/`，包名 `gofakeit4cj.test`） |
+| 行覆盖率 | 逻辑代码 8096/8096 = 100.0%；全部文件 13652/13652 = 100.0%（Cangjie 1.0.5 为 13642/13642、8086/8086；1.2.0 为 13606/13606、8086/8086）；编译期宏包 `src/macros` 按门禁口径排除在运行时覆盖率统计之外 |
+| 分支覆盖率 | `cjcov` 实验性指标：Windows 1.0.0 上逻辑代码 69.9%、全部文件 65.3%；Linux 1.0.5/1.2.0 上 77.2% / 72.4% |
+| cjlint | mandatory 0；建议项 516 条（1.0.0）/ 506 条（1.0.5）/ 510 条（1.2.0），其中 `G_VAR_02` 分别为 216 / 206 / 193 条，均在豁免表中按工具链登记（1.2.0 对 `src/test` 测试包路径额外报 17 条 `G_NAM_01`，已按工具链登记） |
 | 质量门禁 | `scripts/quality_gate.sh` 在 Windows Cangjie 1.0.0、Linux Cangjie 1.0.5 LTS 和 1.2.0 STS 上全部通过 |
 
 分支覆盖率是 `cjcov` 的实验性指标，不同平台统计结果不同，因此质量门禁仅对行覆盖率设置 90% 阈值。各文件覆盖率和测试分布见 [docs/coverage-report.md](docs/coverage-report.md)，门禁流程与豁免说明见 [docs/quality-gate.md](docs/quality-gate.md)。
@@ -321,7 +324,7 @@ python scripts/gen_lookup_builtin.py <gofakeit-clone>    # 重新生成内置 lo
 
 ## 已知限制
 
-- `Struct`、`Slice` 依赖 `@FakeFill` 编译期宏，只支持类和 `public var` 字段；嵌套类需要公开无参构造函数，不支持泛型类、`encoding/json.RawMessage`、`json.Number` 以及时间字段的 `format` 标签。
+- `Struct`、`Slice` 依赖 `@FakeFill` 编译期宏，只支持类和 `public var` 字段；嵌套类需要公开无参构造函数，不支持泛型类、`encoding/json.RawMessage`、`json.Number`；`DateTime` 解析保留时区偏移，但不保留 Go `time.Time` 的 Location 名称。
 - `imagePng` 使用行过滤 0 和 stored deflate 块输出 PNG，像素和尺寸与 Go 一致，但压缩后的字节流与 Go 不同；`imageJpeg` 在固定像素下与 Go 逐字节一致。
 - 模板引擎只实现 Go `text/template` 的子集，未实现 `define`、`template`、`block`、`slice` 和 `html`、`js`、`urlquery`；`ToUpper`/`ToLower` 仅处理 ASCII 字母。
 - 词表基于上游快照 `eb47c6b`（2026-12-29）生成，上游更新词表后需要重新运行 `scripts/parse_gofakeit_data.py` 和 `scripts/gen_cj_upstream.py`。
@@ -358,8 +361,8 @@ python scripts/gen_lookup_builtin.py <gofakeit-clone>    # 重新生成内置 lo
 
 `gofakeit4cj` is a Cangjie port of the Go random test data library [gofakeit](https://github.com/brianvoe/gofakeit). Version v0.1.0 implements all 382 upstream package-level functions; the per-function mapping and interface differences are documented in `docs/upstream-parity.md`.
 
-The library has no third-party runtime dependencies and provides data generators, CSV/JSON/XML/SQL/FixedWidth generators, a lookup registry (all 369 upstream built-in entries registered, including date/time layout formatting and credit card options), RE2-subset regex generation (including full `{n,m}` ranges and non-ASCII classes), `map()`, a Go `text/template` subset with `markdown()` and `emailText()`, `image()`/`imageJpeg()`/`imagePng()`, and `structFill()`/`sliceFill()` with the `@FakeFill` derive macro.
+The library has no third-party runtime dependencies and provides data generators, CSV/JSON/XML/SQL/FixedWidth generators, a lookup registry (all 369 upstream built-in entries registered, including date/time layout formatting and credit card options), RE2-subset regex generation (including full `{n,m}` ranges and non-ASCII classes), `map()`, a Go `text/template` subset with `markdown()` and `emailText()`, `image()`/`imageJpeg()`/`imagePng()`, and `structFill()`/`sliceFill()` with the `@FakeFill` derive macro (including `DateTime` fields with `@FakeFormat`).
 
-It ships with 171 passing test cases and 100% line coverage (13499/13499 total lines and 8103/8103 logic lines on Cangjie 1.0.x; 13454/13454 and 8093/8093 on 1.2.0; the compile-time macro package `src/macros` is excluded from runtime coverage). The quality gate (`bash scripts/quality_gate.sh`) has been verified on Cangjie 1.0.0 (Windows x86_64), 1.0.5 LTS and 1.2.0 STS (Linux x86_64).
+It ships with 173 passing test cases and 100% line coverage (13652/13652 total lines and 8096/8096 logic lines on Cangjie 1.0.0; 13642/13642 and 8086/8086 on 1.0.5; 13606/13606 and 8086/8086 on 1.2.0; the compile-time macro package `src/macros` is excluded from runtime coverage). The quality gate (`bash scripts/quality_gate.sh`) has been verified on Cangjie 1.0.0 (Windows x86_64), 1.0.5 LTS and 1.2.0 STS (Linux x86_64).
 
 Licensed under MIT. Upstream attributions and the Go BSD-3-Clause / Independent JPEG Group notices are included in `NOTICE` and `README.OpenSource.md`.

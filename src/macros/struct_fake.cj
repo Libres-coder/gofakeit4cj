@@ -6,6 +6,7 @@ import std.ast.*
 // with public var fields; optional field annotations:
 //   @FakeField["{firstname}"]  tag passed to the field type (or "skip"/"-")
 //   @FakeSize["3"] / ["2,6"]   Array/ArrayList/HashMap size (fixed or range)
+//   @FakeFormat["2006-01-02"]  DateTime parse layout (Go layout or Java pattern)
 
 class MacroFakeType {
     let text: String
@@ -22,6 +23,7 @@ class MacroFakeType {
 class MacroFakeAnnotations {
     var tag: String = ""
     var sizeTag: String = ""
+    var formatTag: String = ""
     var skip: Bool = false
 }
 
@@ -30,13 +32,15 @@ class MacroFakeField {
     let typeText: String
     let tag: String
     let sizeTag: String
+    let formatTag: String
     let skip: Bool
 
-    init(name: String, typeText: String, tag: String, sizeTag: String, skip: Bool) {
+    init(name: String, typeText: String, tag: String, sizeTag: String, formatTag: String, skip: Bool) {
         this.name = name
         this.typeText = typeText
         this.tag = tag
         this.sizeTag = sizeTag
+        this.formatTag = formatTag
         this.skip = skip
     }
 }
@@ -192,6 +196,8 @@ func macroReadAnnotations(tokens: Array<Token>): (MacroFakeAnnotations, Int64) {
             }
         } else if (name == "FakeSize") {
             ann.sizeTag = arg
+        } else if (name == "FakeFormat") {
+            ann.formatTag = arg
         } else if (name == "FakeSkip") {
             ann.skip = true
         }
@@ -239,17 +245,24 @@ func macroParseField(decl: Decl): ?MacroFakeField {
     if (typeText.size == 0) {
         return None
     }
-    return Some(MacroFakeField(fieldName, typeText, ann.tag, ann.sizeTag, ann.skip))
+    return Some(MacroFakeField(fieldName, typeText, ann.tag, ann.sizeTag, ann.formatTag, ann.skip))
+}
+
+func macroDateTimeExpr(tag: String, format: String): String {
+    return "fakeTagDateTime(faker, ${macroQuote(tag)}, ${macroQuote(format)})"
 }
 
 func macroIsBuiltin(short: String): Bool {
     return short == "String" || short == "Int8" || short == "Int16" || short == "Int32" || short == "Int64" ||
         short == "UInt8" || short == "UInt16" || short == "UInt32" || short == "UInt64" || short == "Byte" ||
-        short == "Float32" || short == "Float64" || short == "Bool"
+        short == "Float32" || short == "Float64" || short == "Bool" || short == "DateTime"
 }
 
-func macroBuiltinExpr(short: String, tag: String): String {
+func macroBuiltinExpr(short: String, tag: String, format: String): String {
     let tagLiteral = macroQuote(tag)
+    if (short == "DateTime") {
+        return macroDateTimeExpr(tag, format)
+    }
     if (short == "String") {
         return "fakeTagString(faker, ${tagLiteral})"
     }
@@ -294,30 +307,30 @@ func macroDepthExpr(offset: Int64): String {
 }
 
 // Generates an expression for a value used inside an array/list/map or as a class field when no existing field value is available.
-func macroValueExpr(t: MacroFakeType, tag: String, depthOffset: Int64): String {
+func macroValueExpr(t: MacroFakeType, tag: String, format: String, depthOffset: Int64): String {
     let short = macroShortName(t.name)
     if (t.name == "?") {
         let inner = t.args[0]
         if (macroIsBuiltin(macroShortName(inner.name))) {
-            return "Some(${macroValueExpr(inner, tag, depthOffset)})"
+            return "Some(${macroValueExpr(inner, tag, format, depthOffset)})"
         }
         return "fakeFillOptionalValue<${inner.text}>(faker, None, { => ${inner.text}() }, ${macroDepthExpr(depthOffset)})"
     }
     if (macroIsBuiltin(short)) {
-        return macroBuiltinExpr(short, tag)
+        return macroBuiltinExpr(short, tag, format)
     }
     if (short == "Array" && t.args.size == 1) {
         let elem = t.args[0]
-        return "fakeBuildArray<${elem.text}>(fakeSizeFromTag(faker, \"\", 0), { => ${macroValueExpr(elem, tag, depthOffset + 1)} })"
+        return "fakeBuildArray<${elem.text}>(fakeSizeFromTag(faker, \"\", 0), { => ${macroValueExpr(elem, tag, format, depthOffset + 1)} })"
     }
     if (short == "ArrayList" && t.args.size == 1) {
         let elem = t.args[0]
-        return "fakeBuildList<${elem.text}>(fakeSizeFromTag(faker, \"\", 0), { => ${macroValueExpr(elem, tag, depthOffset + 1)} })"
+        return "fakeBuildList<${elem.text}>(fakeSizeFromTag(faker, \"\", 0), { => ${macroValueExpr(elem, tag, format, depthOffset + 1)} })"
     }
     if (short == "HashMap" && t.args.size == 2) {
         let key = t.args[0]
         let value = t.args[1]
-        return "fakeBuildMap<${key.text}, ${value.text}>(fakeMapSizeFromTag(faker, \"\"), { => ${macroValueExpr(key, "", depthOffset + 1)} }, { => ${macroValueExpr(value, "", depthOffset + 1)} })"
+        return "fakeBuildMap<${key.text}, ${value.text}>(fakeMapSizeFromTag(faker, \"\"), { => ${macroValueExpr(key, "", "", depthOffset + 1)} }, { => ${macroValueExpr(value, "", format, depthOffset + 1)} })"
     }
     if (tag.size > 0) {
         return "fakeTaggedValue<${t.text}>(faker, ${t.text}(), ${macroQuote(tag)}, ${macroDepthExpr(depthOffset)})"
@@ -333,7 +346,7 @@ func macroFieldExpr(field: MacroFakeField, t: MacroFakeType): String {
     if (t.name == "?") {
         let inner = t.args[0]
         if (macroIsBuiltin(macroShortName(inner.name))) {
-            return "Some(${macroBuiltinExpr(macroShortName(inner.name), field.tag)})"
+            return "Some(${macroBuiltinExpr(macroShortName(inner.name), field.tag, field.formatTag)})"
         }
         if (short == "?") {
             if (field.tag.size > 0) {
@@ -343,15 +356,15 @@ func macroFieldExpr(field: MacroFakeField, t: MacroFakeType): String {
         }
     }
     if (macroIsBuiltin(short)) {
-        return macroBuiltinExpr(short, field.tag)
+        return macroBuiltinExpr(short, field.tag, field.formatTag)
     }
     if (short == "Array" && t.args.size == 1) {
         let elem = t.args[0]
-        return "fakeBuildArray<${elem.text}>(fakeSizeFromTag(faker, ${sizeLiteral}, ${fieldRef}.size), { => ${macroValueExpr(elem, field.tag, 2)} })"
+        return "fakeBuildArray<${elem.text}>(fakeSizeFromTag(faker, ${sizeLiteral}, ${fieldRef}.size), { => ${macroValueExpr(elem, field.tag, field.formatTag, 2)} })"
     }
     if (short == "ArrayList" && t.args.size == 1) {
         let elem = t.args[0]
-        return "fakeBuildList<${elem.text}>(fakeSizeFromTag(faker, ${sizeLiteral}, ${fieldRef}.size), { => ${macroValueExpr(elem, field.tag, 2)} })"
+        return "fakeBuildList<${elem.text}>(fakeSizeFromTag(faker, ${sizeLiteral}, ${fieldRef}.size), { => ${macroValueExpr(elem, field.tag, field.formatTag, 2)} })"
     }
     if (short == "HashMap" && t.args.size == 2) {
         if (field.tag.size > 0) {
@@ -359,7 +372,7 @@ func macroFieldExpr(field: MacroFakeField, t: MacroFakeType): String {
         }
         let key = t.args[0]
         let value = t.args[1]
-        return "fakeBuildMap<${key.text}, ${value.text}>(fakeMapSizeFromTag(faker, ${sizeLiteral}), { => ${macroValueExpr(key, "", 2)} }, { => ${macroValueExpr(value, "", 2)} })"
+        return "fakeBuildMap<${key.text}, ${value.text}>(fakeMapSizeFromTag(faker, ${sizeLiteral}), { => ${macroValueExpr(key, "", "", 2)} }, { => ${macroValueExpr(value, "", field.formatTag, 2)} })"
     }
     if (field.tag.size > 0) {
         return "fakeTaggedValue<${t.text}>(faker, ${fieldRef}, ${tagLiteral}, depth + 1)"
@@ -369,7 +382,7 @@ func macroFieldExpr(field: MacroFakeField, t: MacroFakeType): String {
 
 /// Derives `FakeFillable` for a class with public `var` fields.
 ///
-/// Fields may use `@FakeField["..."]`, `@FakeSkip` and `@FakeSize["..."]`.
+/// Fields may use `@FakeField["..."]`, `@FakeSkip`, `@FakeSize["..."]` and `@FakeFormat["..."]`.
 public macro FakeFill(input: Tokens): Tokens {
     let cd = (parseDecl(input) as ClassDecl).getOrThrow()
     let className = cd.identifier.value

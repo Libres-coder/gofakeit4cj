@@ -3,6 +3,8 @@ package gofakeit4cj
 import std.collection.ArrayList
 import std.collection.HashMap
 import std.convert.Parsable
+import std.time.DateTime
+import std.time.TimeZone
 
 // Upstream struct.go, slice.go and fakeable.go: filling classes from tags.
 // Cangjie has no Go field tags or runtime field writes across 1.0.x, so the
@@ -28,6 +30,17 @@ public class FakeSize {
     public let value: String
 
     /// Creates the annotation with a size or range string.
+    public const init(value: String) {
+        this.value = value
+    }
+}
+
+/// Field annotation for `@FakeFill`: sets the parse layout for a `DateTime` field (Go layout or Java pattern, mirroring the upstream `format` tag).
+@Annotation[target: [MemberVariable]]
+public class FakeFormat {
+    public let value: String
+
+    /// Creates the annotation with a Go time layout or Java date-time pattern.
     public const init(value: String) {
         this.value = value
     }
@@ -382,6 +395,135 @@ public func fakeTagBool(faker: Faker, tag: String): Bool {
     throw IllegalArgumentException("cannot parse \"${text}\" as Bool")
 }
 
+func fakeSeparatedZeroPad(bytes: Array<Byte>, index: Int64): Bool {
+    if (index + 1 >= bytes.size || bytes[index] != b'0') {
+        return false
+    }
+    let next = bytes[index + 1]
+    if (next < b'1' || next > b'5') {
+        return false
+    }
+    if (index > 0 && bytes[index - 1] >= b'0' && bytes[index - 1] <= b'9') {
+        return false
+    }
+    if (index + 2 < bytes.size && bytes[index + 2] >= b'0' && bytes[index + 2] <= b'9') {
+        return false
+    }
+    return true
+}
+
+func fakeUnpaddedLayout(layout: String): ?String {
+    let bytes = layout.toArray()
+    let out = ArrayList<Byte>()
+    var changed = false
+    var i = 0
+    while (i < bytes.size) {
+        if (i + 1 < bytes.size && fakeSeparatedZeroPad(bytes, i)) {
+            out.add(bytes[i + 1])
+            changed = true
+            i += 2
+            continue
+        }
+        out.add(bytes[i])
+        i++
+    }
+    if (!changed) {
+        return None
+    }
+    return Some(String.fromUtf8(out.toArray()))
+}
+
+func fakeTimeZone(offset: Int64): TimeZone {
+    if (offset == 0) {
+        return TimeZone.UTC
+    }
+    return TimeZone("UTC", Duration.second * offset)
+}
+
+func fakeDateTimeFromLayout(dt: LayoutDateTime): DateTime {
+    return DateTime.of(
+        year: dt.year, month: dt.month, dayOfMonth: dt.day, hour: dt.hour, minute: dt.minute,
+        second: dt.second, nanosecond: dt.nano, timeZone: fakeTimeZone(dt.offset)
+    )
+}
+
+func fakeParseStructDateTime(layout: String, value: String): ?LayoutDateTime {
+    match (layoutParseLayout(layout, value)) {
+        case Some(dt) => return Some(dt)
+        case None => ()
+    }
+    let flexible = fakeUnpaddedLayout(layout)
+    match (flexible) {
+        case Some(alt) =>
+            match (layoutParseLayout(alt, value)) {
+                case Some(dt) => return Some(dt)
+                case None => ()
+            }
+        case None => ()
+    }
+    let valueBytes = value.toArray()
+    let layoutBytes = layout.toArray()
+    if (valueBytes.size > layoutBytes.size) {
+        let prefix = String.fromUtf8(valueBytes[0..layoutBytes.size])
+        match (layoutParseLayout(layout, prefix)) {
+            case Some(dt) => return Some(dt)
+            case None => ()
+        }
+    }
+    return None
+}
+
+func fakeTrimDuplicateZone(text: String): (String, String) {
+    let layout = "2006-01-02 15:04:05.999999999 -0700 MST"
+    let bytes = text.toArray()
+    let offsetSize = 6
+    let end = bytes.size - offsetSize
+    if (end >= offsetSize) {
+        let suffix = String.fromUtf8(bytes[end..bytes.size])
+        let previous = String.fromUtf8(bytes[end - offsetSize..end])
+        if (suffix == previous) {
+            return (String.fromUtf8(bytes[0..end]), "2006-01-02 15:04:05.999999999 -0700")
+        }
+    }
+    return (text, layout)
+}
+
+/// Generates a `std.time.DateTime` field value (upstream `rTime`).
+///
+/// With no [tag], returns a random UTC date (upstream `date(f)`). With a lookup tag,
+/// parses the generated text using [format] (Java pattern or Go layout), RFC3339 for
+/// `"{date}"`, or the Go `time.Time.String()` layout otherwise.
+///
+/// @throws IllegalArgumentException when the generated text cannot be parsed
+public func fakeTagDateTime(faker: Faker, tag: String, format: String): DateTime {
+    if (tag.size == 0) {
+        let dt = LayoutDateTime(
+            year: faker.year(), month: faker.month(), day: faker.day(), hour: faker.hour(),
+            minute: faker.minute(), second: faker.second(), nano: faker.nanosecond()
+        )
+        return fakeDateTimeFromLayout(dt)
+    }
+    var text = faker.generate(tag)
+    if (text.contains(" m=")) {
+        text = text.split(" m=")[0]
+    }
+    var layout = ""
+    if (format.size > 0) {
+        layout = javaDateTimeFormatToGolangFormat(format)
+    } else if (tag == "{date}") {
+        layout = RFC3339_LAYOUT
+    } else {
+        let trimmed = fakeTrimDuplicateZone(text)
+        text = trimmed[0]
+        layout = trimmed[1]
+    }
+    let parsed = match (fakeParseStructDateTime(layout, text)) {
+        case Some(value) => value
+        case None => throw IllegalArgumentException("parsing time \"${text}\" as \"${layout}\": cannot parse date")
+    }
+    return fakeDateTimeFromLayout(parsed)
+}
+
 /// @throws IllegalArgumentException when [text] is not an integer
 func fakeParseSizeInt(text: String, tag: String): Int64 {
     try {
@@ -602,6 +744,12 @@ extend Faker {
     public func sliceFill(values: Array<Bool>): Array<Bool> {
         let count = fakeSizeFromTag(this, "", values.size)
         return fakeBuildArray<Bool>(count, { => fakeTagBool(this, "") })
+    }
+
+    /// Upstream `Slice` for `DateTime` arrays: fills each element like an untagged time field.
+    public func sliceFill(values: Array<DateTime>): Array<DateTime> {
+        let count = fakeSizeFromTag(this, "", values.size)
+        return fakeBuildArray<DateTime>(count, { => fakeTagDateTime(this, "", "") })
     }
 
     /// Upstream `Slice` for class or custom arrays: creates each element with [factory] and fills it.
