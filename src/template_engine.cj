@@ -48,6 +48,9 @@ class TemplateScope {
 }
 
 let TEMPLATE_MAX_DEPTH: Int64 = 1000
+let TEMPLATE_FLOW_NORMAL: Int64 = 0
+let TEMPLATE_FLOW_BREAK: Int64 = 1
+let TEMPLATE_FLOW_CONTINUE: Int64 = 2
 
 class TemplateEvalState {
     let faker: Faker
@@ -182,11 +185,13 @@ func templateExecuteNamed(state: TemplateEvalState, name: String, dot: Any, out:
 }
 
 /// @throws IllegalArgumentException when a statement is malformed or its expression fails
-func templateEvalStatements(stmts: ArrayList<TemplateStmt>, dot: Any, scope: TemplateScope, state: TemplateEvalState, out: StringBuilder): Unit {
+func templateEvalStatements(stmts: ArrayList<TemplateStmt>, dot: Any, scope: TemplateScope, state: TemplateEvalState, out: StringBuilder): Int64 {
     for (stmt in stmts) {
         match (stmt) {
             case textStmt: TemplateTextStmt => out.append(textStmt.text)
             case _: TemplateNoopStmt => ()
+            case _: TemplateBreakStmt => return TEMPLATE_FLOW_BREAK
+            case _: TemplateContinueStmt => return TEMPLATE_FLOW_CONTINUE
             case invokeStmt: TemplateInvokeStmt =>
                 let callDot = match (invokeStmt.pipeline) {
                     case Some(pipeline) => templateEvalPipeline(pipeline, dot, scope, state)
@@ -206,10 +211,14 @@ func templateEvalStatements(stmts: ArrayList<TemplateStmt>, dot: Any, scope: Tem
                     templateAssignVar(condScope, ifStmt.varName, ifStmt.varDeclare, condValue)
                 }
                 let branchScope = TemplateScope(parent: Some(condScope))
+                var flow: Int64 = TEMPLATE_FLOW_NORMAL
                 if (templateTruthy(condValue)) {
-                    templateEvalStatements(ifStmt.thenBody, dot, branchScope, state, out)
+                    flow = templateEvalStatements(ifStmt.thenBody, dot, branchScope, state, out)
                 } else {
-                    templateEvalStatements(ifStmt.elseBody, dot, branchScope, state, out)
+                    flow = templateEvalStatements(ifStmt.elseBody, dot, branchScope, state, out)
+                }
+                if (flow != TEMPLATE_FLOW_NORMAL) {
+                    return flow
                 }
             case withStmt: TemplateWithStmt =>
                 let condScope = TemplateScope(parent: Some(scope))
@@ -218,17 +227,24 @@ func templateEvalStatements(stmts: ArrayList<TemplateStmt>, dot: Any, scope: Tem
                     templateAssignVar(condScope, withStmt.varName, withStmt.varDeclare, value)
                 }
                 let branchScope = TemplateScope(parent: Some(condScope))
+                var flow: Int64 = TEMPLATE_FLOW_NORMAL
                 if (templateTruthy(value)) {
-                    templateEvalStatements(withStmt.body, value, branchScope, state, out)
+                    flow = templateEvalStatements(withStmt.body, value, branchScope, state, out)
                 } else {
-                    templateEvalStatements(withStmt.elseBody, dot, branchScope, state, out)
+                    flow = templateEvalStatements(withStmt.elseBody, dot, branchScope, state, out)
+                }
+                if (flow != TEMPLATE_FLOW_NORMAL) {
+                    return flow
                 }
             case rangeStmt: TemplateRangeStmt =>
                 let value = templateEvalPipeline(rangeStmt.pipeline, dot, scope, state)
                 let pairs = templateRangePairs(value)
                 if (pairs.size == 0) {
                     let elseScope = TemplateScope(parent: Some(scope))
-                    templateEvalStatements(rangeStmt.elseBody, dot, elseScope, state, out)
+                    let flow = templateEvalStatements(rangeStmt.elseBody, dot, elseScope, state, out)
+                    if (flow == TEMPLATE_FLOW_CONTINUE) {
+                        return flow
+                    }
                 } else {
                     for (pair in pairs) {
                         let loopScope = TemplateScope(parent: Some(scope))
@@ -239,12 +255,19 @@ func templateEvalStatements(stmts: ArrayList<TemplateStmt>, dot: Any, scope: Tem
                             templateAssignVar(loopScope, rangeStmt.valueVar, rangeStmt.varDeclare, pair[1])
                         }
                         let bodyScope = TemplateScope(parent: Some(loopScope))
-                        templateEvalStatements(rangeStmt.body, pair[1], bodyScope, state, out)
+                        let flow = templateEvalStatements(rangeStmt.body, pair[1], bodyScope, state, out)
+                        if (flow == TEMPLATE_FLOW_BREAK) {
+                            break
+                        }
+                        if (flow == TEMPLATE_FLOW_CONTINUE) {
+                            continue
+                        }
                     }
                 }
             case _ => throw IllegalArgumentException("template: unknown statement")
         }
     }
+    return TEMPLATE_FLOW_NORMAL
 }
 
 func templateReplaceBackslashN(text: String): String {
@@ -284,9 +307,10 @@ extend Faker {
     ///
     /// [options] carries the root data (`.Data`) and optional custom functions.
     /// The subset supports actions `{{...}}`, comments, whitespace trimming,
-    /// variables, `if`/`else`/`end`, `range`/`else`/`end`, `with`/`else`/`end`,
-    /// pipelines, literals, field access, parenthesized sub-pipelines and the
-    /// Faker methods and helpers mirrored from upstream `templateFuncMap`.
+    /// variables, `if`/`else`/`end`, `range`/`else`/`end` with `break`/`continue`,
+    /// `with`/`else`/`end`, pipelines, literals, field access, parenthesized
+    /// sub-pipelines and the Faker methods and helpers mirrored from upstream
+    /// `templateFuncMap`.
     ///
     /// @throws IllegalArgumentException when the template is empty, malformed or fails to execute
     public func template(template: String, options!: ?TemplateOptions = None): String {

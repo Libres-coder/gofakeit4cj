@@ -700,7 +700,7 @@ class DocumentTemplateTest {
         let stmts = ArrayList<TemplateStmt>()
         stmts.add(TemplateUnknownStmt())
         let sb = StringBuilder()
-        @Expect(testTemplateCallCatch({=> templateEvalStatements(stmts, (), scope, state, sb)}).contains("unknown statement"), true)
+        @Expect(testTemplateCallCatch({=> let _ = templateEvalStatements(stmts, (), scope, state, sb)}).contains("unknown statement"), true)
         @Expect(testTemplateCallCatch({=> let _ = templateEvalCommand(TemplateCommand(), (), scope, state, None)}).contains("missing command"), true)
         @Expect(testIsUnit(templateEvalPipeline(TemplatePipeline(commands: Array<TemplateCommand>()), (), scope, state)), true)
         let call = TemplateCallExpr(name: "SliceInt", args: [TemplateLiteralExpr(value: Int64(1)), TemplateLiteralExpr(value: Int64(2))])
@@ -734,6 +734,36 @@ class DocumentTemplateTest {
         state.depth = TEMPLATE_MAX_DEPTH
         let sb = StringBuilder()
         @Expect(testTemplateCallCatch({=> templateExecuteNamed(state, "x", (), sb)}).contains("exceeded maximum template depth"), true)
+    }
+
+    @TestCase
+    func testTemplateBreakAndContinue(): Unit {
+        let f = Faker(9323)
+        @Expect(f.template("{{range SliceInt 1 2 3 4 5}}{{if eq . 3}}{{break}}{{end}}{{.}}{{end}}"), "12")
+        @Expect(f.template("{{range SliceInt 1 2 3 4 5}}{{if eq . 3}}{{continue}}{{end}}{{.}}{{end}}"), "1245")
+        @Expect(f.template("{{range SliceInt 1 2 3}}{{range SliceInt 10 20 30}}{{if eq . 20}}{{break}}{{end}}{{.}}{{end}};{{end}}"), "10;10;10;")
+        @Expect(f.template("{{range SliceInt 1 2 3}}{{range SliceInt 10 20 30}}{{if eq . 20}}{{continue}}{{end}}{{.}}{{end}};{{end}}"), "1030;1030;1030;")
+        @Expect(f.template("{{range SliceInt 1 2 3}}{{with .}}{{if eq . 2}}{{break}}{{end}}{{.}}{{end}}{{end}}"), "1")
+        @Expect(f.template("{{range SliceInt 1 2}}{{with 0}}x{{else}}{{break}}{{end}}Y{{end}}"), "")
+        @Expect(f.template("{{range SliceInt 1 2 3}}{{with 0}}x{{else}}{{if eq . 2}}{{continue}}{{end}}{{end}}{{.}}{{end}}"), "13")
+        @Expect(f.template("{{range SliceInt 1 2 3}}{{range SliceInt}}{{else}}{{break}}{{end}}X{{end}}"), "XXX")
+        @Expect(f.template("{{range SliceInt 1 2 3}}{{range SliceInt}}{{else}}{{continue}}{{end}}X{{end}}"), "")
+        @Expect(f.template("{{range SliceInt 1 2}}A{{range SliceInt}}{{else}}{{if true}}{{break}}{{end}}{{end}}B{{end}}"), "ABAB")
+        @Expect(f.template("{{range $i, $v := SliceInt 1 2 3}}{{if eq $i 1}}{{break}}{{end}}{{$v}}{{end}}"), "1")
+        @Expect(f.template("{{define \"x\"}}{{range SliceInt 1 2 3}}{{if eq . 2}}{{break}}{{end}}{{.}}{{end}}{{end}}{{template \"x\"}}"), "1")
+        @Expect(f.template("{{define \"y\"}}{{range SliceInt 1 2 3}}{{if eq . 2}}{{continue}}{{end}}{{.}}{{end}}{{end}}{{template \"y\"}}"), "13")
+        @Expect(f.template("{{range SliceInt 1 2}}{{block \"b\" .}}{{range SliceInt 3 4}}{{break}}{{end}}x{{end}}{{break}}{{end}}"), "x")
+        @Expect(testTemplateCatch(f, "{{break}}").contains("{{break}} outside {{range}}"), true)
+        @Expect(testTemplateCatch(f, "{{continue}}").contains("{{continue}} outside {{range}}"), true)
+        @Expect(testTemplateCatch(f, "{{if true}}{{break}}{{end}}").contains("{{break}} outside {{range}}"), true)
+        @Expect(testTemplateCatch(f, "{{define \"x\"}}{{break}}{{end}}").contains("{{break}} outside {{range}}"), true)
+        @Expect(testTemplateCatch(f, "{{range SliceInt}}{{else}}{{break}}{{end}}").contains("{{break}} outside {{range}}"), true)
+        @Expect(testTemplateCatch(f, "{{range SliceInt}}{{else}}{{continue}}{{end}}").contains("{{continue}} outside {{range}}"), true)
+        @Expect(testTemplateCatch(f, "{{range SliceInt 1 2}}{{block \"b\" .}}{{break}}{{end}}{{end}}").contains("{{break}} outside {{range}}"), true)
+        @Expect(testTemplateCatch(f, "{{break 1}}").contains("unexpected \"1\" in {{break}}"), true)
+        @Expect(testTemplateCatch(f, "{{range SliceInt 1 2}}{{continue 1}}{{end}}").contains("unexpected \"1\" in {{continue}}"), true)
+        @Expect(testTemplateCatch(f, "{{range SliceInt 1 2}}{{break | printf}}{{end}}").contains("unexpected \"|\" in {{break}}"), true)
+        @Expect(testTemplateCatch(f, "{{range SliceInt 1 2}}{{break .Data}}{{end}}").contains("unexpected \".Data\" in {{break}}"), true)
     }
 
     @TestCase

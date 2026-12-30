@@ -2,14 +2,14 @@
 
 - 统计时间：2026-12-30
 - 主报告环境：Windows x86_64，Cangjie 1.0.0（cjnative），`cjpm test --coverage` + `cjcov -r . -o cov_report --html-details -b -e "src/macros"`
-- 测试规模：176 个 `@TestCase`，27 个测试类，17 个测试文件（16 个用例文件加 `shared_test.cj`），全部通过（`FAILED: 0`，`ERROR: 0`）
+- 测试规模：177 个 `@TestCase`，27 个测试类，17 个测试文件（16 个用例文件加 `shared_test.cj`），全部通过（`FAILED: 0`，`ERROR: 0`）
 
 ## 汇总
 
 | 口径 | 行覆盖 | 分支覆盖（`cjcov` 实验性指标） |
 |---|---|---|
-| ALL（全部文件） | 14044 / 14044 = **100.0%** | 10156 / 15474 = 65.6% |
-| LOGIC（逻辑代码，门禁口径） | 8385 / 8385 = **100.0%** | 7531 / 10710 = 70.3% |
+| ALL（全部文件） | 14109 / 14109 = **100.0%** | 10181 / 15504 = 65.7% |
+| LOGIC（逻辑代码，门禁口径） | 8423 / 8423 = **100.0%** | 7556 / 10740 = 70.4% |
 
 门禁要求 LOGIC 行覆盖率 ≥ 90%，现在是 100%；所有文件也是 100%，没有未覆盖行。分支数只做参考：`upstream_data.cj`、`lookup_builtin.cj` 里每个数组字面量都会记一次 50% 的数组初始化分支，把 ALL 的分支数字拉低了；而且不同平台、不同版本的统计方式也不一样，所以不拿分支卡门禁。`src/macros/struct_fake.cj` 是编译期执行的派生宏源码，`cjcov` 无法给宏展开过程插桩，门禁里用 `-e "src/macros"` 排除，宏生成结果由 `src/test/struct_fake_test.cj` 的 9 个用例端到端覆盖。测试统一放在 `src/test/`（`package gofakeit4cj.test`），共享辅助与 fixture 在 `src/test/shared_test.cj`。
 
@@ -59,14 +59,14 @@
 | `struct_fake.cj` | 409/409 | 100.0% | 384/482 = 79.7% |
 | `svg_options.cj` | 5/5 | 100.0% | 0/0 = 0.0% |
 | `template_builtins.cj` | 331/331 | 100.0% | 329/390 = 84.4% |
-| `template_engine.cj` | 171/171 | 100.0% | 87/100 = 87.0% |
+| `template_engine.cj` | 186/186 | 100.0% | 97/110 = 88.2% |
 | `template_faker_funcs.cj` | 408/408 | 100.0% | 20/20 = 100.0% |
 | `template_faker_params.cj` | 213/213 | 100.0% | 153/154 = 99.4% |
 | `template_funcs.cj` | 71/71 | 100.0% | 71/88 = 80.7% |
 | `template_helpers.cj` | 312/312 | 100.0% | 212/282 = 75.2% |
 | `template_options.cj` | 5/5 | 100.0% | 0/0 = 0.0% |
-| `template_parser.cj` | 623/623 | 100.0% | 654/812 = 80.5% |
-| `document_template_test.cj` | 718/718 | 100.0% | 129/198 = 65.2% |
+| `template_parser.cj` | 646/646 | 100.0% | 669/832 = 80.4% |
+| `document_template_test.cj` | 745/745 | 100.0% | 129/198 = 65.2% |
 | `edge_test.cj` | 180/180 | 100.0% | 86/152 = 56.6% |
 | `format_test.cj` | 399/399 | 100.0% | 216/458 = 47.2% |
 | `gofakeit4cj_test.cj` | 253/253 | 100.0% | 75/124 = 60.5% |
@@ -95,11 +95,11 @@
 
 | 工具链 | 平台 | 测试 | LOGIC 行覆盖 | ALL 行覆盖 | 分支（ALL / LOGIC） | 门禁 |
 |---|---|---:|---:|---:|---:|---|
-| Cangjie 1.0.0 | Windows x86_64 | 176/176 | 8385/8385 = 100.0% | 14044/14044 = 100.0% | 65.6% / 70.3% | PASS |
-| Cangjie 1.0.5 LTS | Linux x86_64（WSL Ubuntu 22.04） | 176/176 | 8374/8374 = 100.0% | 14033/14033 = 100.0% | 72.8% / 77.5% | PASS |
-| Cangjie 1.2.0 STS | Linux x86_64（WSL Ubuntu 22.04） | 176/176 | 8374/8374 = 100.0% | 13997/13997 = 100.0% | 72.8% / 77.5% | PASS |
+| Cangjie 1.0.0 | Windows x86_64 | 177/177 | 8423/8423 = 100.0% | 14109/14109 = 100.0% | 65.7% / 70.4% | PASS |
+| Cangjie 1.0.5 LTS | Linux x86_64（WSL Ubuntu 22.04） | 177/177 | 8412/8412 = 100.0% | 14098/14098 = 100.0% | 72.8% / 77.6% | PASS |
+| Cangjie 1.2.0 STS | Linux x86_64（WSL Ubuntu 22.04） | 177/177 | 8412/8412 = 100.0% | 14062/14062 = 100.0% | 72.8% / 77.6% | PASS |
 
-1.2.0 和 1.0.x 的 `cjcov` 统计出来的 ALL 总行数差 36 行（测试文件里几处单行语句的统计口径不同），1.0.5 比 Windows 1.0.0 少 11 行；逻辑代码在 Windows 1.0.0 上是 8385 行，1.0.5 和 1.2.0 上都是 8374 行，覆盖率都是 100%。另外用固定种子 `Faker(42u64)` 跑 `examples/demo`，Windows 1.0.0 与 Linux 1.2.0 的输出一致（26 行）；同步上游快照并修正信用卡生成后示例输出有更新（`creditCard` 行），README 样例已同步；加入 DateTime 字段支持、generate lookup 统一和文档模板引擎补齐后示例输出未变化。
+1.2.0 和 1.0.x 的 `cjcov` 统计出来的 ALL 总行数差 36 到 47 行（测试文件里几处单行语句的统计口径不同），1.0.5 比 Windows 1.0.0 少 11 行；逻辑代码在 Windows 1.0.0 上是 8423 行，1.0.5 和 1.2.0 上都是 8412 行，覆盖率都是 100%。另外用固定种子 `Faker(42u64)` 跑 `examples/demo`，Windows 1.0.0 与 Linux 1.2.0 的输出一致（26 行）；同步上游快照并修正信用卡生成后示例输出有更新（`creditCard` 行），README 样例已同步；加入 DateTime 字段支持、generate lookup 统一、文档模板引擎补齐和 `break`/`continue` 支持后示例输出未变化。
 
 ## 怎么复现
 
@@ -127,7 +127,7 @@ python scripts/coverage_summary.py cov_report/index.html --gate 90
 | `format_test.cj` | 1 | 17 | CSV 分隔符/转义/嵌套 JSON、JSON 对象与数组/缩进/值类型、XML single/array/转义/嵌套、SQL 引号/结构值/时间/参数校验、FixedWidth 列宽/对齐/默认列、格式 lookup 入口和内部标量写入分支 |
 | `lookup_complex_test.cj` | 1 | 24 | `Info` 的 Get* 参数读取器（默认值/覆盖/空列表/解析错误）、复杂 lookup 生成回调与错误文案、内部 JSON 解析/转义/序列化/值转换、字段 JSON 解析 |
 | `regex_map_test.cj` | 1 | 23 | Regex 常用模式/日期 IP/重复与嵌套/分支/标志锚点/POSIX/Unicode 类/转义/分组/非法模式/内部边界、lookup 与模板占位符；Map 结构分布/辅助生成/确定性与格式输出/lookup 元数据 |
-| `document_template_test.cj` | 1 | 17 | Go `text/template` 子集控制流/变量/管道/内建函数/类型转换/错误分支、define/template/block 定义与调用及作用域/递归限制、slice 与 html/js/urlquery 转义、Unicode 大小写、366 个零参和带参数 Faker 模板入口、Markdown 三种语言分支、EmailText 结构/确定性、`template`/`markdown`/`email_text` lookup 与 `Info.getAny` |
+| `document_template_test.cj` | 1 | 18 | Go `text/template` 子集控制流/变量/管道/内建函数/类型转换/错误分支、define/template/block 定义与调用及作用域/递归限制、range 内 break/continue 与嵌套控制流、slice 与 html/js/urlquery 转义、Unicode 大小写、366 个零参和带参数 Faker 模板入口、Markdown 三种语言分支、EmailText 结构/确定性、`template`/`markdown`/`email_text` lookup 与 `Info.getAny` |
 | `image_test.cj` | 1 | 5 | RGBAImage 像素顺序/访问器/toString/尺寸校验、JPEG 与 Go 对齐的固定向量/65536 上限/0 尺寸、PNG 分块 CRC/stored deflate/Adler32/逐像素回读/多块大图、`imagejpeg`/`imagepng` lookup 校验与模板入口 |
 | `struct_fake_test.cj` | 1 | 9 | `@FakeFill` 生成类覆盖全部标量/数组/ArrayList/HashMap/嵌套类/可空/自定义 Fakeable 字段、DateTime 字段与 @FakeFormat（Go layout/Java 模式、RFC3339、默认布局、单/双位数字段、截断前缀、单调时钟和重复时区偏移）、跳过与 fakesize、递归深度、lookup 标签参数与错误、tag 解析/大小/分割辅助函数分支、structFill/sliceFill（含 DateTime 数组）全重载与异常路径 |
 | `shared_test.cj` | - | 0 | 测试包共享辅助与 fixture：`testInfoOf`/`testGenerateOf`/`testAnyAsString` 等转换器、格式生成器 fixture、`testError`/`testUnwrap`、`testAnyAsMap`/`testOptionalTokenParams` |

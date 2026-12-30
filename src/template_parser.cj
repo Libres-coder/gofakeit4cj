@@ -75,6 +75,14 @@ class TemplateNoopStmt <: TemplateStmt {
     init() {}
 }
 
+class TemplateBreakStmt <: TemplateStmt {
+    init() {}
+}
+
+class TemplateContinueStmt <: TemplateStmt {
+    init() {}
+}
+
 class TemplateInvokeStmt <: TemplateStmt {
     let name: String
     let pipeline: ?TemplatePipeline
@@ -805,12 +813,21 @@ func templateIsStopToken(tokens: Array<TemplateToken>, stops: Array<String>): Bo
     return templateStrInArray(tokens[0].text, stops)
 }
 
+func templateTokenDisplay(tokens: Array<TemplateToken>, index: Int64): String {
+    let display = tokens[index].text
+    if (tokens[index].kind == TK_DOT && index + 1 < tokens.size && tokens[index + 1].kind == TK_IDENT) {
+        return "." + tokens[index + 1].text
+    }
+    return display
+}
+
 class TemplateParser {
     let chunks: ArrayList<TemplateChunk>
     let definitions = HashMap<String, ArrayList<TemplateStmt>>()
     var pos: Int64 = 0
     var stopKeyword: String = ""
     var stopTokens: Array<TemplateToken> = Array<TemplateToken>()
+    var rangeDepth: Int64 = 0
 
     init(chunks!: ArrayList<TemplateChunk>) {
         this.chunks = chunks
@@ -862,13 +879,23 @@ class TemplateParser {
             throw IllegalArgumentException("template: missing value for ${keyword} clause")
         }
         if (tokens[1].kind != TK_STRING) {
-            var display = tokens[1].text
-            if (tokens[1].kind == TK_DOT && tokens.size > 2 && tokens[2].kind == TK_IDENT) {
-                display = "." + tokens[2].text
-            }
-            throw IllegalArgumentException("template: unexpected \"${display}\" in ${keyword} clause")
+            throw IllegalArgumentException("template: unexpected \"${templateTokenDisplay(tokens, 1)}\" in ${keyword} clause")
         }
         return tokens[1].text
+    }
+
+    /// @throws IllegalArgumentException when break/continue has arguments or is outside a range
+    func parseLoopControl(tokens: Array<TemplateToken>, keyword: String): TemplateStmt {
+        if (tokens.size > 1) {
+            throw IllegalArgumentException("template: unexpected \"${templateTokenDisplay(tokens, 1)}\" in {{${keyword}}}")
+        }
+        if (rangeDepth == 0) {
+            throw IllegalArgumentException("template: {{${keyword}}} outside {{range}}")
+        }
+        if (keyword == "break") {
+            return TemplateBreakStmt()
+        }
+        return TemplateContinueStmt()
     }
 
     /// @throws IllegalArgumentException when the name is already defined (including the root template)
@@ -888,7 +915,10 @@ class TemplateParser {
         if (tokens.size > 2) {
             throw IllegalArgumentException("template: unexpected \"${tokens[2].text}\" in define clause")
         }
+        let savedDepth = rangeDepth
+        rangeDepth = 0
         let body = parseBlock(["end"], false)
+        rangeDepth = savedDepth
         if (stopTokens.size != 1) {
             throw IllegalArgumentException("template: unexpected tokens after end")
         }
@@ -903,7 +933,10 @@ class TemplateParser {
             throw IllegalArgumentException("template: missing value for block clause")
         }
         let pipeline = templateParsePipeline(tokens, 2)
+        let savedDepth = rangeDepth
+        rangeDepth = 0
         let body = parseBlock(["end"], false)
+        rangeDepth = savedDepth
         if (stopTokens.size != 1) {
             throw IllegalArgumentException("template: unexpected tokens after end")
         }
@@ -949,6 +982,9 @@ class TemplateParser {
             }
             if (first.text == "else" || first.text == "end") {
                 throw IllegalArgumentException("template: unexpected ${first.text}")
+            }
+            if (first.text == "break" || first.text == "continue") {
+                return parseLoopControl(tokens, first.text)
             }
             if (first.text == "define") {
                 return parseDefine(tokens, allowDefine)
@@ -1028,7 +1064,9 @@ class TemplateParser {
             start = 5
         }
         let pipeline = templateParsePipeline(tokens, start)
+        rangeDepth++
         let body = parseBlock(["else", "end"], false)
+        rangeDepth--
         let keyword = stopKeyword
         let elseBody = ArrayList<TemplateStmt>()
         if (keyword == "else") {

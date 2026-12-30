@@ -2,6 +2,27 @@
 
 gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 下面分 `## Feature`、`## Bugfix`、`## Remove`。
 
+# [未发布]
+
+## Feature
+
+- 文档模板引擎支持 `range` 内的 `break`/`continue`：解析期校验只能用于 `range` 体，`range` 的 `else` 继承外层循环深度，`define`/`block` 的模板体按独立模板重置；执行时 `if`/`with` 透传控制流，`range` 消费内层 `break`/`continue`，嵌套空 `range` 的 `else` 中 `break` 被当前 `range` 吞掉而 `continue` 穿透到外层，与 Go `text/template` 行为一致；带参数或越界使用的错误文案对齐 Go（`unexpected "..." in {{break}}`、`{{break}} outside {{range}}` 等）。
+- 测试增加 `testTemplateBreakAndContinue`（177 个用例），文档同步 `break`/`continue` 语义和新的覆盖率、cjlint 数字。
+
+## Bugfix
+
+- 无。
+
+## Remove
+
+- 无。
+
+## 质量数字
+
+- `cjpm test`：177 / 177 通过（27 个测试类，17 个测试文件）。
+- 行覆盖率：Windows ALL 14109/14109、LOGIC 8423/8423；Linux 1.0.5 14098/14098、8412/8412；Linux 1.2.0 14062/14062、8412/8412，均为 100%。
+- `cjlint`：mandatory 0；建议项 533（1.0.0）/ 522（1.0.5）/ 526（1.2.0），`G_VAR_02` 为 225 / 214 / 201，`G_ITF_04_02` 为 71。
+
 # [0.2.0] - 2026-12-30
 
 在 0.1.0 基础上完成 Phase 4：lookup 注册表、数据格式生成器、Regex/Map、Template/Markdown、EmailText、图像编码和结构填充，并补齐剩余的日期与信用卡 lookup 条目。上游对齐达到 382 / 382（100%），lookup 369 条全部注册；同时同步上游快照到 `eb47c6b`，补齐 Go 模板的 `define`/`template`/`block`、`slice`、`html`/`js`/`urlquery` 与 Unicode 大小写，`@FakeFill` 支持 `DateTime` 和 `@FakeFormat`，`generate()` 统一走 lookup 注册表。
