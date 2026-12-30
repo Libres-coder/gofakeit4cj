@@ -3,14 +3,14 @@
 仓颉（Cangjie）随机测试数据生成库，移植自 Go 项目 [gofakeit](https://github.com/brianvoe/gofakeit)。
 
 [![CI](https://github.com/Libres-coder/gofakeit4cj/actions/workflows/ci.yml/badge.svg)](https://github.com/Libres-coder/gofakeit4cj/actions/workflows/ci.yml)
-[![release](https://img.shields.io/badge/release-v0.1.0-blue)](CHANGELOG.md)
+[![release](https://img.shields.io/badge/release-v0.2.0-blue)](CHANGELOG.md)
 [![cjc](https://img.shields.io/badge/cjc-1.0.0%2B-blue)](cjpm.toml)
 [![cjcov](https://img.shields.io/badge/cjcov-line%20100%25-brightgreen)](docs/coverage-report.md)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 仓库地址：[GitCode](https://gitcode.com/Libres/gofakeit4cj) ｜ [GitHub](https://github.com/Libres-coder/gofakeit4cj)
 
-当前版本 v0.1.0 已实现上游 382 个包级函数（382/382）。逐函数的对应关系、命名和类型差异记录在 [docs/upstream-parity.md](docs/upstream-parity.md)。
+当前版本 v0.2.0 已实现上游 382 个包级函数（382/382）。逐函数的对应关系、命名和类型差异记录在 [docs/upstream-parity.md](docs/upstream-parity.md)。
 
 ## 简介
 
@@ -359,7 +359,7 @@ python scripts/gen_lookup_builtin.py <gofakeit-clone>    # 重新生成内置 lo
 
 ## English Summary
 
-`gofakeit4cj` is a Cangjie port of the Go random test data library [gofakeit](https://github.com/brianvoe/gofakeit). Version v0.1.0 implements all 382 upstream package-level functions; the per-function mapping and interface differences are documented in `docs/upstream-parity.md`.
+`gofakeit4cj` is a Cangjie port of the Go random test data library [gofakeit](https://github.com/brianvoe/gofakeit). Version v0.2.0 implements all 382 upstream package-level functions; the per-function mapping and interface differences are documented in `docs/upstream-parity.md`.
 
 The library has no third-party runtime dependencies and provides data generators, CSV/JSON/XML/SQL/FixedWidth generators, a lookup registry (all 369 upstream built-in entries registered, including date/time layout formatting and credit card options), RE2-subset regex generation (including full `{n,m}` ranges and non-ASCII classes), `map()`, a Go `text/template` subset with `markdown()` and `emailText()`, `image()`/`imageJpeg()`/`imagePng()`, and `structFill()`/`sliceFill()` with the `@FakeFill` derive macro (including `DateTime` fields with `@FakeFormat`).
 

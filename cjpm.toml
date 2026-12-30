@@ -2,7 +2,7 @@
   cjc-version = "1.0.0"
   name = "gofakeit4cj"
   description = "Cangjie port of gofakeit: structural fake data generator for tests and demos"
-  version = "0.1.0"
+  version = "0.2.0"
   organization = ""
   authors = ["gofakeit4cj contributors"]
   license = ["MIT"]
