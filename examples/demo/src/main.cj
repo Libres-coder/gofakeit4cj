@@ -28,7 +28,7 @@ main() {
     println("sentence    : ${f.sentence(wordCount: 8)}")
     println("question    : ${f.question()}")
     println("quote       : ${f.quoteText()}")
-    println("creditCard  : ${f.creditCardType()} ${f.creditCardNumber()} exp ${f.creditCardExp()} cvv ${f.creditCardCvv()}")
+    println("creditCard  : ${f.creditCardType()} ${f.creditCardNumber()} cvv ${f.creditCardCvv()}")
     println("password    : ${f.password(length: 16)}")
     println("userAgent   : ${f.userAgent()}")
 }

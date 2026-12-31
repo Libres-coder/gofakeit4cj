@@ -103,7 +103,7 @@
 | Cangjie 1.0.5 LTS | Linux x86_64（WSL Ubuntu 22.04） | 178/178 | 9059/9059 = 100.0% | 14488/14488 = 100.0% | 73.4% / 78.0% | PASS |
 | Cangjie 1.2.0 STS | Linux x86_64（WSL Ubuntu 22.04） | 178/178 | 9059/9059 = 100.0% | 15043/15043 = 100.0% | 73.4% / 78.0% | PASS |
 
-1.2.0 的 `cjcov` 对 unittest 宏展开测试代码的行统计口径与 1.0.x 不同，ALL 总行数 15043 明显高于 1.0.5 的 14488 和 Windows 1.0.0 的 14536；逻辑代码 Windows 1.0.0 上是 9070 行，1.0.5 和 1.2.0 上都是 9059 行，覆盖率都是 100%。另外用固定种子 `Faker(42u64)` 跑 `examples/demo`，Windows 1.0.0 与 Linux 1.2.0 的输出一致（26 行）；同步上游快照并修正信用卡生成后示例输出有更新（`creditCard` 行），README 样例已同步；加入 DateTime 字段支持、generate lookup 统一、文档模板引擎补齐、`break`/`continue` 和 `printf` 格式化支持后示例输出未变化。
+1.2.0 的 `cjcov` 对 unittest 宏展开测试代码的行统计口径与 1.0.x 不同，ALL 总行数 15043 明显高于 1.0.5 的 14488 和 Windows 1.0.0 的 14536；逻辑代码 Windows 1.0.0 上是 9070 行，1.0.5 和 1.2.0 上都是 9059 行，覆盖率都是 100%。另外用固定种子 `Faker(42u64)` 跑 `examples/demo`，Windows 1.0.0 与 Linux 1.2.0 的输出一致（26 行）；同步上游快照并修正信用卡生成后示例输出有更新（`creditCard` 行），README 样例已同步；加入 DateTime 字段支持、generate lookup 统一、文档模板引擎补齐、`break`/`continue` 和 `printf` 格式化支持后示例输出未变化；`examples/demo` 去掉随当前年份变化的 `creditCardExp()` 后，`creditCard`、`password`、`userAgent` 行随之更新并同步 README，`scripts/check_demo.py` 与 CI 负责校验这 26 行输出。
 
 ## 怎么复现
 

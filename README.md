@@ -103,9 +103,9 @@ dateRange   : 2026-05-03
 sentence    : Ex duis voluptate magna incididunt tempor sit duis.
 question    : What is the meaning of life?
 quote       : Programs must be written for people to read, and only incidentally for machines to execute. - Harold Abelson
-creditCard  : Hiper 6011399777024738 exp 12/29 cvv 204
-password    : v*c&W@$$PwU0ngz^
-userAgent   : Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0
+creditCard  : Hiper 6011399777024738 cvv 322
+password    : -v*c&W@$$PwU0ngz
+userAgent   : Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15
 ```
 
 `state()` 与 `stateAbbrev()`、`country()` 与 `countryCode()` 分别独立抽取，分开调用时可能不一致；这一行为与上游相同。
@@ -306,7 +306,7 @@ gofakeit4cj/
 
 分支覆盖率是 `cjcov` 的实验性指标，不同平台统计结果不同，因此质量门禁仅对行覆盖率设置 90% 阈值。各文件覆盖率和测试分布见 [docs/coverage-report.md](docs/coverage-report.md)，门禁流程与豁免说明见 [docs/quality-gate.md](docs/quality-gate.md)。
 
-GitHub Actions 在 `ubuntu-latest` 上对 Cangjie 1.0.5 LTS 和 1.2.0 STS 两个版本运行同一套质量门禁，工作流定义见 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
+GitHub Actions 在 `ubuntu-latest` 上对 Cangjie 1.0.5 LTS 和 1.2.0 STS 两个版本运行同一套质量门禁，并额外校验 `docs/api.md` 生成结果与 README 中的 `examples/demo` 固定种子输出，工作流定义见 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
 
 ### 开发命令
 
@@ -317,6 +317,7 @@ cjpm test
 bash scripts/quality_gate.sh     # 构建 + 测试 + 覆盖率 + cjlint 对账
 python scripts/gen_parity.py <gofakeit-clone>            # 重新生成对齐矩阵
 python scripts/gen_api_doc.py                            # 重新生成 API 索引
+python scripts/check_demo.py                             # 校验 examples/demo 输出与 README 一致
 python scripts/gen_lookup_builtin.py <gofakeit-clone>    # 重新生成内置 lookup 元数据
 ```
 

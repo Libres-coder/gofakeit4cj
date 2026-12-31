@@ -9,10 +9,11 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 - 文档模板引擎支持 `range` 内的 `break`/`continue`：解析期校验只能用于 `range` 体，`range` 的 `else` 继承外层循环深度，`define`/`block` 的模板体按独立模板重置；执行时 `if`/`with` 透传控制流，`range` 消费内层 `break`/`continue`，嵌套空 `range` 的 `else` 中 `break` 被当前 `range` 吞掉而 `continue` 穿透到外层，与 Go `text/template` 行为一致；带参数或越界使用的错误文案对齐 Go（`unexpected "..." in {{break}}`、`{{break}} outside {{range}}` 等）。
 - 文档模板 `printf` 补齐 Go `fmt` 格式化语义：支持 `-`/`+`/`#`/空格/`0` 标志、十进制宽度与 `.精度`、`*` 宽度/精度，动词 `%v/%s/%q/%d/%b/%o/%O/%x/%X/%c/%U/%f/%F/%e/%E/%g/%G/%t/%T/%%`，以及 `%!verb(MISSING)`、`%!(EXTRA type=value, ...)`、`%!verb(type=value)`、`%!(BADWIDTH)`、`%!(BADPREC)`、`%!(NOVERB)` 等标记；类型不匹配按 Go 语义输出错误标记而不是隐式转换。整数支持进制/前缀/符号/精度与字符、rune 引号、`U+XXXX`；浮点用 `std.math.numeric.Decimal` 精确转换与 `RoundingMode.HalfEven` 实现 `%f`/`%e`/`%g`（`%g` 最短表示逐位回读校验到原 Float64/Float32 值，处理负零、Inf/NaN 与 `#` 保留尾零/小数点）；字符串和字节支持 rune 精度、宽度/零填充、Go 风格引号转义（`+` ASCII 转义、`#` 反引号原始串、`\a\b\f\n\r\t\v`/`\x`/`\u`/`\U`）与 `%x`/`%X` 字节十六进制输出。已知子集限制：不支持 `[n]` 参数索引和浮点 `%b`/`%x`/`%X`，复合值只实现 `%v`/`%T`，`%#v` 复合值回退到 `%v` 表示，字节数组仅支持 `%v`/`%x`/`%X`，类型名按仓颉类型近似映射；`printf` 无参数或格式参数非字符串时抛 `IllegalArgumentException`。
 - 测试增加 `testTemplateBreakAndContinue` 与 `testTemplatePrintfFormatting`（178 个用例），文档同步 `break`/`continue`、`printf` 语义和新的覆盖率、cjlint 数字。
+- CI 工程化：新增 `scripts/check_demo.py` 校验 `examples/demo` 固定种子输出与 README 完全一致，并在 GitHub Actions 两个矩阵 job 中增加 API 文档生成漂移检查和 demo 黄金输出检查。
 
 ## Bugfix
 
-- 无。
+- `examples/demo` 的固定种子样例不再输出依赖当前年份的 `creditCardExp()`，避免 README 黄金输出和 CI 校验跨年漂移；样例的 `creditCard`、`password`、`userAgent` 行随之更新并同步 README。
 
 ## Remove
 

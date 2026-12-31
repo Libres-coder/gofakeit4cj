@@ -27,6 +27,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check generated API docs
+        run: |
+          python3 scripts/gen_api_doc.py
+          git diff --exit-code -- docs/api.md
+
       - uses: actions/cache@v4
         with:
           path: ~/.local/cangjie-${{ matrix.channel }}-${{ matrix.version }}
@@ -40,6 +45,11 @@ jobs:
           source "$HOME/.local/cangjie-${{ matrix.channel }}-${{ matrix.version }}/envsetup.sh"
           cjc --version
           bash scripts/quality_gate.sh
+
+      - name: Check demo output matches README
+        run: |
+          source "$HOME/.local/cangjie-${{ matrix.channel }}-${{ matrix.version }}/envsetup.sh"
+          python3 scripts/check_demo.py
 
       - name: Upload reports on failure
         if: failure()

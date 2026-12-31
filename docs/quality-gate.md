@@ -71,12 +71,12 @@ Windows 的 Git Bash 和 Linux 都能用。如果 `cjc`、`cjpm` 已经在 PATH 
 
 - 1.2.0 的 `cjcov` 统计的 ALL 总行数是 15043，1.0.5 是 14488（Windows 14536）；1.2.0 对 unittest 宏展开测试代码的行统计口径与 1.0.x 不同，新增的大用例文件会计入更多测试行，因此 ALL 总行数明显偏高；逻辑代码 Windows 是 9070 行、1.0.5/1.2.0 是 9059 行，覆盖率都是 100%；`src/macros` 是编译期宏包，按上面的口径排除在覆盖率之外。
 - 分支覆盖率（实验性）：Linux 1.0.5 和 1.2.0 上都是 ALL 73.4% / LOGIC 78.0%，Windows 1.0.0 上 ALL 65.7% / LOGIC 71.0%。
-- 固定种子 `Faker(42u64)` 的 `examples/demo` 输出，在 Windows 1.0.0 和 Linux 1.2.0 上逐行对比过，26 行完全一致；Phase B 改完格式生成器、Phase 4c 改完正则/Map 模板、Phase 4d 加上 Go 模板引擎、Phase 4e 加上 EmailText、Phase 4f 加上图像编码与结构填充、补齐 lookup 日期/信用卡回调后又各跑了一遍，输出没有变化；同步上游 `eb47c6b` 并修正信用卡生成后示例输出的 `creditCard` 行有更新，README 样例已同步；新增 `DateTime` 字段支持、`generate` lookup 统一及文档模板引擎补齐后，示例输出仍保持 26 行不变。
+- 固定种子 `Faker(42u64)` 的 `examples/demo` 输出，在 Windows 1.0.0 和 Linux 1.2.0 上逐行对比过，26 行完全一致；Phase B 改完格式生成器、Phase 4c 改完正则/Map 模板、Phase 4d 加上 Go 模板引擎、Phase 4e 加上 EmailText、Phase 4f 加上图像编码与结构填充、补齐 lookup 日期/信用卡回调后又各跑了一遍，输出没有变化；同步上游 `eb47c6b` 并修正信用卡生成后示例输出的 `creditCard` 行有更新，README 样例已同步；新增 `DateTime` 字段支持、`generate` lookup 统一及文档模板引擎补齐后，示例输出仍保持 26 行不变；`examples/demo` 去掉随当前年份变化的 `creditCardExp()` 字段后，`creditCard`、`password`、`userAgent` 行随之更新并同步 README，`scripts/check_demo.py` 在本地和 CI 校验这 26 行输出。
 - `scripts/install_sdk.sh` 在 WSL 里实际装过 1.0.5 和 1.2.0，下载后的 sha256 校验和归档解压都正常。
 
 ## 持续集成
 
-`.github/workflows/ci.yml` 在 `ubuntu-latest` 上开两个矩阵：LTS 1.0.5 和 STS 1.2.0。步骤就是下载 SDK（`scripts/install_sdk.sh`）、`source` 对应目录的 `envsetup.sh`，然后跑 `bash scripts/quality_gate.sh`。公开仓库的 CI 对 1.0.5 LTS 和 1.2.0 STS 两个 job 均已通过；本地 WSL 里是按同样的步骤走的，结果一致。
+`.github/workflows/ci.yml` 在 `ubuntu-latest` 上开两个矩阵：LTS 1.0.5 和 STS 1.2.0。步骤是检查生成的 `docs/api.md` 是否有漂移、下载 SDK（`scripts/install_sdk.sh`）、`source` 对应目录的 `envsetup.sh`，然后跑 `bash scripts/quality_gate.sh`，最后运行 `python3 scripts/check_demo.py` 校验 `examples/demo` 输出与 README 样例一致。公开仓库的 CI 对 1.0.5 LTS 和 1.2.0 STS 两个 job 均已通过；本地 WSL 里是按同样的步骤走的，结果一致。
 
 ## 其他脚本
 
