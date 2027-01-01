@@ -31,6 +31,8 @@ extend Faker {
     /// Returns a random Luhn-valid credit card number using [options].
     ///
     /// With no types selected all networks from `D_CREDIT_CARD_TYPES` are used.
+    /// Each entry in [CreditCardOptions.types] can be a network key such as
+    /// "american-express" or a display name such as "American Express".
     /// [CreditCardOptions.bins] overrides the generated prefix and
     /// [CreditCardOptions.gaps] inserts spaces at the network's group boundaries.
     public func creditCardNumber(options: CreditCardOptions): String {
@@ -40,10 +42,12 @@ extend Faker {
         }
         let table = creditCardSpecTable()
         var ccType = randomString(types)
-        if (!table.contains(ccType)) {
-            ccType = randomString(D_CREDIT_CARD_TYPES)
+        let cardInfo = match (creditCardSpecByType(ccType)) {
+            case Some(spec) => spec
+            case None =>
+                ccType = randomString(D_CREDIT_CARD_TYPES)
+                table[ccType]
         }
-        let cardInfo = table[ccType]
         let length = Int64(randomUint(cardInfo.lengths))
         var digits = ""
         if (options.bins.size >= 1) {

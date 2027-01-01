@@ -47,6 +47,17 @@ func creditCardSpecTable(): HashMap<String, CreditCardSpec> {
     }
 }
 
+/// Finds a card by its key, such as "american-express", or by the display name
+/// returned by [Faker.creditCardType], such as "American Express".
+func creditCardSpecByType(ccType: String): ?CreditCardSpec {
+    let table = creditCardSpecTable()
+    match (table.get(ccType)) {
+        case Some(spec) => return Some(spec)
+        case None => ()
+    }
+    return table.get(ccType.toAsciiLower().replace(" ", "-"))
+}
+
 func creditCardFormatValue(value: UInt64, targetLen: Int64): String {
     let text = value.toString()
     if (text.size >= targetLen) {

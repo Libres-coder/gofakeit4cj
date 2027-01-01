@@ -133,7 +133,7 @@ extend Faker {
 
     /// Upstream `NiceColors`: a curated palette of five hex colours.
     public func niceColors(): Array<String> {
-        return D_COLORS_NICE[nextIndex(D_COLORS_NICE.size)]
+        return D_COLORS_NICE[nextIndex(D_COLORS_NICE.size)].clone()
     }
 
     /// Upstream `HSLColor`: [hue 0-360, saturation 0-100, lightness 0-100].

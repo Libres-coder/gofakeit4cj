@@ -494,4 +494,30 @@ class FormatTest {
         @Expect(xmlSb.toString(), "<b>false</b><n>12</n><s>x</s>")
         @Expect(jsonNodeToString(JsonBool(false), false, 0), "false")
     }
+
+    @TestCase
+    func testSqlOptionNullValues(): Unit {
+        let cases: Array<(String, String, String)> = [
+            ("tfmt_sql_null_any", "any", "NULL"),
+            ("tfmt_sql_null_string", "string", "NULL"),
+            ("tfmt_sql_null_bytes", "[]byte", "NULL"),
+            ("tfmt_sql_some_text", "string", "'NULL'"),
+            ("tfmt_sql_some_empty", "string", "''"),
+            ("tfmt_sql_some_int", "int", "7")
+        ]
+        addFuncLookup("tfmt_sql_null_any", Info(output: "any", generate: Some({_f, _m, _i => Option<Any>.None})))
+        addFuncLookup("tfmt_sql_null_string", Info(output: "string", generate: Some({_f, _m, _i => Option<Any>.None})))
+        addFuncLookup("tfmt_sql_null_bytes", Info(output: "[]byte", generate: Some({_f, _m, _i => Option<Any>.None})))
+        addFuncLookup("tfmt_sql_some_text", Info(output: "string", generate: Some({_f, _m, _i => Some<Any>("NULL")})))
+        addFuncLookup("tfmt_sql_some_empty", Info(output: "string", generate: Some({_f, _m, _i => Some<Any>("")})))
+        addFuncLookup("tfmt_sql_some_int", Info(output: "int", generate: Some({_f, _m, _i => Some<Any>(Int64(7))})))
+        let f = Faker(7035)
+        for (item in cases) {
+            let got = f.sql(SQLOptions(table: "people", count: 2, fields: [Field(name: "id", function: "autoincrement"), Field(name: "value", function: item[0])]))
+            @Expect(got, "INSERT INTO people (id, value) VALUES (1, ${item[2]}),(2, ${item[2]});")
+        }
+        for (item in cases) {
+            removeFuncLookup(item[0])
+        }
+    }
 }

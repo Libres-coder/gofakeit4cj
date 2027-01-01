@@ -18,6 +18,18 @@ func sqlWriteQuoted(sb: StringBuilder, text: String): Unit {
 
 func sqlWriteValue(sb: StringBuilder, outputKind: String, value: Any): Unit {
     match (value) {
+        case option: Option<Any> =>
+            match (option) {
+                case Some(inner) =>
+                    sqlWriteValue(sb, outputKind, inner)
+                    return
+                case None =>
+                    sb.append("NULL")
+                    return
+            }
+        case _ => ()
+    }
+    match (value) {
         case time: DateTime =>
             sqlWriteQuoted(sb, time.toString())
             return

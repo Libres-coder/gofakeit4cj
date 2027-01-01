@@ -288,4 +288,37 @@ class UpstreamMoreTest {
             @Assert(f.phraseVerb().size > 0)
         }
     }
+
+    @TestCase
+    func testNiceColorsReturnsIndependentPalette(): Unit {
+        let palette = Faker(11).niceColors()
+        let first = palette[0]
+        palette[0] = "changed"
+        @Expect(Faker(11).niceColors()[0], first)
+    }
+
+    @TestCase
+    func testUpstreamDataAndLookupCorrections(): Unit {
+        for (desc in D_PRODUCT_DESCRIPTION) {
+            @Assert(!desc.contains(" a {adjectivedescriptive}"))
+            @Assert(!desc.contains(" an {adjectivedescriptive}"))
+        }
+        @Assert(D_ANIMAL_CAT.contains("Toybob"))
+        @Assert(!D_ANIMAL_CAT.contains("Kurilian Bobtail, or Kuril Islands Bobtail"))
+        @Assert(D_FOOD_FRUIT.contains("Mangosteen"))
+        @Assert(!D_FOOD_FRUIT.contains("Mangostine"))
+        @Assert(D_WORD_NOUN_CONCRETE.contains("guava"))
+        @Assert(!D_WORD_NOUN_CONCRETE.contains("gauva"))
+        for (verb in ["delay", "underestimate", "violate"]) {
+            @Assert(D_WORD_VERB_TRANSITIVE.contains(verb))
+        }
+        @Assert(!D_WORD_VERB_TRANSITIVE.contains("understimate"))
+        @Assert(!D_WORD_VERB_TRANSITIVE.contains("viplate"))
+        @Assert(D_FILES_MIME_TYPE.contains("drawing/x-dwf"))
+        @Assert(!D_FILES_MIME_TYPE.contains("drawing/x-dwf (old)"))
+        let weekday = testInfoOf(getFuncLookup("weekday"))
+        @Expect(weekday.description, "Name of a day of the week, Monday to Sunday")
+        @Assert(weekday.aliases.contains("day of the week"))
+        @Assert(weekday.keywords.contains("sunday"))
+    }
 }

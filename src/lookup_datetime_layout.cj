@@ -7,11 +7,15 @@ import std.collection.ArrayList
 // and parser implement the Go reference-layout subset needed by those lookups.
 
 let JAVA_LAYOUT_TOKENS: Array<(String, String)> = [
-    ("zz:zz", "Z07:00"), ("zzzz", "Z0700"), ("yyyy", "2006"), ("MMMM", "January"),
-    ("EEEE", "Monday"), ("SSS", "000"), ("ddd", "_2"), ("MMM", "Jan"), ("HH", "15"),
+    ("SSSSSSSSS", "000000000"), ("SSSSSSSS", "00000000"), ("SSSSSSS", "0000000"),
+    ("SSSSSS", "000000"), ("SSSSS", "00000"), ("zz:zz", "Z07:00"), ("SSSS", "0000"),
+    ("zzzz", "Z0700"), ("yyyy", "2006"), ("MMMM", "January"), ("EEEE", "Monday"),
+    ("SSS", "000"), ("ddd", "_2"), ("MMM", "Jan"), ("EEE", "Mon"), ("XXX", "Z07:00"),
+    ("zzz", "MST"), ("SS", "00"), ("EE", "Mon"), ("XX", "Z0700"), ("HH", "15"),
     ("hh", "03"), ("mm", "04"), ("ss", "05"), ("yy", "06"), ("aa", "PM"), ("ZZ", "-0700"),
     ("dd", "02"), ("MM", "01"), ("d", "2"), ("H", "15"), ("h", "3"), ("m", "4"),
-    ("s", "5"), ("y", "06"), ("a", "pm"), ("M", "1"), ("Z", "-07"), ("z", "MST"), ("E", "Mon")
+    ("s", "5"), ("y", "06"), ("a", "pm"), ("M", "1"), ("Z", "-07"), ("z", "MST"),
+    ("E", "Mon"), ("S", "0"), ("X", "Z07")
 ]
 
 let GO_LAYOUT_TOKENS: Array<(String, String)> = [
@@ -108,6 +112,10 @@ func javaTokenLayout(word: String): ?String {
 
 func javaWordLayout(bytes: Array<Byte>, start: Int64, end: Int64): String {
     let word = layoutSliceString(bytes, start, end)
+    let wordBytes = word.toArray()
+    if (wordBytes[0] == b'S' && (wordBytes.size == 1 || wordBytes[1] != b'S') && (start == 0 || (bytes[start - 1] != b'.' && bytes[start - 1] != b','))) {
+        return word
+    }
     match (javaTokenLayout(word)) {
         case Some(layout) =>
             if (word == "Z" && layoutStartsWithAt(bytes, end, "07")) {
@@ -116,12 +124,16 @@ func javaWordLayout(bytes: Array<Byte>, start: Int64, end: Int64): String {
             return layout
         case None => ()
     }
-    let wordBytes = word.toArray()
     let sb = StringBuilder()
     var complete = true
     var repeated = false
     var i = 0
     while (i < wordBytes.size) {
+        if (wordBytes[i] == b'T' && i > 0 && wordBytes[i - 1] == b'd' && i + 1 < wordBytes.size && (wordBytes[i + 1] == b'H' || wordBytes[i + 1] == b'h')) {
+            sb.append("T")
+            i = i + 1
+            continue
+        }
         var next = i + 1
         while (next < wordBytes.size && wordBytes[next] == wordBytes[i]) {
             next = next + 1
@@ -262,7 +274,7 @@ func pad9(value: Int64): String {
     return sb.toString()
 }
 
-func layoutFormatToken(out: ArrayList<Byte>, kind: String, length: Int64, dt: LayoutDateTime, dayNumber: Int64): Unit {
+func layoutFormatToken(out: ArrayList<Byte>, kind: String, length: Int64, dt: LayoutDateTime, dayNumber: Int64, separator: Byte): Unit {
     let hour12 = dt.hour % 12
     match (kind) {
         case "year4" => layoutAppendText(out, pad4(dt.year))
@@ -287,12 +299,15 @@ func layoutFormatToken(out: ArrayList<Byte>, kind: String, length: Int64, dt: La
         case "ydaySpace" => layoutAppendText(out, pad3Space(layoutDayOfYear(dt.year, dt.month, dt.day)))
         case "pmUpper" => layoutAppendText(out, if (dt.hour < 12) { "AM" } else { "PM" })
         case "pmLower" => layoutAppendText(out, if (dt.hour < 12) { "am" } else { "pm" })
-        case "frac0" => layoutAppendText(out, "." + layoutFractionDigits(dt.nano)[0..(length - 1)])
+        case "frac0" =>
+            out.add(separator)
+            layoutAppendText(out, layoutFractionDigits(dt.nano)[0..(length - 1)])
         case "frac9" =>
             let digits = layoutFractionDigits(dt.nano)[0..(length - 1)]
             let trimmed = layoutTrimRightZeros(digits)
             if (trimmed != "") {
-                layoutAppendText(out, "." + trimmed)
+                out.add(separator)
+                layoutAppendText(out, trimmed)
             }
         case "zoneName" => layoutAppendText(out, "UTC")
         case "zone4" => layoutAppendText(out, "+0000")
@@ -345,7 +360,7 @@ func layoutFormatDateTime(dt: LayoutDateTime, layout: String): String {
             i = i + 1
             continue
         }
-        layoutFormatToken(out, kind, length, dt, dayNumber)
+        layoutFormatToken(out, kind, length, dt, dayNumber, bytes[i])
         i = i + length
     }
     return String.fromUtf8(out.toArray())
