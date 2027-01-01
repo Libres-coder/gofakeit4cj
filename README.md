@@ -337,10 +337,13 @@ python scripts/gen_lookup_builtin.py <gofakeit-clone>    # 重新生成内置 lo
 ## 参与贡献
 
 - **维护者**：Libres（GitCode：`Libres`，GitHub：`Libres-coder`）
-- **Issue 与 PR**：均可提交。提交 PR 前请在本地运行 `bash scripts/quality_gate.sh` 并确保全部检查通过。
+- **贡献指南**：[CONTRIBUTING.md](CONTRIBUTING.md)，包含开发环境、测试与文档生成命令、提交规范。
+- **行为准则**：参与项目即表示同意遵守 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+- **Issue 与 PR**：均可提交，请使用仓库的 Issue 模板并按 PR 模板填写。提交 PR 前请在本地运行 `bash scripts/quality_gate.sh` 并确保全部检查通过。
+- **安全问题**：请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。
 - **cjlint 豁免**：如新增豁免，请同步更新 `scripts/cjlint_exemptions.json` 中的计数并填写原因。
 - **测试位置**：测试统一写在 `src/test/*_test.cj`，包名 `gofakeit4cj.test`，通过 `import gofakeit4cj.*` 访问主包及子包可见的 internal 辅助函数；共享辅助放在 `src/test/shared_test.cj`。
-- **文档更新**：修改公开 API 后，请重新运行 `python scripts/gen_parity.py` 和 `python scripts/gen_api_doc.py`。
+- **文档更新**：修改公开 API 后，请重新运行 `python scripts/gen_parity.py <gofakeit-snapshot>` 和 `python scripts/gen_api_doc.py`。
 - **提交信息**：请附带 `Signed-off-by: 姓名 <邮箱>`。
 
 ## 开源协议与声明
@@ -357,6 +360,9 @@ python scripts/gen_lookup_builtin.py <gofakeit-clone>    # 重新生成内置 lo
 - [docs/quality-gate.md](docs/quality-gate.md)：质量门禁与 cjlint 豁免登记
 - [docs/coverage-report.md](docs/coverage-report.md)：覆盖率与测试分布
 - [CHANGELOG.md](CHANGELOG.md)：版本变更记录
+- [CONTRIBUTING.md](CONTRIBUTING.md)：贡献流程与开发约定
+- [SECURITY.md](SECURITY.md)：安全问题报告方式
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)：社区行为准则
 
 ## English Summary
 

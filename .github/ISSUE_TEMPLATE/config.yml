@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用文档与已知限制
+    url: https://github.com/Libres-coder/gofakeit4cj/blob/main/README.md
+    about: 先查看安装、使用示例、接口差异与已知限制
+  - name: 安全问题报告
+    url: https://github.com/Libres-coder/gofakeit4cj/blob/main/SECURITY.md
+    about: 安全问题请不要公开提交 Issue，按 SECURITY.md 私下联系维护者

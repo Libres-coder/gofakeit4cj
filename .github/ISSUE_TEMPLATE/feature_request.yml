@@ -1,0 +1,53 @@
+name: 功能请求
+description: 建议新的生成能力、上游兼容性改进或工程体验改进
+title: "[Feature] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先查看 [README](https://github.com/Libres-coder/gofakeit4cj/blob/main/README.md) 与 [docs/upstream-parity.md](https://github.com/Libres-coder/gofakeit4cj/blob/main/docs/upstream-parity.md)。与上游 gofakeit 对齐的功能请在下方注明对应的上游函数或版本。
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前检查
+      options:
+        - label: 我已搜索现有 Issue，没有找到相同或相近的请求
+          required: true
+        - label: 我已查看 README 和 docs/upstream-parity.md，确认该能力目前尚未提供
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 需求背景
+      description: 说明使用场景、当前遇到的问题，以及为什么现有 API 无法满足。
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: 期望方案
+      description: 描述期望的 API、参数、输出或行为；如适用，给出调用示例。涉及上游对齐时请说明上游函数及其行为。
+    validations:
+      required: true
+  - type: input
+    id: upstream
+    attributes:
+      label: 对应的上游函数或版本（可选）
+      placeholder: "ProductDescription / gofakeit v7.20.10"
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案（可选）
+      description: 说明你考虑过的替代做法、现有 workaround 或需要保留的兼容性约束。
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: 其他上下文（可选）
+      description: 补充其他有助于评估需求的信息。
+    validations:
+      required: false

@@ -1,0 +1,70 @@
+name: Bug 报告
+description: 报告可复现的错误，或与上游 gofakeit 不一致的行为
+title: "[Bug] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。提交前请先搜索已有 Issue，并查看 [README](https://github.com/Libres-coder/gofakeit4cj/blob/main/README.md) 与 [docs/upstream-parity.md](https://github.com/Libres-coder/gofakeit4cj/blob/main/docs/upstream-parity.md)，确认不是已说明的限制或接口差异。
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前检查
+      options:
+        - label: 我已搜索现有 Issue，没有找到相同问题
+          required: true
+        - label: 我已查看 README 和 docs/upstream-parity.md，确认不是已记录的限制
+          required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题描述
+      description: 简要说明发生了什么，以及它影响哪个 API、生成器或 lookup。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 最小复现
+      description: 提供可直接运行的仓颉代码或命令；请注明 Faker 种子、输入和必要的环境信息。
+      placeholder: |
+        let f = Faker(42u64)
+        println(f.creditCardNumber())
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 说明你期望得到的结果；如果与上游 gofakeit 不一致，请给出上游版本、函数名和输出。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 请粘贴实际输出、异常信息或堆栈。
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: gofakeit4cj 版本或提交
+      placeholder: "v0.2.0 或 217c9e0"
+    validations:
+      required: true
+  - type: input
+    id: toolchain
+    attributes:
+      label: 仓颉工具链与平台
+      placeholder: "Cangjie 1.0.5 / Ubuntu 22.04 x86_64"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 其他上下文
+      description: 补充相关信息，例如是否与特定种子、选项或上游快照有关。
+    validations:
+      required: false

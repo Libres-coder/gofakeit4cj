@@ -1,7 +1,7 @@
 gofakeit4cj
 Copyright 2026 gofakeit4cj contributors
 
-This product is a Cangjie-language port (in progress) of gofakeit and
+This product is a Cangjie-language port of gofakeit and
 includes data tables and API design informed by gofakeit
 (https://github.com/brianvoe/gofakeit), Copyright (c) 2015 Brian Voelker,
 distributed under the MIT License.

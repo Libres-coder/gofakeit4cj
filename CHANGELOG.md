@@ -11,6 +11,7 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 - 文档模板 `printf` 补齐 Go `fmt` 格式化语义：支持 `-`/`+`/`#`/空格/`0` 标志、十进制宽度与 `.精度`、`*` 宽度/精度，动词 `%v/%s/%q/%d/%b/%o/%O/%x/%X/%c/%U/%f/%F/%e/%E/%g/%G/%t/%T/%%`，以及 `%!verb(MISSING)`、`%!(EXTRA type=value, ...)`、`%!verb(type=value)`、`%!(BADWIDTH)`、`%!(BADPREC)`、`%!(NOVERB)` 等标记；类型不匹配按 Go 语义输出错误标记而不是隐式转换。整数支持进制/前缀/符号/精度与字符、rune 引号、`U+XXXX`；浮点用 `std.math.numeric.Decimal` 精确转换与 `RoundingMode.HalfEven` 实现 `%f`/`%e`/`%g`（`%g` 最短表示逐位回读校验到原 Float64/Float32 值，处理负零、Inf/NaN 与 `#` 保留尾零/小数点）；字符串和字节支持 rune 精度、宽度/零填充、Go 风格引号转义（`+` ASCII 转义、`#` 反引号原始串、`\a\b\f\n\r\t\v`/`\x`/`\u`/`\U`）与 `%x`/`%X` 字节十六进制输出。已知子集限制：不支持 `[n]` 参数索引和浮点 `%b`/`%x`/`%X`，复合值只实现 `%v`/`%T`，`%#v` 复合值回退到 `%v` 表示，字节数组仅支持 `%v`/`%x`/`%X`，类型名按仓颉类型近似映射；`printf` 无参数或格式参数非字符串时抛 `IllegalArgumentException`。
 - 测试增加 `testTemplateBreakAndContinue` 与 `testTemplatePrintfFormatting`，围绕上游同步补充 `testSqlOptionNullValues`、`testNiceColorsReturnsIndependentPalette`、`testUpstreamDataAndLookupCorrections` 并扩展 Java 时间模式与信用卡类型名断言（当前总计 181 个用例），文档同步 `break`/`continue`、`printf` 语义和新的覆盖率、cjlint 数字。
 - CI 工程化：新增 `scripts/check_demo.py` 校验 `examples/demo` 固定种子输出与 README 完全一致，并在 GitHub Actions 两个矩阵 job 中增加 API 文档生成漂移检查和 demo 黄金输出检查。
+- 社区协作文件：新增 `CONTRIBUTING.md`、`CODE_OF_CONDUCT.md`、`SECURITY.md`、`.github/ISSUE_TEMPLATE/`（Bug 报告、功能请求表单与 `config.yml`）和 `.github/PULL_REQUEST_TEMPLATE.md`；README 参与贡献与相关文档补充链接，`README.OpenSource.md` 上游快照版本更新到 `e257d5d`（2026-12-31），NOTICE 去掉过时的 `in progress` 标注。
 
 ## Bugfix
 
