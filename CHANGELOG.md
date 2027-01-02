@@ -8,7 +8,8 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 
 - 同步上游 `brianvoe/gofakeit` 快照到 `e257d5d`（`v7.20.10`，2026-12-31）：重新生成 `src/upstream_data.cj` 与 `src/lookup_builtin.cj`，更新词表（猫品种 `Toybob`、水果 `Mangosteen`、名词 `guava`、动词 `delay`/`underestimate`/`violate`、去掉两条 MIME 类型末尾的括号说明、修正 5 条产品描述中随机形容词前的固定冠词）和 `weekday` lookup 的描述/别名/关键词（改为 Monday–Sunday）。
 - 文档模板引擎支持 `range` 内的 `break`/`continue`：解析期校验只能用于 `range` 体，`range` 的 `else` 继承外层循环深度，`define`/`block` 的模板体按独立模板重置；执行时 `if`/`with` 透传控制流，`range` 消费内层 `break`/`continue`，嵌套空 `range` 的 `else` 中 `break` 被当前 `range` 吞掉而 `continue` 穿透到外层，与 Go `text/template` 行为一致；带参数或越界使用的错误文案对齐 Go（`unexpected "..." in {{break}}`、`{{break}} outside {{range}}` 等）。
-- 文档模板 `printf` 补齐 Go `fmt` 格式化语义：支持 `-`/`+`/`#`/空格/`0` 标志、十进制宽度与 `.精度`、`*` 宽度/精度，动词 `%v/%s/%q/%d/%b/%o/%O/%x/%X/%c/%U/%f/%F/%e/%E/%g/%G/%t/%T/%%`，以及 `%!verb(MISSING)`、`%!(EXTRA type=value, ...)`、`%!verb(type=value)`、`%!(BADWIDTH)`、`%!(BADPREC)`、`%!(NOVERB)` 等标记；类型不匹配按 Go 语义输出错误标记而不是隐式转换。整数支持进制/前缀/符号/精度与字符、rune 引号、`U+XXXX`；浮点用 `std.math.numeric.Decimal` 精确转换与 `RoundingMode.HalfEven` 实现 `%f`/`%e`/`%g`（`%g` 最短表示逐位回读校验到原 Float64/Float32 值，处理负零、Inf/NaN 与 `#` 保留尾零/小数点）；字符串和字节支持 rune 精度、宽度/零填充、Go 风格引号转义（`+` ASCII 转义、`#` 反引号原始串、`\a\b\f\n\r\t\v`/`\x`/`\u`/`\U`）与 `%x`/`%X` 字节十六进制输出。已知子集限制：不支持 `[n]` 参数索引和浮点 `%b`/`%x`/`%X`，复合值只实现 `%v`/`%T`，`%#v` 复合值回退到 `%v` 表示，字节数组仅支持 `%v`/`%x`/`%X`，类型名按仓颉类型近似映射；`printf` 无参数或格式参数非字符串时抛 `IllegalArgumentException`。
+- 文档模板 `printf` 补齐 Go `fmt` 格式化语义：支持 `-`/`+`/`#`/空格/`0` 标志、十进制宽度与 `.精度`、`*` 宽度/精度，动词 `%v/%s/%q/%d/%b/%o/%O/%x/%X/%c/%U/%f/%F/%e/%E/%g/%G/%t/%T/%%`，以及 `%!verb(MISSING)`、`%!(EXTRA type=value, ...)`、`%!verb(type=value)`、`%!(BADWIDTH)`、`%!(BADPREC)`、`%!(NOVERB)` 等标记；类型不匹配按 Go 语义输出错误标记而不是隐式转换。整数支持进制/前缀/符号/精度与字符、rune 引号、`U+XXXX`；浮点用 `std.math.numeric.Decimal` 精确转换与 `RoundingMode.HalfEven` 实现 `%f`/`%e`/`%g`（`%g` 最短表示逐位回读校验到原 Float64/Float32 值，处理负零、Inf/NaN 与 `#` 保留尾零/小数点）；字符串和字节支持 rune 精度、宽度/零填充、Go 风格引号转义（`+` ASCII 转义、`#` 反引号原始串、`\a\b\f\n\r\t\v`/`\x`/`\u`/`\U`）与 `%x`/`%X` 字节十六进制输出。已知子集限制：不支持浮点 `%b`/`%x`/`%X`，复合值只实现 `%v`/`%T`，`%#v` 复合值回退到 `%v` 表示，字节数组仅支持 `%v`/`%x`/`%X`，类型名按仓颉类型近似映射；`printf` 无参数或格式参数非字符串时抛 `IllegalArgumentException`。
+- 文档模板 `printf` 补齐 Go `fmt` 的 `[n]` 显式参数索引：支持 `%[2]d`、`%[2]*[1]d`、`%[3]*.[2]*[1]f`、`%[1]*[3]f`、`%1[2]d` 等写法及宽度/精度 `*` 的任意组合，选定参数后后续参数从 n+1 继续；对齐 Go 的 `%!verb(BADINDEX)`（格式错误、零索引、越界、与宽度/精度冲突），出错不消耗后续参数，出现 `[` 重排后不再追加 `EXTRA`；宽度/精度数字解析加上 Go `parsenum` 的 1e6 上限（超大数字输出 `NOVERB`/`BADWIDTH`），负数 `*` 宽度同时清除零填充。
 - 测试增加 `testTemplateBreakAndContinue` 与 `testTemplatePrintfFormatting`，围绕上游同步补充 `testSqlOptionNullValues`、`testNiceColorsReturnsIndependentPalette`、`testUpstreamDataAndLookupCorrections` 并扩展 Java 时间模式与信用卡类型名断言（当前总计 181 个用例），文档同步 `break`/`continue`、`printf` 语义和新的覆盖率、cjlint 数字。
 - CI 工程化：新增 `scripts/check_demo.py` 校验 `examples/demo` 固定种子输出与 README 完全一致，并在 GitHub Actions 两个矩阵 job 中增加 API 文档生成漂移检查和 demo 黄金输出检查。
 - 社区协作文件：新增 `CONTRIBUTING.md`、`CODE_OF_CONDUCT.md`、`SECURITY.md`、`.github/ISSUE_TEMPLATE/`（Bug 报告、功能请求表单与 `config.yml`）和 `.github/PULL_REQUEST_TEMPLATE.md`；README 参与贡献与相关文档补充链接，`README.OpenSource.md` 上游快照版本更新到 `e257d5d`（2026-12-31），NOTICE 去掉过时的 `in progress` 标注。
@@ -28,8 +29,8 @@ gofakeit4cj 的版本记录。格式按 Cangjie-TPC 模板走：`# [版本号]` 
 ## 质量数字
 
 - `cjpm test`：181 / 181 通过（27 个测试类，17 个测试文件）。
-- 行覆盖率：Windows ALL 14636/14636、LOGIC 9095/9095；Linux 1.0.5 14588/14588、9084/9084；Linux 1.2.0 15143/15143、9084/9084，均为 100%（1.2.0 的 `cjcov` 对 unittest 宏展开测试代码的行统计口径不同，ALL 总数偏高）。
-- `cjlint`：mandatory 0；建议项 563（1.0.0）/ 552（1.0.5）/ 557（1.2.0），`G_VAR_02` 为 239 / 228 / 216，`G_FUN_01_0` 为 12，`G_ITF_04_02` 为 71，`G_EXP_02_02` 为 5。
+- 行覆盖率：Windows ALL 14711/14711、LOGIC 9170/9170；Linux 1.0.5 14663/14663、9159/9159；Linux 1.2.0 15261/15261、9159/9159，均为 100%（1.2.0 的 `cjcov` 对 unittest 宏展开测试代码的行统计口径不同，ALL 总数偏高）。
+- `cjlint`：mandatory 0；建议项 566（1.0.0）/ 555（1.0.5）/ 560（1.2.0），`G_VAR_02` 为 242 / 231 / 219，`G_FUN_01_0` 为 12，`G_ITF_04_02` 为 71，`G_EXP_02_02` 为 5。
 
 # [0.2.0] - 2026-12-30
 

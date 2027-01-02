@@ -43,8 +43,10 @@ func templateNumericCategory(value: Any): Int64 {
 ///
 /// @throws IllegalArgumentException when the values have incompatible types
 func templateEqual(left: Any, right: Any): Bool {
-    if (templateIsNilValue(left) || templateIsNilValue(right)) {
-        return templateIsNilValue(left) && templateIsNilValue(right)
+    let leftNil = templateIsNilValue(left)
+    let rightNil = templateIsNilValue(right)
+    if (leftNil || rightNil) {
+        return leftNil && rightNil
     }
     match (left) {
         case leftText: String =>
@@ -278,7 +280,9 @@ func templateJsEscape(text: String): String {
             sb.append("\\u003D")
         } else if (code < 0x20) {
             sb.append(templateUnicodeEscape(code))
-        } else if (code < 0x80 || templateJsPrintable(c)) {
+        } else if (code < 0x80) {
+            sb.append(c)
+        } else if (templateJsPrintable(c)) {
             sb.append(c)
         } else {
             sb.append(templateUnicodeEscape(code))

@@ -10,7 +10,8 @@ func templateRequireNilOptions(name: String, args: Array<Any>): Unit {
     if (args.size == 0) {
         return
     }
-    if (args.size == 1 && templateIsNilValue(args[0])) {
+    let isNil = templateIsNilValue(args[0])
+    if (args.size == 1 && isNil) {
         return
     }
     throw IllegalArgumentException("template: wrong number of args for ${name}: want nil or no args")

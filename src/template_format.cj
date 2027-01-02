@@ -199,22 +199,81 @@ func templateFormatVerb(value: Any, verb: Rune, spec: TemplateFmtSpec): String {
     }
 }
 
+let TEMPLATE_FMT_MAX_WIDTH: Int64 = 1000000
+
+// Parses ASCII decimal digits in runes[start..end), mirroring Go fmt's parsenum.
+func templateParseRunesNumber(runes: Array<Rune>, start: Int64, end: Int64): (Int64, Bool, Int64) {
+    if (start >= end) {
+        return (0, false, end)
+    }
+    var value: Int64 = 0
+    var isnum = false
+    var pos = start
+    while (pos < end && runes[pos] >= r'0' && runes[pos] <= r'9') {
+        if (value > TEMPLATE_FMT_MAX_WIDTH) {
+            return (0, false, end)
+        }
+        value = value * 10 + Int64(UInt32(runes[pos]) - UInt32(r'0'))
+        isnum = true
+        pos++
+    }
+    return (value, isnum, pos)
+}
+
+// Parses a bracketed argument number at runes[start] == '['. Returns the
+// zero-based index, consumed rune count and whether the number is valid.
+func templateFormatParseArgNumber(runes: Array<Rune>, start: Int64): (Int64, Int64, Bool) {
+    if (runes.size - start < 3) {
+        return (0, 1, false)
+    }
+    var i = start + 1
+    while (i < runes.size) {
+        if (runes[i] == r']') {
+            let (value, ok, newi) = templateParseRunesNumber(runes, start + 1, i)
+            if (!ok || i != newi) {
+                return (0, i - start + 1, false)
+            }
+            return (value - 1, i - start + 1, true)
+        }
+        i++
+    }
+    return (0, 1, false)
+}
+
+// Reads an optional [n] argument index at pos. Returns the selected args index,
+// the next rune position, whether index syntax was found, and whether it is valid.
+func templateFormatArgNumber(runes: Array<Rune>, pos: Int64, currentArg: Int64, argCount: Int64): (Int64, Int64, Bool, Bool) {
+    if (pos >= runes.size || runes[pos] != r'[') {
+        return (currentArg, pos, false, true)
+    }
+    let (index, width, ok) = templateFormatParseArgNumber(runes, pos)
+    if (ok && index >= 0 && index < argCount) {
+        return (index + 1, pos + width, true, true)
+    }
+    return (currentArg, pos + width, ok, false)
+}
+
 func templateFormatStarInt(value: Any): ?Int64 {
+    var number: Int64 = 0
     match (value) {
-        case number: Int64 => return Some(number)
-        case number: Int32 => return Some(Int64(number))
-        case number: Int16 => return Some(Int64(number))
-        case number: Int8 => return Some(Int64(number))
-        case number: UInt64 =>
-            if (number > UInt64(Int64.Max)) {
+        case item: Int64 => number = item
+        case item: Int32 => number = Int64(item)
+        case item: Int16 => number = Int64(item)
+        case item: Int8 => number = Int64(item)
+        case item: UInt64 =>
+            if (item > UInt64(Int64.Max)) {
                 return None
             }
-            return Some(Int64(number))
-        case number: UInt32 => return Some(Int64(number))
-        case number: UInt16 => return Some(Int64(number))
-        case number: UInt8 => return Some(Int64(number))
+            number = Int64(item)
+        case item: UInt32 => number = Int64(item)
+        case item: UInt16 => number = Int64(item)
+        case item: UInt8 => number = Int64(item)
         case _ => return None
     }
+    if (number > TEMPLATE_FMT_MAX_WIDTH || number < -TEMPLATE_FMT_MAX_WIDTH) {
+        return None
+    }
+    return Some(number)
 }
 
 func templateFormatExtraArg(value: Any): String {
@@ -234,7 +293,9 @@ func templateFormatPrintf(args: Array<Any>): String {
     let format = templateRequireString(args[0], "printf", 0)
     let runes = format.toRuneArray()
     let sb = StringBuilder()
+    let argCount = args.size - 1
     var argIndex: Int64 = 1
+    var reordered = false
     var i: Int64 = 0
     while (i < runes.size) {
         if (runes[i] != r'%') {
@@ -248,6 +309,8 @@ func templateFormatPrintf(args: Array<Any>): String {
             continue
         }
         let spec = TemplateFmtSpec()
+        var goodArgNum = true
+        var afterIndex = false
         var j = i + 1
         while (j < runes.size) {
             let flag = runes[j]
@@ -266,6 +329,16 @@ func templateFormatPrintf(args: Array<Any>): String {
             }
             j++
         }
+        if (j < runes.size && runes[j] == r'[') {
+            reordered = true
+        }
+        let (arg0, pos0, found0, valid0) = templateFormatArgNumber(runes, j, argIndex, argCount)
+        if (!valid0) {
+            goodArgNum = false
+        }
+        argIndex = arg0
+        j = pos0
+        afterIndex = found0
         if (j < runes.size && runes[j] == r'*') {
             j++
             if (argIndex < args.size) {
@@ -276,6 +349,7 @@ func templateFormatPrintf(args: Array<Any>): String {
                         spec.widthPresent = true
                         if (value < 0) {
                             spec.minus = true
+                            spec.zero = false
                             spec.width = -value
                         } else {
                             spec.width = value
@@ -285,22 +359,33 @@ func templateFormatPrintf(args: Array<Any>): String {
             } else {
                 sb.append("%!(BADWIDTH)")
             }
+            afterIndex = false
         } else {
-            var width: Int64 = 0
-            var hasWidth = false
-            while (j < runes.size && runes[j] >= r'0' && runes[j] <= r'9') {
-                width = width * 10 + Int64(UInt32(runes[j]) - UInt32(r'0'))
-                hasWidth = true
-                j++
-            }
+            let (width, hasWidth, nextPos) = templateParseRunesNumber(runes, j, runes.size)
+            j = nextPos
             if (hasWidth) {
                 spec.widthPresent = true
                 spec.width = width
+                if (afterIndex) {
+                    goodArgNum = false
+                }
             }
         }
         if (j < runes.size && runes[j] == r'.') {
+            if (afterIndex) {
+                goodArgNum = false
+            }
             j++
-            spec.precPresent = true
+            if (j < runes.size && runes[j] == r'[') {
+                reordered = true
+            }
+            let (arg1, pos1, found1, valid1) = templateFormatArgNumber(runes, j, argIndex, argCount)
+            if (!valid1) {
+                goodArgNum = false
+            }
+            argIndex = arg1
+            j = pos1
+            afterIndex = found1
             if (j < runes.size && runes[j] == r'*') {
                 j++
                 if (argIndex < args.size) {
@@ -312,6 +397,7 @@ func templateFormatPrintf(args: Array<Any>): String {
                                 spec.precPresent = false
                                 sb.append("%!(BADPREC)")
                             } else {
+                                spec.precPresent = true
                                 spec.precision = value
                             }
                         case None =>
@@ -322,14 +408,24 @@ func templateFormatPrintf(args: Array<Any>): String {
                     spec.precPresent = false
                     sb.append("%!(BADPREC)")
                 }
+                afterIndex = false
             } else {
-                var precision: Int64 = 0
-                while (j < runes.size && runes[j] >= r'0' && runes[j] <= r'9') {
-                    precision = precision * 10 + Int64(UInt32(runes[j]) - UInt32(r'0'))
-                    j++
-                }
+                spec.precPresent = true
+                let (precision, _, nextPos2) = templateParseRunesNumber(runes, j, runes.size)
                 spec.precision = precision
+                j = nextPos2
             }
+        }
+        if (!afterIndex) {
+            if (j < runes.size && runes[j] == r'[') {
+                reordered = true
+            }
+            let (arg2, pos2, _, valid2) = templateFormatArgNumber(runes, j, argIndex, argCount)
+            if (!valid2) {
+                goodArgNum = false
+            }
+            argIndex = arg2
+            j = pos2
         }
         if (j >= runes.size) {
             sb.append("%!(NOVERB)")
@@ -341,6 +437,10 @@ func templateFormatPrintf(args: Array<Any>): String {
             sb.append(r'%')
             continue
         }
+        if (!goodArgNum) {
+            sb.append("%!${verb}(BADINDEX)")
+            continue
+        }
         if (argIndex >= args.size) {
             sb.append("%!${verb}(MISSING)")
             continue
@@ -349,7 +449,7 @@ func templateFormatPrintf(args: Array<Any>): String {
         argIndex++
         sb.append(templateFormatVerb(value, verb, spec))
     }
-    if (argIndex < args.size) {
+    if (!reordered && argIndex < args.size) {
         sb.append("%!(EXTRA ")
         var first = true
         while (argIndex < args.size) {

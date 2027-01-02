@@ -418,11 +418,13 @@ func fakeUnpaddedLayout(layout: String): ?String {
     var changed = false
     var i = 0
     while (i < bytes.size) {
-        if (i + 1 < bytes.size && fakeSeparatedZeroPad(bytes, i)) {
-            out.add(bytes[i + 1])
-            changed = true
-            i += 2
-            continue
+        if (i + 1 < bytes.size) {
+            if (fakeSeparatedZeroPad(bytes, i)) {
+                out.add(bytes[i + 1])
+                changed = true
+                i += 2
+                continue
+            }
         }
         out.add(bytes[i])
         i++
